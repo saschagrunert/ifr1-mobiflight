@@ -22,7 +22,9 @@ gives. The tests run with `python3 -m pytest` and the Python lint with `ruff che
 The IFR-1's profiles are translations of the panel's: each IFR-1 control names the panel button whose codes it
 sends (`mobiflight/ifr1.py`). So these files are copies of the [Avionics Panel][panel]'s, at the same paths
 there, with what the IFR-1 has no use for (the panel's joysticks, its projects and parts, its own card and cheat
-sheet) left out:
+sheet) left out. `tests/key_events.txt` and `tests/inputs.txt` also hold the events and variables only the
+IFR-1's own functions use (its AP lights, the Bonanza's go-around and cockpit keys): keep those when copying the
+panel's lists over.
 
 - `mobiflight/families/`, the profiles' tables and the parts they are joined from;
 - `mobiflight/buttonmap.py`, the panel's `firmware/buttonmap.py`, by whose button names the tables go;
@@ -32,7 +34,7 @@ sheet) left out:
   `tests/test_mobiflight.py`.
 
 A change to a profile's tables goes into both repositories; the IFR-1's tests check that every IFR-1 control
-still sends its panel source's code, and that every event and variable is one its source names.
+still sends its panel source's code, and that every event and variable is in those two lists.
 
 ## Releases
 

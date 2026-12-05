@@ -213,8 +213,8 @@ jobs:
           notes+=$'\n\n'"## Which file you need"
           notes+=$'\n\n'"- **A MobiFlight profile for your aircraft**, \`avionics-panel-ifr1-<profile>.mfproj\`: a"
           notes+=" ready project for MSFS 2024 and MobiFlight 11.3.1.5 or newer, with Octavi's plugin closed. MobiFlight"
-          notes+=" binds the project to the IFR-1 by itself; the AP keys' lights are meant to follow the autopilot. Not"
-          notes+=" yet tried on the device ([Setting up]($setup)). The profiles:"
+          notes+=" binds the project to the IFR-1 by itself; the AP keys' lights are meant to follow the autopilot. Of"
+          notes+=" them only the Bonanza's VNV has been flown on the device yet ([Setting up]($setup)). The profiles:"
           while IFS=$'\t' read -r key name; do
             notes+=$'\n'"  - $name: \`avionics-panel-ifr1-$key.mfproj\`"
           done <profiles.tsv

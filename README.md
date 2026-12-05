@@ -2,15 +2,16 @@
 
 Ready MobiFlight projects that turn the Octavi IFR-1, a desktop knob and key box with eight modes, into the
 controls of the aircraft the [Avionics Panel][panel] has profiles for. Each one sends what the panel's profile
-of the same name sends. For MSFS 2024 with MobiFlight 11.3.1.5 or newer on Windows. Not yet tried on the
-device: what to try first is in [To check on the device](docs/checks.md), and a [report][report] of what works
-and what does not is welcome.
+of the same name sends. For MSFS 2024 with MobiFlight 11.3.1.5 or newer on Windows. Only the Bonanza's VNV has
+been flown on the device yet: what to try first is in [To check on the device](docs/checks.md), and a
+[report][report] of what works and what does not is welcome.
 
 ## Downloads
 
 One project per profile, from the release [Latest build][rolling], each with a cheat sheet (the IFR-1 with
 what every control does in plain words) and a card (every event and variable a control sends). Print them on
-A4 in landscape. All of them are also on [one page][pages] and in [avionics-panel-ifr1-cards.zip][cards].
+A4 in landscape (on Letter, scaled to fit). All of them are also on [one page][pages] and in
+[avionics-panel-ifr1-cards.zip][cards].
 
 | Profile | Project | Cheat sheet | Card |
 | --- | --- | --- | --- |

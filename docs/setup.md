@@ -18,7 +18,7 @@ If the frequency does not step:
 
 - Octavi's plugin or configuration tool still runs (step 2): MobiFlight then shows no input from the IFR-1.
 - MobiFlight's WASM module is missing from the Community folder: install it from MobiFlight with the sim
-  closed (step 1).
+  closed (Extras, Microsoft Flight Simulator, Re-install WASM Module).
 - The IFR-1 was not plugged in when the project opened: plug it in and open the project again.
 - MobiFlight shows the IFR-1 as missing: bind it in Extras, Controller Bindings. MobiFlight takes an IFR-1 that
   names itself "Octavi" as well as "IFR1", but binds a project by the name and GUID it carries.

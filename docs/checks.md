@@ -1,6 +1,8 @@
 # To check on the device
 
-What the profiles are not yet tried for on the device, and what to look at if one does not work.
+What the profiles are not yet tried for on the device, and what to look at if one does not work. Only the
+Bonanza's VNV has been flown: one press from ALT hold enters VS at the computed rate down, from VNAV and the
+AP knob's push alike.
 
 - Bonanza with TDS's GTN 750Xi: MENU in FMS1 tapped shows the GTN's HOME page, and held 2 s its map. The
   profile sends HOME's key-down on the press and its key-up on the release, as the panel's HOME does; if
@@ -58,11 +60,10 @@ What the profiles are not yet tried for on the device, and what to look at if on
   The code goes to XPNDR_SET packed a digit to a hex digit (0x7000); it once showed 1350, the sim having passed
   7000 unconverted. If the code before does not come back, the sim does not give the code as its digits in
   `(A:TRANSPONDER CODE:1, number)`: watch that variable in developer mode while the transponder shows 1200.
-- Bonanza: VNV (FMS1's VNAV, or the AP knob's push held) from ALT hold with the altitude set 3000 ft lower on
-  the KAS 297B and a GTN waypoint 10 nm ahead enters VS at a rate down. If nothing happens, the selected
-  altitude is not in `AUTOPILOT ALTITUDE LOCK VAR:1` in ALT hold: in the sim's developer mode (Tools,
-  Behaviors, LocalVariables) look for the KAS 297B's selected altitude among the L: variables (`kas297b`,
-  `Preselect`).
+- Bonanza: if VNV (FMS1's VNAV, or the AP knob's push held) from ALT hold with a lower altitude set on the KAS
+  297B does nothing in your aircraft, the selected altitude is not in `AUTOPILOT ALTITUDE LOCK VAR:1` in ALT
+  hold: in the sim's developer mode (Tools, Behaviors, LocalVariables) look for the KAS 297B's selected
+  altitude among the L: variables (`kas297b`, `Preselect`).
 - The AP rings set the rate for 5 s after VS engages, on the sim's AUTOPILOT VERTICAL HOLD flag with the
   autopilot or the flight director on (the KFC 150, the GFC 700 and the GFC 500; the KAP 140, which has no
   flight director, with the autopilot on), and the speed after FLC on the GFC 700 and GFC 500 (AUTOPILOT
