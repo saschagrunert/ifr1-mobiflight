@@ -184,8 +184,8 @@ def squawk_digit(table, way):
 # 1° steps (TENFOLD)
 TENFOLD_STEPS = 10
 NAV2_COURSE = {
-    "OI": Own(f"NAV 2 course 1° ×{TENFOLD_STEPS}", " ".join([k("VOR2_OBI_INC")] * TENFOLD_STEPS)),
-    "OD": Own(f"NAV 2 course 1° ×{TENFOLD_STEPS}", " ".join([k("VOR2_OBI_DEC")] * TENFOLD_STEPS)),
+    "OI": Times(Own("NAV 2 course 1°", k("VOR2_OBI_INC")), TENFOLD_STEPS),      # ×10 on the card, as CRS1's
+    "OD": Times(Own("NAV 2 course 1°", k("VOR2_OBI_DEC")), TENFOLD_STEPS),
     "II": Own("NAV 2 course 1°", k("VOR2_OBI_INC")),
     "ID": Own("NAV 2 course 1°", k("VOR2_OBI_DEC")),
     "TOG": Own("NAV 2 course to the VOR or LOC", parts.CENTRE.replace("#", "2")),
@@ -799,6 +799,11 @@ def light_name(ifr1_profile, light):
 Use = namedtuple("Use", "source entry reason")   # a source, what it sends in the profile (None: nothing) and why not
 
 
+def taken(reason):
+    """A reason without its offer of the button for a mapping of the user's own, for a button the profile maps"""
+    return reason.removesuffix(": free for your own mapping")
+
+
 def own_words(reason):
     """A reason of the profile's tables without the panel's docs it names, "(docs/using/....md)", which are not
     in this repository"""
@@ -968,6 +973,8 @@ def build(key, vfr=None):
         used_by[button] = {"key": Use(let_go, let_go.code, None)}
         device[button] = let_go.code
     device = {button: device[button] for button in BUTTONS if button in device}
+    for button in device:               # a button that sends something is not free for a mapping of the user's own
+        used_by[button] = {use: u._replace(reason=u.reason and taken(u.reason)) for use, u in used_by[button].items()}
     return SimpleNamespace(KEY=key, NAME=family.NAME, USES=used_by, DEVICE=device, UNMAPPED=unmapped,
                            LEDS=leds(family), UNITS=fms_units(family))
 

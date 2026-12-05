@@ -133,7 +133,9 @@ def test_every_use_sends_its_panel_sources_code(key):
                 if u.source.button in table:
                     assert u.entry == table[u.source.button] and u.reason is None, (button, use)
                 else:
-                    assert u.entry is None and u.reason == ifr1.own_words(rest[u.source.button]), (button, use)
+                    reason = ifr1.own_words(rest[u.source.button])     # not free where the button sends
+                    reason = ifr1.taken(reason) if button in p.DEVICE else reason
+                    assert u.entry is None and u.reason == reason, (button, use)
             elif isinstance(u.source, ifr1.Own):
                 assert u.entry == u.source.code, (button, use)
             elif isinstance(u.source, ifr1.Plus):
@@ -371,8 +373,10 @@ def test_a_change_of_mode_starts_the_squawk_entry_at_digit_1_again(key):
 
 def test_crs2_turns_and_centres_nav_2():
     # 10° as ten 1° steps, which read nothing, so a fast spin loses no detent (ifr1.TENFOLD)
-    assert run(ifr1.NAV2_COURSE["OI"].code) == [("K:VOR2_OBI_INC", None)] * 10
-    assert run(ifr1.NAV2_COURSE["OD"].code) == [("K:VOR2_OBI_DEC", None)] * 10
+    def code(source):
+        return ifr1.resolve(None, None, source).entry
+    assert run(code(ifr1.NAV2_COURSE["OI"])) == [("K:VOR2_OBI_INC", None)] * 10
+    assert run(code(ifr1.NAV2_COURSE["OD"])) == [("K:VOR2_OBI_DEC", None)] * 10
     assert run(ifr1.NAV2_COURSE["II"].code) == [("K:VOR2_OBI_INC", None)]
     assert run(ifr1.NAV2_COURSE["ID"].code) == [("K:VOR2_OBI_DEC", None)]
     assert run(ifr1.NAV2_COURSE["TOG"].code, {"NAV HAS LOCALIZER:2": 0, "NAV HAS NAV:2": 1, "NAV RADIAL:2": 90}) \
@@ -1747,3 +1751,15 @@ def test_a_cheat_sheet_says_each_rule_once_and_the_reasons_only_where_there_are(
     page = ifr1_card.page(PROFILES[key], words=True)
     assert page.count("A ring") == 1 and page.count(f"only within {ifr1.HOLD_MS / 1000:g} s") == 1
     assert ("for the reason below" in page) == ('<li value="1">' in page)          # the first of the reasons
+
+
+@FAMILY
+def test_the_card_shows_crs2_and_crs1_ten_steps_alike_and_a_hold_without_its_panel_key(key):
+    page, sheet = ifr1_card.page(PROFILES[key]), ifr1_card.page(PROFILES[key], words=True)
+    assert "VOR2_OBI_INC ×10" in page and "VOR2_OBI_DEC ×10" in page            # CRS2's outer ring, as CRS1's
+    assert "hold: CLR held" not in html.unescape(re.sub(r"<[^>]+>", "", sheet))  # the panel's amber legend's words
+    for button, reason in PROFILES[key].UNMAPPED.items():
+        assert button not in PROFILES[key].DEVICE, (button, reason)
+    offered = {u.reason for b, used in PROFILES[key].USES.items() if b in PROFILES[key].DEVICE
+               for u in used.values() if u.reason}
+    assert not any(r.endswith("free for your own mapping") for r in offered)     # a mapped button is not free

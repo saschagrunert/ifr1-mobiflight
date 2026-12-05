@@ -78,6 +78,9 @@ def words_of(key):
             out[1, button] = out[2, button] = texts.get(control)
     for button, text in UNIT2_WORDS.get(key, {}).items():
         out[2, button] = text
+    for device in (1, 2):               # the panel's amber legend names its key, which the IFR-1's "hold:" says
+        if out.get((device, "MAP")):
+            out[device, "MAP"] = out[device, "MAP"].removeprefix("CLR held: ")
     own = {
         **{(d, b): w for d in (1, 2) for kind in ("COM", "NAV") for b, w in _radio(d, kind).items()},
         (1, "HDG_1_UP"): "heading bug 1°",        # HDG_10 goes as ten of HDG_1 (ifr1.TENFOLD)

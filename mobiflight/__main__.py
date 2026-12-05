@@ -89,9 +89,10 @@ def main(argv=None):
             print(f"wrote {args.cards}: {len(FAMILIES)} cards and cheat sheets, and their index", file=sys.stderr)
             return
         try:
-            one = ifr1.build(args.ifr1, args.vfr)
-        except ValueError as e:         # the VFR code (profile.tables()); any other is a bug, with its traceback
+            profile.tables(FAMILIES[args.ifr1], args.vfr)      # the VFR code, checked alone
+        except ValueError as e:         # any other ValueError is a bug, with its traceback
             parser.error(str(e))
+        one = ifr1.build(args.ifr1, args.vfr)
         with replacing(target) as f:
             f.write(profile.dumps(ifr1.project(one, args.stamp)))
     except OSError as e:                # named by the file asked for, not the temporary one replacing() writes
