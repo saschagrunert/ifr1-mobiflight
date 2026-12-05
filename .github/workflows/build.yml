@@ -42,10 +42,17 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install pytest==9.1.1 ruff==0.16.9
+      # Chromium, and the fonts it prints the cards in (.github/fonts.conf), which must all be found
       - if: matrix.browser
         run: |
           python -m pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-roboto-unhinted fonts-liberation fonts-dejavu-core
+          for family in "Roboto Condensed" "Liberation Sans" "DejaVu Sans"; do
+            FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf fc-list : family | tr , "\n" | grep -qx "$family" ||
+              { echo "::error::no $family in .github/fonts.conf's folders"; exit 1; }
+          done
+          echo "FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf" >>"$GITHUB_ENV"
       - run: ruff check .
       - run: python -m pytest -v -rs
         env:
