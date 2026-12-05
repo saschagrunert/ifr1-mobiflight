@@ -33,6 +33,11 @@ code: download Source code (zip) from the release [Latest build][rolling], unpac
 newer run `py -m mobiflight --ifr1 cows-da40 --vfr 1200` in a terminal in its folder (`python3` on Linux and
 macOS). It writes `avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)).
 
+To update: Latest build is replaced with each change, and the date and commit at the end of the project's name
+in MobiFlight say which build is open (watch the repository's releases to hear of a new one). Download the new
+project and open it in place of the old; any change of your own, as another VFR code or a mapping on a control
+that does nothing, is to be made again.
+
 With an Avionics Panel too: MobiFlight runs one project at a time, and a project holds several profiles, each
 on a tab of its own. To fly both, add the IFR-1's profile to the panel's project as a tab, with the + beside
 the tabs, From existing project (the panel's [Generated profiles][panel-profiles]).

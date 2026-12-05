@@ -8,9 +8,10 @@ been flown on the device yet: what to try first is in [To check on the device](d
 
 ## Downloads
 
-One project per profile, from the release [Latest build][rolling], each with a cheat sheet (the IFR-1 with
-what every control does in plain words) and a card (every event and variable a control sends). Print them on
-A4 in landscape (on Letter, scaled to fit). All of them are also on [one page][pages] and in
+One project per profile (an aircraft's own, or one for any aircraft with those avionics), from the release
+[Latest build][rolling], each with a cheat sheet (the IFR-1 with what every control does in plain words) and a
+card (every event and variable a control sends). Print them on A4 in landscape (on Letter, scaled to fit). All
+of them are also on [one page][pages] and in
 [avionics-panel-ifr1-cards.zip][cards].
 
 | Profile | Project | Cheat sheet | Card |
@@ -18,10 +19,10 @@ A4 in landscape (on Letter, scaled to fit). All of them are also on [one page][p
 | Black Square Bonanza | [black-square-bonanza.mfproj][p-black-square-bonanza] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-card.html) |
 | Carenado C182T | [carenado-c182t.mfproj][p-carenado-c182t] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-card.html) |
 | COWS DA40 | [cows-da40.mfproj][p-cows-da40] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-card.html) |
-| G1000 NXi | [g1000.mfproj][p-g1000] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-card.html) |
-| GFC 500 and G3X Touch | [g3x.mfproj][p-g3x] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-card.html) |
-| GNS 530/430 | [gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
-| TDS GTN 750Xi/650Xi | [gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
+| G1000 NXi, as the Cessna 172 Skyhawk G1000 | [g1000.mfproj][p-g1000] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-card.html) |
+| GFC 500 and G3X Touch, as the CubCrafters XCub, Draco X | [g3x.mfproj][p-g3x] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-card.html) |
+| GNS 530/430, as the Cessna 172 Skyhawk Classic | [gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
+| TDS GTN 750Xi/650Xi, as the Cessna 172 Skyhawk Classic with TDS's GTNs | [gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
 
 ## Quick start
 
@@ -37,13 +38,16 @@ For another VFR code than 7000 and what to do when nothing happens: [Setting up]
 
 - [Setting up](docs/setup.md): installing, troubleshooting, the VFR code, flying with the panel too
 - [What each control does](docs/controls.md): every mode, ring, key and hold, per profile
-- [VNV in the Bonanza](docs/vnv-bonanza.md): the vertical speed calculator
+- [VNV in the Bonanza](docs/vnv-bonanza.md): the vertical speed calculator; the KAP 140's in the C182T, GNS
+  and GTN profiles works as the panel's ([VNV without VNAV][vnv])
 - [To check on the device](docs/checks.md): what to try first on a real IFR-1
 - [Development](docs/development.md): building the profiles, keeping in step with the panel, releases
 
-Licensed under the [Apache License 2.0](LICENSE).
+Not affiliated with Octavi, MobiFlight, Microsoft, Garmin or the makers of the aircraft and avionics named
+here. Licensed under the [Apache License 2.0](LICENSE).
 
 [panel]: https://github.com/saschagrunert/avionics-panel
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [cards]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cards.zip
 [pages]: https://saschagrunert.de/ifr1-mobiflight/
