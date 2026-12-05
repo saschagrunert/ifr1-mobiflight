@@ -6,14 +6,16 @@ Python 3.10 or newer, with no other package: from the repository's folder,
 
 ```sh
 python3 -m mobiflight --ifr1 g1000 [--vfr 1200] [-o OUT.mfproj] [--stamp TEXT]
-python3 -m mobiflight --cards avionics-panel-ifr1-cards.zip [--tag TAG]
+python3 -m mobiflight --cards avionics-panel-ifr1-cards.zip [--tag TAG] [--stamp TEXT]
 python3 -m mobiflight --list
 ```
 
 (`py` in place of `python3` on Windows). `--list` lists the profiles; a project's name ends in the commit of the
 files in a release's source code (`mobiflight/version.py`, which `git archive` fills in), or in what `--stamp`
-gives. The tests and the lint run with `python3 -m pytest` (pytest) and `ruff check .`; the cards' print test
-needs Playwright for Python with Chromium, and is skipped without it.
+gives. The tests run with `python3 -m pytest` and the Python lint with `ruff check .`
+(`.github/requirements-test.txt`); the cards' print test needs Playwright for Python with Chromium
+(`.github/requirements-print.txt`), and is skipped without it. The lint workflow also runs `markdownlint-cli2`,
+`typos . .github`, `actionlint` and `zizmor .` (`.github/requirements-lint.txt`).
 
 ## Keeping in step with the panel
 

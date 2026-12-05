@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.14"
       - id: tools
-        run: python -m pip install typos==1.53.0 actionlint-py==1.7.12.25 zizmor==1.33.1
+        run: python -m pip install -r .github/requirements-lint.txt
       - name: markdownlint-cli2
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: npx --yes markdownlint-cli2@0.24.2

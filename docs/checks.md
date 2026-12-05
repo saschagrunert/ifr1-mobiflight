@@ -23,11 +23,6 @@ What the profiles are not yet tried for on the device, and what to look at if on
 - The AP outer ring with ⇆ held: five steps of UP or DN sent at once take five steps, on the Garmin autopilots
   and the KFC 150 (the sim's increment events) and on the KAP 140, whose KAP140.js handles each push: if it
   sets the rate from the sim's value plus 100, five pushes in one go read the same value and take one step.
-- The AP rings' 5 s: VS or FLC entered from the panel, the cockpit or VNV opens them as the IFR-1's keys do,
-  and the knob push's tap works as it is let go, on the AP Master light's next run. Both go through the AP
-  Master light's code, which MobiFlight runs over and over; the window runs on the sim's clock, so at a higher
-  sim rate it is shorter, and it stays open while the sim is paused. On the KAP 140, engaging the autopilot
-  enters VS, so the rings set the rate for the first 5 s after it.
 - A bounce of the knob push (shift on and off at once, reported with MobiFlight) lets go of a ⇆ or key with a
   hold held meanwhile in COM1, COM2, NAV1, NAV2 or XPDR or their shifted modes: MobiFlight sends the same
   button for leaving shift as for a change of mode.
@@ -47,10 +42,16 @@ What the profiles are not yet tried for on the device, and what to look at if on
   picks only the radio to talk on, while still held, with nothing more on its release.
 - MODE: each ring takes the transponder to ALT clockwise and to standby counter-clockwise in every profile.
 - KAP 140 (C182T, GNS, GTN): VNV held from ALT hold keeps the rate it set once let go, after the autopilot
-  code entered VS a frame late (as the panel's, [VNV without
-  VNAV](https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav)).
+  code entered VS a frame late (as the panel's, [VNV without VNAV][vnv]).
 - KAP 140 (C182T, GNS, GTN): the VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS
   and not ALT after it.
+- Bonanza: which altitude the KFC 150 steps in ALT hold. The AP rings with ⇆ held send UP and DN
+  (`AP_ALT_VAR_INC` and `_DEC`), taken to step the altitude held, while VNV reads the KAS 297B's selected
+  altitude from the same variable: both cannot be right. In ALT hold, set an altitude 1000 ft below on the KAS
+  297B, hold ⇆ in AP and turn the inner ring one detent clockwise. If the aircraft climbs 100 ft and the KAS
+  297B keeps its altitude, UP and DN are right and VNV must read the selection elsewhere; if the KAS 297B's
+  altitude steps up 100 ft and the aircraft stays level, VNV is right and UP and DN are not; if neither moves,
+  the KFC 150 takes them from no key event.
 - Bonanza: VS held takes the KFC 150's FD (the simulator's TOGGLE_FLIGHT_DIRECTOR, which Black Square's guide
   does not list).
 - VFR (⇆ in XPDR and MODE, and the panel's VFR key): squawks 7000 and ALT, and pressed again the code before.
@@ -66,7 +67,10 @@ What the profiles are not yet tried for on the device, and what to look at if on
   autopilot or the flight director on (the KFC 150, the GFC 700 and the GFC 500; the KAP 140, which has no
   flight director, with the autopilot on), and the speed after FLC on the GFC 700 and GFC 500 (AUTOPILOT
   FLIGHT LEVEL CHANGE). The AP Master light's code watches for the change, as MobiFlight runs it over and
-  over, and the window runs on the sim's clock (`E:SIMULATION TIME`). If they still set the altitude, look at
+  over, and the window runs on the sim's clock (`E:SIMULATION TIME`), so at a higher sim rate it is shorter,
+  and it stays open while the sim is paused. VS or FLC entered from the panel, the cockpit or VNV opens it as
+  the IFR-1's keys do, and the knob push's tap works as it is let go. On the KAP 140, engaging the autopilot
+  enters VS, so the rings set the rate for the first 5 s after it. If they still set the altitude, look at
   the AP VS light, which reads the VS flag (and blinks on the FLC flag): dark in VS, the aircraft keeps VS to
   itself (in the Bonanza, the KAS 297B's `L:var_VsAdjustMode` may tell it); and in developer mode at
   `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
@@ -93,3 +97,5 @@ What the profiles are not yet tried for on the device, and what to look at if on
 - Bonanza: the oxygen valve from FMS2's MSG held.
 - TDS's GTN takes the tap of ⇆ in FMS1 and FMS2, sent down and up at once, as HOME.
 - Flying the panel and the IFR-1 together, both profiles in one MobiFlight project.
+
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav

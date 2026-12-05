@@ -1,5 +1,5 @@
-# Keeps the workflow actions current, as in the panel's repository. The Python, pytest, ruff and Playwright of the
-# build (build.yml) are moved by hand.
+# Keeps the workflow actions and the pinned Python tools of build.yml and lint.yml (.github/requirements-*.txt)
+# current. The workflows' Python versions and lint.yml's markdownlint-cli2 are moved by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,4 +11,13 @@ updates:
       default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python-tools:
         patterns: ["*"]

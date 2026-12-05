@@ -1,7 +1,7 @@
 # Setting up
 
-1. Install MobiFlight 11.3 or newer (the profiles are made for 11.3.1.5; before it, D→, MENU, CLR and ENT do
-   nothing outside FMS1 and FMS2, as MobiFlight reports them only there). Every command goes through
+1. Install MobiFlight 11.3.1.5 or newer (on 11.3 before it, D→, MENU, CLR and ENT do nothing outside FMS1 and
+   FMS2, as MobiFlight reports them only there). Every command goes through
    MobiFlight's WASM module in the sim's Community folder: when MobiFlight offers it, choose Install Now with
    the sim closed.
 2. Quit Octavi's own plugin and keep it from starting with the sim. Only one program can open the IFR-1 at a

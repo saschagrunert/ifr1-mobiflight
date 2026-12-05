@@ -1,0 +1,4 @@
+# the lint workflow's tools but markdownlint-cli2, whose version lint.yml pins; Dependabot proposes updates
+typos==1.53.0
+actionlint-py==1.7.12.25
+zizmor==1.33.1

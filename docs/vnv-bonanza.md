@@ -14,10 +14,9 @@ the IFR-1's profile runs, which gets close to following a path.
    rate for 2 s and the KFC 150 enters VS; the KAS 297B captures the altitude at the end.
 5. Every 30 s VNV sets the rate again from the distance and ground speed left; the AP VS light blinks while it
    does. It stops when the altitude is captured or VS ends, when you set the rate yourself (the AP rings for
-   5 s after VS engages, VNV's own VS too, or after a tap of the knob push: inner 100 ft/min, outer
-   500 ft/min), and with 100 ft or less to go or the waypoint passed, first easing
-   a descent to 300 ft/min or levelling a climb off; the AP VS light then shows VS steady again. Press VNAV
-   again to start it anew.
+   5 s after VS engages, VNV's own VS too, or after a tap of the knob push: inner 100 ft/min, outer 500
+   ft/min), and with 100 ft or less to go or the waypoint passed, first easing a descent to 300 ft/min or
+   levelling a climb off; the AP VS light then shows VS steady again. Press VNAV again to start it anew.
 
 The rate is rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 300 and 2000 ft/min up. VNV
 guards the airspeed by the Bonanza's own speeds in the sim: a climb only at 1.3 times the stall speed or

@@ -42,11 +42,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest==9.1.1 ruff==0.16.9
+      - run: python -m pip install -r .github/requirements-test.txt
       # Chromium, and the fonts it prints the cards in (.github/fonts.conf), which must all be found
       - if: matrix.browser
         run: |
-          python -m pip install playwright==1.65.3
+          python -m pip install -r .github/requirements-print.txt
           python -m playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends fonts-roboto-unhinted fonts-liberation fonts-dejavu-core
           for family in "Roboto Condensed" "Liberation Sans" "DejaVu Sans"; do
@@ -78,7 +78,7 @@ jobs:
         run: |
           git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
           # each profile's key and name, for the latest build's notes
-          python3 -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in F]" >profiles.tsv
+          python3 -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in sorted(F)]" >profiles.tsv
           while IFS=$'\t' read -r family _; do
             python3 -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
           done <profiles.tsv
@@ -221,7 +221,7 @@ jobs:
           notes+=$'\n'"- **Something to print**, \`avionics-panel-ifr1-cards.zip\`: for each profile a quick-reference"
           notes+=" card (\`avionics-panel-ifr1-<profile>-card.html\`, what every control sends) and a cheat sheet"
           notes+=" (\`-sheet.html\`, the IFR-1 with what every control does); \`index.html\` lists them all"
-          notes+=" ([Downloads]($readme#downloads))."
+          notes+=" ([Downloads]($readme#downloads)), also to read on [GitHub Pages](https://saschagrunert.de/ifr1-mobiflight/)."
           gh release view rolling >/dev/null 2>&1 ||
             gh release create rolling --latest --target "$GITHUB_SHA" --title "Latest build" --notes "$notes"
           # every file to download, built in this workflow, goes up in this one call, under its own name
