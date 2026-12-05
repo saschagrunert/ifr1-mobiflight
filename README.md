@@ -45,9 +45,9 @@ Licensed under the [Apache License 2.0](LICENSE).
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [cards]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cards.zip
 [pages]: https://saschagrunert.de/ifr1-mobiflight/
-[p-bonanza]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-black-square-bonanza.mfproj
-[p-da40]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cows-da40.mfproj
-[p-c182t]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-carenado-c182t.mfproj
+[p-black-square-bonanza]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-black-square-bonanza.mfproj
+[p-cows-da40]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cows-da40.mfproj
+[p-carenado-c182t]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-carenado-c182t.mfproj
 [p-g1000]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-g1000.mfproj
 [p-g3x]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-g3x.mfproj
 [p-gns]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-gns.mfproj
