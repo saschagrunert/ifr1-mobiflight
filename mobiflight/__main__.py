@@ -1,0 +1,102 @@
+"""py -m mobiflight --ifr1 g1000 [--vfr 1200]   (python3 -m mobiflight ... on Linux and macOS)
+py -m mobiflight --cards ifr1-cards.zip
+py -m mobiflight --list
+
+Writes the MobiFlight project of a profile for the Octavi IFR-1 (ifr1.py), which MobiFlight binds to the one IFR-1
+connected; or a zip with the quick-reference card and cheat sheet of each profile (ifr1_card.py) and their index
+(cards.py). The project's name ends in the commit of the files, in a release's files (profile.VERSION), or in what
+--stamp gives. --list lists the profiles."""
+import argparse
+import sys
+import zipfile
+
+from mobiflight import cards, ifr1, profile
+from mobiflight.families import FAMILIES, parts
+
+STAMP = (2024, 1, 1, 0, 0, 0)    # the zip's entries' time, so the same profiles make the same zip
+
+
+def entry(name):
+    """A zip entry of this name, with the time, mode (rw-r--r--, not the 600 of no mode) and compression of every zip
+    the generator writes"""
+    info = zipfile.ZipInfo(name, STAMP)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o644 << 16
+    return info
+
+
+replacing = profile.replacing         # the CLI's every file goes through it
+
+
+def unmapped(reasons):
+    """reason -> the buttons that send nothing for it, in their order, of {button: reason}"""
+    out = {}
+    for button, reason in reasons.items():
+        out.setdefault(reason, []).append(button)
+    return out
+
+
+def listing():
+    """The profiles, on the line of the option that takes them"""
+    return f"--ifr1: {' '.join(sorted(FAMILIES))}"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="mobiflight", description=__doc__.split("\n\n")[1])
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--ifr1", choices=sorted(FAMILIES), help="a whole profile for the Octavi IFR-1")
+    what.add_argument("--cards", metavar="OUT.zip",
+                      help="a zip with the quick-reference card and the cheat sheet of every profile")
+    what.add_argument("--list", action="store_true", help="list the profiles, and write nothing")
+    parser.add_argument("--vfr", metavar="CODE",
+                        help=f"the squawk the VFR key sets (default: {parts.VFR} as in EASA's airspace; 1200 in the "
+                             "US)")
+    parser.add_argument("-o", "--output", metavar="OUT.mfproj", help="default: avionics-panel-ifr1-FAMILY.mfproj")
+    parser.add_argument("--stamp", metavar="TEXT", default=profile.VERSION,
+                        help="the text in brackets after the project's, the card's or the sheet's name, as the date "
+                             f"and short hash of the commit (default: {profile.VERSION or 'none'}, from "
+                             "mobiflight/version.py)")
+    parser.add_argument("--tag", metavar="TAG",
+                        help="with --cards: the release whose projects and docs the index links (default: the latest "
+                             "build's and main's)")
+    args = parser.parse_args(argv)
+    def others(*own):                   # an option given (not its default) but these
+        return any(value != parser.get_default(name) for name, value in vars(args).items() if name not in own)
+
+    if args.list:
+        if others("list"):
+            parser.error("--list lists the profiles: it takes no other option")
+        print(listing())
+        return
+    if args.cards and others("cards", "stamp", "tag"):
+        parser.error("--cards takes no other option but --stamp and --tag")
+    if args.tag and not args.cards:
+        parser.error("--tag is for --cards alone")
+    if args.ifr1 and others("ifr1", "vfr", "output", "stamp"):
+        parser.error("--ifr1 is a whole profile, bound to the IFR-1: it takes only --vfr, --output and --stamp")
+    try:
+        if args.cards:
+            from mobiflight import ifr1_card
+            with replacing(args.cards, binary=True) as f, zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+                for key in sorted(FAMILIES):
+                    one_card, one_sheet = cards.files(key)
+                    one = ifr1.build(key)
+                    z.writestr(entry(one_card), ifr1_card.page(one, args.stamp))
+                    z.writestr(entry(one_sheet), ifr1_card.page(one, args.stamp, words=True))
+                z.writestr(entry("index.html"), cards.index(dict(sorted(FAMILIES.items())), args.stamp, args.tag))
+            print(f"wrote {args.cards}: {len(FAMILIES)} cards and cheat sheets, and their index", file=sys.stderr)
+            return
+        one = ifr1.build(args.ifr1, args.vfr)
+        output = args.output or ifr1.filename(args.ifr1)
+        with replacing(output) as f:
+            f.write(profile.dumps(ifr1.project(one, args.stamp)))
+    except (OSError, ValueError) as e:
+        parser.error(str(e))
+    print(f"IFR-1 ({ifr1.NAME}, {ifr1.SERIAL}): {len(one.DEVICE)} buttons mapped", file=sys.stderr)
+    for reason, buttons in unmapped({b.removeprefix("Button_"): r for b, r in one.UNMAPPED.items()}).items():
+        print(f"  unmapped {', '.join(buttons)}: {reason}", file=sys.stderr)
+    print(f"wrote {output}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

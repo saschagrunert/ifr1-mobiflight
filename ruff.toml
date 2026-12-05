@@ -1,0 +1,11 @@
+# Python lint for every Python file of the repository (`ruff check .`, in CI), for Python 3.10, the oldest the
+# generator runs on (README.md#building), as in the panel's repository.
+line-length = 120
+target-version = "py310"
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4"]
+ignore = [
+    "E702",   # short statements share a line on purpose, as in the panel's code
+    "C408",   # dict(key=value) reads better for the part tables
+]

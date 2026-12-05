@@ -1,0 +1,8 @@
+# Python caches
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# what python3 -m mobiflight writes
+/*.mfproj
+/*.zip
