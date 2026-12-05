@@ -799,6 +799,12 @@ def light_name(ifr1_profile, light):
 Use = namedtuple("Use", "source entry reason")   # a source, what it sends in the profile (None: nothing) and why not
 
 
+def own_words(reason):
+    """A reason of the profile's tables without the panel's docs it names, "(docs/using/....md)", which are not
+    in this repository"""
+    return re.sub(r" \(docs/[^)]*\)", "", reason)
+
+
 def resolve(table, family, source):
     """A source's Use in the profile, whose DEVICE tables are table (profile.tables())"""
     if source is None:
@@ -815,7 +821,7 @@ def resolve(table, family, source):
         return Use(source, code or None, None if code else panel.reason)
     if source.button in table[source.device]:
         return Use(source, table[source.device][source.button], None)
-    return Use(source, None, family.UNMAPPED[source.device][source.button])
+    return Use(source, None, own_words(family.UNMAPPED[source.device][source.button]))
 
 
 _TOKEN = re.compile(r"\([^)]*\)|\S+")                     # a code's tokens: a variable read or set, or a word

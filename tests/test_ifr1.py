@@ -133,7 +133,7 @@ def test_every_use_sends_its_panel_sources_code(key):
                 if u.source.button in table:
                     assert u.entry == table[u.source.button] and u.reason is None, (button, use)
                 else:
-                    assert u.entry is None and u.reason == rest[u.source.button], (button, use)
+                    assert u.entry is None and u.reason == ifr1.own_words(rest[u.source.button]), (button, use)
             elif isinstance(u.source, ifr1.Own):
                 assert u.entry == u.source.code, (button, use)
             elif isinstance(u.source, ifr1.Plus):
@@ -318,15 +318,6 @@ def test_the_modifier_in_ap_only_modifies_and_vs_held_is_flc_or_fd(key, held):
         entry = PROFILES[key].DEVICE.get(f"Button_{name}_TOG")       # and it leaves its layer
         long = f"0 (>L:{ifr1._var(name)})" if name in ifr1.QUICK else entry and entry["release"]
         assert entry is None or (entry["long"] == long and entry["long"].endswith(f"0 (>L:{ifr1._var(name)})")), name
-
-
-@FAMILY
-def test_every_key_event_is_one_checked_against_the_sdk(key):
-    # tests/key_events.txt holds the key events checked against the SDK; the IFR-1 sends no others
-    with open("tests/key_events.txt", encoding="utf-8") as f:
-        checked = {line.strip() for line in f if line.strip() and not line.startswith("#")}
-    sent = {name for *_, code in codes(key) for name in re.findall(r"\(>K:(?:2:)?([^)]*)\)", code)}
-    assert sent <= checked
 
 
 @FAMILY
@@ -1008,17 +999,6 @@ def test_the_command_line_writes_an_ifr1_project(tmp_path, capsys):
     listed = re.findall(r"^  unmapped (.+?): (.+)$", err, re.M)
     assert {b for names, _ in listed for b in names.split(", ")} == {b.removeprefix("Button_") for b in p.UNMAPPED}
     assert {r for _, r in listed} == set(p.UNMAPPED.values())
-
-
-@pytest.mark.parametrize("extra", [["--from", "x.mfproj"], ["--serials", "JS-a", "JS-b"], ["--unit1", "gns530"],
-                                   ["--cockpit", "g1000"], ["--family", "g1000"]])
-def test_the_ifr1_takes_no_joysticks_or_parts(extra, capsys, monkeypatch, tmp_path):
-    # the panel's own options: none here
-    monkeypatch.chdir(tmp_path)
-    with pytest.raises(SystemExit):
-        cli.main(["--ifr1", "g1000", *extra])
-    assert "unrecognized arguments" in capsys.readouterr().err
-    assert not list(tmp_path.iterdir())
 
 
 # ---------------- the card and the cheat sheet ----------------

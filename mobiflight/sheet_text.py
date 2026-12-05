@@ -6,7 +6,7 @@ text is None where the profile maps nothing.
 The texts are keyed by the panel's controls (sheet.CONTROLS): a key by its button and its shifted button
 (buttonmap.py's names), a knob by its rings and push, plain and with SHIFT. They come in blocks as the
 families are built from parts: the radios and audio every profile shares, then an autopilot, a cockpit and a
-navigator. The details and the reasons are in docs/using/mapping.md.
+navigator. The details and the reasons are in the panel's docs/using/mapping.md.
 """
 from mobiflight.families.parts import VFR
 

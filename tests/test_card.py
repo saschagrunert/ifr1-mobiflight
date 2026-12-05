@@ -65,6 +65,8 @@ def test_the_command_writes_the_cards_of_every_profile(tmp_path):
             one = ifr1.build(key)
             assert z.read(card_name).decode() == ifr1_card.page(one), key
             assert z.read(sheet_name).decode() == ifr1_card.page(one, words=True), key
+            # the profiles' tables name the panel's docs in some reasons, which are not in this repository
+            assert "docs/" not in z.read(card_name).decode() + z.read(sheet_name).decode(), key
         assert {info.date_time for info in z.infolist()} == {cli.STAMP}
         assert {info.external_attr >> 16 for info in z.infolist()} == {0o644}
 
@@ -145,21 +147,6 @@ def test_a_read_only_file_there_is_refused_and_kept(tmp_path):
     with pytest.raises(SystemExit):
         cli.main(["--cards", str(out)])
     assert os.listdir(tmp_path) == ["cards.zip"] and out.read_bytes() == b"old"
-
-
-@pytest.mark.parametrize("args", [
-    ["--cards", "x.zip", "-o", "y.html"],
-    ["--cards", "x.zip", "--vfr", "1200"],
-    ["--cards", "x.zip", "--ifr1", "g1000"],
-    ["--cards", "x.zip", "--list"],
-    ["--cards", "missing/x.zip"],
-    ["--ifr1", "g1000", "--tag", "v1.0"],                         # for the cards alone
-])
-def test_command_line_errors_with_cards(tmp_path, monkeypatch, args):
-    monkeypatch.chdir(tmp_path)
-    with pytest.raises(SystemExit):
-        cli.main(args)
-    assert not os.listdir(tmp_path)
 
 
 # ---------------- printed ----------------

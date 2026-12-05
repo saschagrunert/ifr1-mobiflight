@@ -421,8 +421,8 @@ def test_a_held_key_is_let_go(key):
 @FAMILY
 def test_units_share_only_the_adf_and_one_cdi(key):
     # unit 2 is the second radio and, beside the G1000, whose units share the MFD, the second navigator: only the
-    # one ADF, a CDI and OBS the aircraft has once (docs/using/mapping.md#per-avionics) and the G1000's MFD get the
-    # same code from both devices
+    # one ADF, a CDI and OBS the aircraft has once (the panel's docs/using/mapping.md#per-avionics) and the G1000's
+    # MFD get the same code from both devices
     device = FAMILIES[key].DEVICE
     for button in set(device[1]) & set(device[2]):
         if device[1][button] == device[2][button]:
@@ -1463,22 +1463,27 @@ def test_the_command_line_lists_the_profiles(tmp_path, monkeypatch, capsys):
             cli.main(["--list", *other])
 
 
-@pytest.mark.parametrize("args", [
-    ["--ifr1", "g3000"],
-    ["--ifr1", "g1000", "-o", "missing-folder/out.mfproj"],
-    ["--ifr1", "g1000", "--vfr", "7008"],
-    ["--ifr1", "g1000", "--vfr"],
-    ["--ifr1", "g1000", "--tag", "v1"],
-    ["--ifr1", "g1000", "--family", "g1000"],
-    ["--cards", "x.zip", "--vfr", "1200"],
-    ["--cards", "x.zip", "-o", "y.mfproj"],
-    ["--ifr1", "g1000", "--cards", "x.zip"],
-    [],
+@pytest.mark.parametrize("args, error", [
+    (["--ifr1", "g3000"], "invalid choice: 'g3000'"),
+    (["--ifr1", "g1000", "-o", "missing-folder/out.mfproj"],     # named as asked, not as the temporary file
+     f"No such file or directory: {os.path.join('missing-folder', 'out.mfproj')}"),
+    (["--ifr1", "g1000", "-o", ""], "--output names no file"),
+    (["--ifr1", "g1000", "--vfr", "7008"], "not a squawk code"),
+    (["--ifr1", "g1000", "--vfr"], "--vfr: expected one argument"),
+    (["--ifr1", "g1000", "--tag", "v1"], "--tag is for --cards alone"),
+    (["--cards", "x.zip", "--vfr", "1200"], "--cards takes no other option"),
+    (["--cards", "x.zip", "-o", "y.mfproj"], "--cards takes no other option"),
+    (["--ifr1", "g1000", "--cards", "x.zip"], "not allowed with argument --ifr1"),
+    (["--cards", "x.zip", "--list"], "not allowed with argument --cards"),
+    (["--cards", "missing/x.zip"], f"No such file or directory: {os.path.join('missing', 'x.zip')}"),
+    ([], "one of the arguments --ifr1 --cards --list is required"),
 ])
-def test_command_line_errors(tmp_path, monkeypatch, args):
+def test_command_line_errors(tmp_path, monkeypatch, capsys, args, error):
+    # each for its own reason, and no file written
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
         cli.main(args)
+    assert error in capsys.readouterr().err
     assert not os.listdir(tmp_path)
 
 

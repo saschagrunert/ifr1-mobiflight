@@ -72,8 +72,9 @@ def main(argv=None):
         parser.error("--cards takes no other option but --stamp and --tag")
     if args.tag and not args.cards:
         parser.error("--tag is for --cards alone")
-    if args.ifr1 and others("ifr1", "vfr", "output", "stamp"):
-        parser.error("--ifr1 is a whole profile, bound to the IFR-1: it takes only --vfr, --output and --stamp")
+    if args.output == "":
+        parser.error("--output names no file")
+    target = args.cards or args.output or ifr1.filename(args.ifr1)
     try:
         if args.cards:
             from mobiflight import ifr1_card
@@ -87,15 +88,16 @@ def main(argv=None):
             print(f"wrote {args.cards}: {len(FAMILIES)} cards and cheat sheets, and their index", file=sys.stderr)
             return
         one = ifr1.build(args.ifr1, args.vfr)
-        output = args.output or ifr1.filename(args.ifr1)
-        with replacing(output) as f:
+        with replacing(target) as f:
             f.write(profile.dumps(ifr1.project(one, args.stamp)))
-    except (OSError, ValueError) as e:
+    except OSError as e:                # named by the file asked for, not the temporary one replacing() writes
+        parser.error(f"{e.strerror or e}: {target}")
+    except ValueError as e:
         parser.error(str(e))
     print(f"IFR-1 ({ifr1.NAME}, {ifr1.SERIAL}): {len(one.DEVICE)} buttons mapped", file=sys.stderr)
     for reason, buttons in unmapped({b.removeprefix("Button_"): r for b, r in one.UNMAPPED.items()}).items():
         print(f"  unmapped {', '.join(buttons)}: {reason}", file=sys.stderr)
-    print(f"wrote {output}", file=sys.stderr)
+    print(f"wrote {target}", file=sys.stderr)
 
 
 if __name__ == "__main__":
