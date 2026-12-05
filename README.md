@@ -36,7 +36,7 @@ For another VFR code than 7000 and what to do when nothing happens: [Setting up]
 
 ## Docs
 
-- [Setting up](docs/setup.md): installing, troubleshooting, the VFR code, flying with the panel too
+- [Setting up](docs/setup.md): installing, troubleshooting, the VFR code, updating, flying with the panel too
 - [What each control does](docs/controls.md): every mode, ring, key and hold, per profile
 - [VNV in the Bonanza](docs/vnv-bonanza.md): the vertical speed calculator; the KAP 140's in the C182T, GNS
   and GTN profiles works as the panel's ([VNV without VNAV][vnv])

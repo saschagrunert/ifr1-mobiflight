@@ -29,8 +29,8 @@ AP knob's push alike.
   hold held meanwhile in COM1, COM2, NAV1, NAV2 or XPDR or their shifted modes: MobiFlight sends the same
   button for leaving shift as for a change of mode.
 - ⇆ held in CRS1: the aircraft takes the simulator's marker audio event (Black Square's guide has it for the
-  Bonanza); in BARO, the pitot heat event in the G1000 NXi, G3X, GNS and GTN profiles (the Bonanza, DA40 and
-  C182T projects already send it).
+  Bonanza); in BARO, the pitot heat event in the G1000 NXi, G3X, GNS and GTN profiles (the projects the
+  Bonanza, DA40 and C182T are flown with already send it).
 - ⇆ pressed with a ring turned at once, in FMS1, FMS2, AP and XPDR: how often the IFR-1 reports the press and
   a detent together, which sends the detent without ⇆ and, with no further turn, ⇆'s tap when let go. In XPDR
   that detent changes a digit unseen and ⇆ then squawks VFR, keeping the changed code, which a second tap
