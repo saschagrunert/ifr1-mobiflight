@@ -1766,7 +1766,8 @@ def test_the_card_shows_crs2_and_crs1_ten_steps_alike_and_a_hold_without_its_pan
 
 
 def test_the_pages_speak_of_the_ifr1s_keys_and_both_units_alike():
-    assert "<th>D→</th>" in ifr1_card.page(PROFILES["g1000"]) and "<th>DCT</th>" not in ifr1_card.page(PROFILES["g1000"])
+    page = ifr1_card.page(PROFILES["g1000"])
+    assert "<th>D→</th>" in page and "<th>DCT</th>" not in page
     gns = said("gns")
     assert "clockwise zooms out" in gns["FMS1"][1] and "clockwise zooms out" in gns["FMS2"][1]
     assert any(row.startswith("push: tap: ") and "hold: VNV, " in row for row in said("gns")["AP"])
