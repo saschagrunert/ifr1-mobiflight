@@ -65,8 +65,12 @@ def page(ifr1_profile, version=None, words=False):
     stamp, title_stamp = card.stamps(version)
     intro = ("What each control of the IFR-1 does with the MobiFlight profile "
              if words else "What each control of the IFR-1 sets with the MobiFlight profile ")
-    intro += (f"{ifr1.filename(ifr1_profile.KEY)}{'' if words else ', as MobiFlight lists the events and variables'}"
-              f". A ring lists clockwise / counter-clockwise where they differ. {hold_rules()}")
+    intro += ifr1.filename(ifr1_profile.KEY)      # the cheat sheet's drawing says the rest, the card here
+    if not words:
+        intro += (", as MobiFlight lists the events and variables. A ring lists clockwise / counter-clockwise where "
+                  f"they differ. {hold_rules()}")
+    else:
+        intro += "."
     return f"""<!doctype html>
 <html lang="en">
 <head>

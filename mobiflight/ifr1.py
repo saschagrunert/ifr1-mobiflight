@@ -978,12 +978,13 @@ def filename(key):
 
 
 def item_label(ifr1_profile, button, acts):
-    """What an item is named by in MobiFlight's list: as the panel's (profile.label()), without the IFR-1's own state
-    variables, which every key with a hold and every modifier sets; the buttons that let go of them by what they do"""
+    """What an item is named by in MobiFlight's list: as the panel's (profile.label()), without the IFR-1's own flags,
+    which every key with a hold and every modifier sets, but with the squawk digit the XPDR outer ring selects and
+    the AP knob's push (what those set); the buttons that let go of the flags by what they do"""
     if button.endswith("SHIFT_SW"):
         return ifr1_profile.USES[button]["key"].source.name
     return ", ".join(name for name in profile.label(" ".join(acts.values())).split(", ")
-                     if not name.startswith(STATE)) or "modifier of the rings"       # ⇆ with no tap of its own
+                     if not name.startswith(STATE) or name in (SQUAWK_DIGIT, AP_PUSH)) or "modifier of the rings"
 
 
 def project(ifr1_profile, stamp=None):

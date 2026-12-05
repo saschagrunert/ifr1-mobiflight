@@ -44,13 +44,13 @@ def listing():
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mobiflight", description=__doc__.split("\n\n")[1])
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--ifr1", choices=sorted(FAMILIES), help="a whole profile for the Octavi IFR-1")
+    what.add_argument("--ifr1", choices=sorted(FAMILIES), help="write the project of a profile for the Octavi IFR-1")
     what.add_argument("--cards", metavar="OUT.zip",
                       help="a zip with the quick-reference card and the cheat sheet of every profile")
     what.add_argument("--list", action="store_true", help="list the profiles, and write nothing")
     parser.add_argument("--vfr", metavar="CODE",
-                        help=f"the squawk the VFR key sets (default: {parts.VFR} as in EASA's airspace; 1200 in the "
-                             "US)")
+                        help=f"the squawk a tap of the swap key sets in XPDR and MODE (default: {parts.VFR} as in "
+                             "EASA's airspace; 1200 in the US)")
     parser.add_argument("-o", "--output", metavar="OUT.mfproj", help="default: avionics-panel-ifr1-FAMILY.mfproj")
     parser.add_argument("--stamp", metavar="TEXT", default=profile.VERSION,
                         help="the text in brackets after the project's, the card's or the sheet's name, as the date "

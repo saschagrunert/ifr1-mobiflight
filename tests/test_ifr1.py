@@ -972,7 +972,10 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
         # the longer hold of ⇆ in COM1 and COM2 after TALK_MS, every other after HOLD_MS
         assert button["HoldDelay"] == (ifr1.TALK_MS if name in ("Button_COM1_TOG", "Button_COM2_TOG") else
                                        ifr1.HOLD_MS), name
-        assert not any(n.startswith(ifr1.STATE) for n in item["Name"].split(": ", 1)[1].split(", ")), name
+        named = item["Name"].split(": ", 1)[1].split(", ")
+        assert not any(n.startswith(ifr1.STATE) for n in named if n not in (ifr1.SQUAWK_DIGIT, ifr1.AP_PUSH)), name
+        if name in ("Button_XPDR_OI", "Button_XPDR_OD"):                  # what it sets: the digit selected
+            assert ifr1.SQUAWK_DIGIT in named, name
         if item["Device"]["Name"].rsplit("_", 1)[1] in ifr1.KNOB:     # a knob sends presses alone
             assert item["button"]["onRelease"] is None and item["button"]["onLongRelease"] is None
     # the labels of octavi.joystick.json's outputs, which MobiFlight finds a light by
@@ -1737,3 +1740,10 @@ def test_the_hold_rules_name_the_modes_in_words():
     assert ifr1_grid.listed(["XPDR"]) == "XPDR" and ifr1_grid.listed(["A", "B", "C"]) == "A, B and C"
     rules = ifr1_grid.hold_rules()
     assert f"held (in {ifr1_grid.listed(ifr1.QUICK)} only within" in rules and "( and" not in rules
+
+
+@FAMILY
+def test_a_cheat_sheet_says_each_rule_once_and_the_reasons_only_where_there_are(key):
+    page = ifr1_card.page(PROFILES[key], words=True)
+    assert page.count("A ring") == 1 and page.count(f"only within {ifr1.HOLD_MS / 1000:g} s") == 1
+    assert ("for the reason below" in page) == ('<li value="1">' in page)          # the first of the reasons

@@ -374,14 +374,15 @@ class Sheet:
             self.lead(callout, [(ax, bottom_top), (ex, band), *reversed(points)])
         height = bottom_top + bottom_h + MARGIN
         head = [f'<text x="{W / 2:.1f}" y="18" font-size="12" fill="{MUTED}" text-anchor="middle">'
-                f'{html.escape(INTRO)}</text>']
+                f'{html.escape(INTRO + (NOTHING if self.grid.reasons else ""))}</text>']
         body = "\n".join(head + self.out)
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height:.0f}" font-family="{FONT}">\n'
                 f'<rect width="{W}" height="{height:.0f}" fill="#f6f7f9"/>\n{body}\n</svg>\n')
 
 
 INTRO = ("Blue: the shifted mode (knob push) and the FMS functions of the bottom row.  A ring: clockwise / "
-         "counter-clockwise where they differ.  \"nothing\": the profile sends nothing for it, for the reason below.")
+         "counter-clockwise where they differ.")
+NOTHING = "  \"nothing\": the profile sends nothing for it, for the reason below."     # where a reason is below
 
 
 def plain(ifr1_profile):

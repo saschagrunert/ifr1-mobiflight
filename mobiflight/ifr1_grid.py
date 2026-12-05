@@ -80,7 +80,7 @@ def words_of(key):
         out[2, button] = text
     own = {
         **{(d, b): w for d in (1, 2) for kind in ("COM", "NAV") for b, w in _radio(d, kind).items()},
-        (1, "HDG_10_UP"): "heading bug 10°", (1, "HDG_1_UP"): "heading bug 1°",
+        (1, "HDG_1_UP"): "heading bug 1°",        # HDG_10 goes as ten of HDG_1 (ifr1.TENFOLD)
         (1, "CRS_10_UP"): f"{course} 10°", (1, "CRS_1_UP"): f"{course} 1°",
         (1, "ALT_100_UP"): "selected altitude 100 ft", (1, "ALT_1000_UP"): "selected altitude 1000 ft",
         (1, "PANEL_LT_UP"): texts["PANEL"], (1, "FLOOD_LT_UP"): texts["FLOOD"],
