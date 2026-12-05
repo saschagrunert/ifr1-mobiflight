@@ -706,8 +706,9 @@ def test_entering_shift_lets_go_of_the_toggle_of_the_modes_with_a_shift_only(key
     flags = re.findall(r"\(>L:(\w+)\)", shift)
     assert set(flags) < set(re.findall(r"\(>L:(\w+)\)", unshift))   # each also let go of on a change of mode
     assert "AvPanelIFR1_COM1_TOG" in flags and "AvPanelIFR1_COM2_TOG" in flags
-    for flag in flags:
-        assert flag.removeprefix("AvPanelIFR1_").split("_")[0] in ifr1.SHIFTED, flag
+    for flag in flags:                  # a key of a mode with a shift, not of its shifted mode (BARO's, CRS2's)
+        name = flag.removeprefix("AvPanelIFR1_")
+        assert "_Shifted" not in name and name.split("_")[0] in ifr1.SHIFTED, flag
 
 
 def test_bonanza_baro_steps_and_restores_both_altimeters():

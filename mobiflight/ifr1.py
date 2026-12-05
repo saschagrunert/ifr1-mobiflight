@@ -405,7 +405,7 @@ def uses(key):
     down; for ⇆ of COM1 and COM2 sent when let go after HOLD_MS), "long_hold" (⇆ of COM1 and COM2 held TALK_MS, sent
     at once, its release then sending nothing), "tap" (⇆ as a modifier, let go at once), "bezel" (a key of TDS's GTN,
     {"press": key-down, "release": key-up}, held as long as a key with a hold is, beside its tap and hold: entry()); a
-    source is a Panel button, an Own code, a Plus of both, a Panel button Times over, or None for nothing."""
+    source is a Panel button, an Own code, a Plus of both, a Panel button or an Own Times over, or None for nothing."""
     family = FAMILIES[key]
     table = profile.tables(family)
     autopilot = _part(family, "autopilot")

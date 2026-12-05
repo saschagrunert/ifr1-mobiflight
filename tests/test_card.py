@@ -151,6 +151,7 @@ def test_a_read_only_file_there_is_refused_and_kept(tmp_path):
 
 # ---------------- printed ----------------
 CALL_MS = 60_000                 # a browser call that takes longer fails
+SPARE_MM = 5                     # what a page must leave free at its bottom
 
 
 @pytest.fixture(scope="module")
@@ -176,6 +177,8 @@ def pdf_pages(tmp_path_factory):
         page.goto(path.as_uri())
         if font:
             page.add_style_tag(content=f"body {{ font-family: {font} !important; }}")
+        # 5 mm to spare at the bottom, for fonts that set a little wider than these (another browser's, hinting)
+        page.add_style_tag(content=f"@page {{ margin: 7mm 7mm {7 + SPARE_MM}mm; }}")
         return len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(prefer_css_page_size=True)))
     yield pages
     browser.close()

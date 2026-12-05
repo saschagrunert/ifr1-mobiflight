@@ -10,12 +10,12 @@ from mobiflight import card, ifr1, ifr1_sheet
 from mobiflight.card import TURN
 from mobiflight.ifr1_grid import Grid, hold_rules
 
-STYLE = card.PAGE_STYLE + """h2 { font-size: 7.5pt; margin: 1.5mm 0 0.5mm; }
-th, td { text-align: left; vertical-align: top; padding: 0.4mm 1mm; border-bottom: 0.25mm solid var(--line);
+STYLE = card.PAGE_STYLE + """h2 { font-size: 7.5pt; margin: 1mm 0 0.3mm; }
+th, td { text-align: left; vertical-align: top; padding: 0.25mm 0.8mm; border-bottom: 0.25mm solid var(--line);
   overflow-wrap: anywhere; }
 thead th { font-weight: bold; border-bottom: 0.4mm solid var(--ink); }
 tbody th { font-weight: bold; }
-col.head { width: 20mm; }
+col.head { width: 16mm; }
 tr { break-inside: avoid; }
 i { color: var(--soft); }
 ol { columns: 2; column-gap: 4mm; margin: 1mm 0 0; padding-left: 3mm; color: var(--soft); }
