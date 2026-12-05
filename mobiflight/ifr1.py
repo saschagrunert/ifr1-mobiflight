@@ -460,9 +460,10 @@ def uses(key):
             out[f"Button_{name}_{ifr1_key}"]["key"] = (Own(f"{gtn} volume {way}", code) if way and code else
                                                        Panel(1, shift + button))
         out[f"Button_{name}_TOG"] = {"tap": Panel(unit, "HOME"), "hold": None}
-        if "navigator-g1000" in family.PARTS and autopilot == "gfc700":
-            # the G1000 NXi's VNAV is its GFC 700's VNV, as the IFR-1's VNAV key reads, not the panel's amber VNAV,
-            # which there is the MFD's Detail softkey (the C182T's KAP 140 has no VNAV: its VNV is a calculator)
+        if autopilot in ("gfc700", "gfc500"):
+            # the GFC 700's and GFC 500's VNAV is their VNV, as the IFR-1's VNAV key reads: not the panel's amber
+            # VNAV, which in the G1000 NXi is the MFD's Detail softkey and in the G3X a touchscreen function (the
+            # C182T's KAP 140 has no VNAV: its VNV is a calculator)
             out[f"Button_{name}_VNAV"] = {"key": Panel(1, "VNV")}
     # XPDR: the outer ring selects the squawk digit, the inner ring steps it; with ⇆ held the panel dimmer on the
     # outer ring and the flood dimmer on the inner; ⇆ tapped the VFR code and back, as MODE's ⇆. No IDENT: a tap

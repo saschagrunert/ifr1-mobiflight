@@ -51,7 +51,7 @@ def main(argv=None):
     parser.add_argument("--vfr", metavar="CODE",
                         help=f"the squawk a tap of the swap key sets in XPDR and MODE (default: {parts.VFR} as in "
                              "EASA's airspace; 1200 in the US)")
-    parser.add_argument("-o", "--output", metavar="OUT.mfproj", help="default: avionics-panel-ifr1-FAMILY.mfproj")
+    parser.add_argument("-o", "--output", metavar="OUT.mfproj", help="default: avionics-panel-ifr1-PROFILE.mfproj")
     parser.add_argument("--stamp", metavar="TEXT", default=profile.VERSION,
                         help="the text in brackets after the project's, the card's or the sheet's name, as the date "
                              f"and short hash of the commit (default: {profile.VERSION or 'none'}, from "

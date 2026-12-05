@@ -5,6 +5,7 @@ IFR-1 turns otherwise than the panel, words_of(), and an Own code's name for cod
 and the number of its reason for a control that sends nothing; and the rules of ⇆ and of a held key both pages state.
 """
 import html
+import re
 
 from mobiflight import card, ifr1, profile, sheet
 from mobiflight.families import FAMILIES
@@ -32,7 +33,7 @@ MODES = (("COM1", "COM1"), ("COM2", "COM2"), ("NAV1", "NAV1"), ("NAV2", "NAV2"),
          ("NAV1^", "CRS1 (NAV1 shifted)"), ("NAV2^", "CRS2 (NAV2 shifted)"), ("XPDR^", "MODE (XPDR shifted)"))
 # the keys as rows: (title, FMS1's and FMS2's key, the bottom row's key in the other modes, None for a key on the right,
 # which does there what it does in FMS1 or FMS2: like_text())
-KEYS = (("DCT", "DCT", None), ("MENU", "MENU", None), ("CLR", "CLR", None), ("ENT", "ENT", None),
+KEYS = (("D→", "DCT", None), ("MENU", "MENU", None), ("CLR", "CLR", None), ("ENT", "ENT", None),
         ("AP / CDI", "CDI", "AP"), ("HDG / OBS", "OBS", "HDG"), ("NAV / MSG", "MSG", "NAV"),
         ("APR / FPL", "FPL", "APR"), ("ALT / VNAV", "VNAV", "ALT"), ("VS / PROC", "PROC", "VS"))
 # the units of the navigators of both units, and of the Bonanza's tablet selections, by name (the navigators of one
@@ -81,6 +82,14 @@ def words_of(key):
     for device in (1, 2):               # the panel's amber legend names its key, which the IFR-1's "hold:" says
         if out.get((device, "MAP")):
             out[device, "MAP"] = out[device, "MAP"].removeprefix("CLR held: ")
+    if out.get((1, "VNV")) and "VNAV" not in out[1, "VNV"]:     # the panel's key is labelled VNV; the IFR-1 has none
+        out[1, "VNV"] = f"VNV, {out[1, 'VNV']}"
+    # the panel says the zoom's way once, for both units' RANGE knobs in one box; the IFR-1 has a box for each
+    for device in (1, 2):
+        way = re.search(r" \(clockwise[^)]*\)$", out.get((device, "RANGE_CW")) or "")
+        for button in ("S_RANGE_CW", "S_RANGE_CCW"):
+            if way and out.get((device, button)) and "clockwise" not in out[device, button]:
+                out[device, button] += way.group(0)
     own = {
         **{(d, b): w for d in (1, 2) for kind in ("COM", "NAV") for b, w in _radio(d, kind).items()},
         (1, "HDG_1_UP"): "heading bug 1°",        # HDG_10 goes as ten of HDG_1 (ifr1.TENFOLD)

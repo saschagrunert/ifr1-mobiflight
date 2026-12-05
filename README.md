@@ -16,13 +16,13 @@ of them are also on [one page][pages] and in
 
 | Profile | Project | Cheat sheet | Card |
 | --- | --- | --- | --- |
-| Black Square Bonanza | [black-square-bonanza.mfproj][p-black-square-bonanza] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-card.html) |
-| Carenado C182T | [carenado-c182t.mfproj][p-carenado-c182t] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-card.html) |
-| COWS DA40 | [cows-da40.mfproj][p-cows-da40] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-card.html) |
-| G1000 NXi, as the Cessna 172 Skyhawk G1000 | [g1000.mfproj][p-g1000] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-card.html) |
-| GFC 500 and G3X Touch, as the CubCrafters XCub, Draco X | [g3x.mfproj][p-g3x] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-card.html) |
-| GNS 530/430, as the Cessna 172 Skyhawk Classic | [gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
-| TDS GTN 750Xi/650Xi, as the Cessna 172 Skyhawk Classic with TDS's GTNs | [gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
+| Black Square Bonanza | [avionics-panel-ifr1-black-square-bonanza.mfproj][p-black-square-bonanza] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-black-square-bonanza-card.html) |
+| Carenado C182T | [avionics-panel-ifr1-carenado-c182t.mfproj][p-carenado-c182t] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-carenado-c182t-card.html) |
+| COWS DA40 | [avionics-panel-ifr1-cows-da40.mfproj][p-cows-da40] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-card.html) |
+| G1000 NXi, as the Cessna 172 Skyhawk G1000 | [avionics-panel-ifr1-g1000.mfproj][p-g1000] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-card.html) |
+| GFC 500 and G3X Touch, as the CubCrafters XCub, Draco X | [avionics-panel-ifr1-g3x.mfproj][p-g3x] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-card.html) |
+| GNS 530/430, as the Cessna 172 Skyhawk Classic | [avionics-panel-ifr1-gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
+| TDS GTN 750Xi/650Xi, as the Cessna 172 Skyhawk Classic with TDS's GTNs | [avionics-panel-ifr1-gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
 
 ## Quick start
 

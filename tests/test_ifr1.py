@@ -298,7 +298,7 @@ def test_fms1_and_fms2_take_their_units_keys_and_knob(key):
                 source = getattr(source, "panel", ifr1.Panel(unit, panel))
             elif tds and ifr1_key in ifr1.TDS_KEYS:                       # TDS's GTN: its volume and push
                 continue
-            elif ifr1_key == "VNAV" and key in ("g1000", "cows-da40"):          # the NXi's VNAV: its GFC 700's VNV
+            elif ifr1_key == "VNAV" and key in ("g1000", "cows-da40", "g3x"):   # the GFC 700's and GFC 500's VNV
                 assert source == ifr1.Panel(1, "VNV"), mode
                 continue
             assert source == ifr1.Panel(unit, panel), (mode, ifr1_key)
@@ -1281,7 +1281,7 @@ def test_the_bonanzas_sheet_says_what_the_merged_keys_do():
                                  "GTN 750 HOME (held 2 s: the map)",
                                  "FMS2: tap: MENU; hold: KFC 150 self-test, autopilot off only", OTHER_MODES]
     assert sheet["CLR"][1] == "FMS1: tap: EDM 800 STEP; hold: long press"
-    assert "FMS1 VNAV: to waypoint: sets VS, VS ENG" in sheet["B_ALT"]
+    assert "FMS1 VNAV: VNV, to waypoint: sets VS, VS ENG" in sheet["B_ALT"]
     assert ("outer: navigator's outer right knob; ⇆ held: KLN 90B left outer knob; GNS 530 map range; GTN 750 volume"
             in sheet["FMS1"])
     assert "⇆: tap: GTN HOME" in sheet["FMS1"] and "⇆: tap: GTN HOME" in sheet["FMS2"]
@@ -1763,3 +1763,10 @@ def test_the_card_shows_crs2_and_crs1_ten_steps_alike_and_a_hold_without_its_pan
     offered = {u.reason for b, used in PROFILES[key].USES.items() if b in PROFILES[key].DEVICE
                for u in used.values() if u.reason}
     assert not any(r.endswith("free for your own mapping") for r in offered)     # a mapped button is not free
+
+
+def test_the_pages_speak_of_the_ifr1s_keys_and_both_units_alike():
+    assert "<th>D→</th>" in ifr1_card.page(PROFILES["g1000"]) and "<th>DCT</th>" not in ifr1_card.page(PROFILES["g1000"])
+    gns = said("gns")
+    assert "clockwise zooms out" in gns["FMS1"][1] and "clockwise zooms out" in gns["FMS2"][1]
+    assert any(row.startswith("push: tap: ") and "hold: VNV, " in row for row in said("gns")["AP"])
