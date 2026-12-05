@@ -1,0 +1,39 @@
+name: Report from the device
+description: What a profile does on a real IFR-1, what works and what does not
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        The profiles are not yet tried on the device. What to try first is in
+        [To check on the device](https://github.com/saschagrunert/ifr1-mobiflight/blob/main/docs/checks.md);
+        a report on any of it helps, a short one too.
+  - type: input
+    id: profile
+    attributes:
+      label: Profile
+      description: >-
+        The project's file name, which ends in its build (as avionics-panel-ifr1-g1000-2026-12-05-1a2b3c4.mfproj),
+        and the aircraft you flew it in.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: MobiFlight's version, and the IFR-1's firmware if you know it.
+      placeholder: MobiFlight 11.3.1.5, IFR-1 firmware 1.1
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works and what does not
+      description: >-
+        Mode, control and what happened, by the item of To check on the device where there is one. For a
+        control that does nothing or the wrong thing, what MobiFlight's log shows for it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

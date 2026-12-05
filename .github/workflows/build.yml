@@ -207,13 +207,14 @@ jobs:
             exit 0
           fi
           readme=$GITHUB_SERVER_URL/$GH_REPO/blob/main/README.md
+          setup=$GITHUB_SERVER_URL/$GH_REPO/blob/main/docs/setup.md
           notes="Built from main: each push to main, and each manual run on main, replaces the files and moves the"
           notes+=" tag to its commit, so the tag and the source code here are the commit the files were built from."
           notes+=$'\n\n'"## Which file you need"
           notes+=$'\n\n'"- **A MobiFlight profile for your aircraft**, \`avionics-panel-ifr1-<profile>.mfproj\`: a"
-          notes+=" ready project for MSFS 2024 and MobiFlight 11.3 or newer, with Octavi's plugin closed. MobiFlight"
+          notes+=" ready project for MSFS 2024 and MobiFlight 11.3.1.5 or newer, with Octavi's plugin closed. MobiFlight"
           notes+=" binds the project to the IFR-1 by itself; the AP keys' lights are meant to follow the autopilot. Not"
-          notes+=" yet tried on the device ([Setting up]($readme#setting-up)). The profiles:"
+          notes+=" yet tried on the device ([Setting up]($setup)). The profiles:"
           while IFS=$'\t' read -r key name; do
             notes+=$'\n'"  - $name: \`avionics-panel-ifr1-$key.mfproj\`"
           done <profiles.tsv

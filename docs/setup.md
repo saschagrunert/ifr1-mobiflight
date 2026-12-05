@@ -27,14 +27,15 @@ The AP keys' lights are meant to show the autopilot's modes in every mode of the
 autopilot flags ([To check on the device](checks.md)). The flash of the mode key in shift is
 MobiFlight's own and needs the IFR-1's firmware 1.2 or newer, which Octavi offers as early access only.
 
-MobiFlight runs one project at a time, and a project holds several profiles, each on a tab of its own: to fly
-the panel and the IFR-1 together, add the IFR-1's profile to the panel's project as a tab, with the + beside
+For another VFR code than 7000, as 1200 in the US, change `7000` in the project's `XPDR_TOG` and `XPDR^_TOG`
+items, where it stands once in each (without leading zeros: 0400 is `400`). Or write the profile with that
+code: download Source code (zip) from the release [Latest build][rolling], unpack it, and with Python 3.10 or
+newer run `py -m mobiflight --ifr1 cows-da40 --vfr 1200` in a terminal in its folder (`python3` on Linux and
+macOS). It writes `avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)).
+
+With an Avionics Panel too: MobiFlight runs one project at a time, and a project holds several profiles, each
+on a tab of its own. To fly both, add the IFR-1's profile to the panel's project as a tab, with the + beside
 the tabs, From existing project (the panel's [Generated profiles][panel-profiles]).
 
-For another VFR code than 7000, as 1200 in the US, write the profile with that code: `py -m mobiflight --ifr1
-cows-da40 --vfr 1200` in a terminal in the repository's folder (`python3` on Linux and macOS) writes
-`avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)). Or change `7000` in the project's `XPDR_TOG` and
-`XPDR^_TOG` items, where it stands once in each (without leading zeros: 0400 is `400`), as for the panel (its
-[Generated profiles][panel-profiles]).
-
+[rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [panel-profiles]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#generated-profiles

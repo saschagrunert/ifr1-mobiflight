@@ -1,9 +1,10 @@
 # MobiFlight profiles for the Octavi IFR-1
 
 Ready MobiFlight projects that turn the Octavi IFR-1, a desktop knob and key box with eight modes, into the
-controls of the aircraft the [Avionics Panel][panel] has profiles for. Each one sends what the panel's profile of
-the same name sends. For MSFS 2024 with MobiFlight 11.3 or newer on Windows. Not yet tried on the device
-([To check on the device](docs/checks.md)).
+controls of the aircraft the [Avionics Panel][panel] has profiles for. Each one sends what the panel's profile
+of the same name sends. For MSFS 2024 with MobiFlight 11.3.1.5 or newer on Windows. Not yet tried on the
+device: what to try first is in [To check on the device](docs/checks.md), and a [report][report] of what works
+and what does not is welcome.
 
 ## Downloads
 
@@ -45,6 +46,7 @@ Licensed under the [Apache License 2.0](LICENSE).
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [cards]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cards.zip
 [pages]: https://saschagrunert.de/ifr1-mobiflight/
+[report]: https://github.com/saschagrunert/ifr1-mobiflight/issues/new/choose
 [p-black-square-bonanza]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-black-square-bonanza.mfproj
 [p-cows-da40]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cows-da40.mfproj
 [p-carenado-c182t]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-carenado-c182t.mfproj

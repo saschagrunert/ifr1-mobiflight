@@ -1,9 +1,9 @@
 # VNV in the Bonanza
 
 The KFC 150 has no VNAV and the GTNs drive none through it, so VNV is a vertical speed calculator ([VNV without
-VNAV](https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav)): one press works out the vertical speed that reaches the KAS 297B's
-selected altitude at the GTN's active waypoint, up or down, sets it and engages VS. Then it works the rate out
-anew every 30 s, while the IFR-1's profile runs, which gets close to following a path.
+VNAV][vnv]): one press works out the vertical speed that reaches the KAS 297B's selected altitude at the
+GTN's active waypoint, up or down, sets it and engages VS. Then it works the rate out anew every 30 s, while
+the IFR-1's profile runs, which gets close to following a path.
 
 1. Fly with the autopilot engaged, in ALT hold or any other mode (not on a glideslope).
 2. In AP, turn the rings to the altitude to reach (outer 1000 ft, inner 100 ft), on the KAS 297B; within 5 s
@@ -24,3 +24,5 @@ guards the airspeed by the Bonanza's own speeds in the sim: a climb only at 1.3 
 faster, a descent only below 95 % of Vne; a recalculated climb that slows below that levels off (0 ft/min),
 and a descent that reaches it eases to 300 ft/min, and VNV stops. VNV sets nothing within 100 ft of the
 selected altitude, without a distance from the GTN (no active waypoint), or at 30 kt or less over the ground.
+
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
