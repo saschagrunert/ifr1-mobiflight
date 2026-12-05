@@ -1,0 +1,40 @@
+# Setting up
+
+1. Install MobiFlight 11.3 or newer (the profiles are made for 11.3.1.5; before it, D→, MENU, CLR and ENT do
+   nothing outside FMS1 and FMS2, as MobiFlight reports them only there). Every command goes through
+   MobiFlight's WASM module in the sim's Community folder: when MobiFlight offers it, choose Install Now with
+   the sim closed.
+2. Quit Octavi's own plugin and keep it from starting with the sim. Only one program can open the IFR-1 at a
+   time: with the plugin or Octavi's configuration tool running, MobiFlight sees no input.
+3. Plug in the IFR-1 and open the downloaded profile in MobiFlight (File, Open). MobiFlight binds it to the
+   connected IFR-1 by itself, by the name the IFR-1 gives itself. Octavi's registry fix for the IFR-1's GUID
+   is not needed; the profile carries the GUID that fix sets, so with it applied the two should match without
+   binding. Two IFR-1s on one PC are not supported.
+4. Start a flight with the avionics on and choose Run. In COM1, turn the inner ring one detent: COM 1's
+   standby frequency must step by one channel.
+5. Save the project (File, Save).
+
+If the frequency does not step:
+
+- Octavi's plugin or configuration tool still runs (step 2): MobiFlight then shows no input from the IFR-1.
+- MobiFlight's WASM module is missing from the Community folder: install it from MobiFlight with the sim
+  closed (step 1).
+- The IFR-1 was not plugged in when the project opened: plug it in and open the project again.
+- MobiFlight shows the IFR-1 as missing: bind it in Extras, Controller Bindings. MobiFlight takes an IFR-1 that
+  names itself "Octavi" as well as "IFR1", but binds a project by the name and GUID it carries.
+
+The AP keys' lights are meant to show the autopilot's modes in every mode of the IFR-1, from the sim's
+autopilot flags ([To check on the device](checks.md)). The flash of the mode key in shift is
+MobiFlight's own and needs the IFR-1's firmware 1.2 or newer, which Octavi offers as early access only.
+
+MobiFlight runs one project at a time, and a project holds several profiles, each on a tab of its own: to fly
+the panel and the IFR-1 together, add the IFR-1's profile to the panel's project as a tab, with the + beside
+the tabs, From existing project (the panel's [Generated profiles][panel-profiles]).
+
+For another VFR code than 7000, as 1200 in the US, write the profile with that code: `py -m mobiflight --ifr1
+cows-da40 --vfr 1200` in a terminal in the repository's folder (`python3` on Linux and macOS) writes
+`avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)). Or change `7000` in the project's `XPDR_TOG` and
+`XPDR^_TOG` items, where it stands once in each (without leading zeros: 0400 is `400`), as for the panel (its
+[Generated profiles][panel-profiles]).
+
+[panel-profiles]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#generated-profiles

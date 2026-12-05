@@ -1,0 +1,95 @@
+# To check on the device
+
+What the profiles are not yet tried for on the device, and what to look at if one does not work.
+
+- Bonanza with TDS's GTN 750Xi: MENU in FMS1 tapped shows the GTN's HOME page, and held 2 s its map. The
+  profile sends HOME's key-down on the press and its key-up on the release, as the panel's HOME does; if
+  holding it does nothing more than a tap, TDS's GTN does not time a press from its events, and the long
+  press needs its own event: look in developer mode (Tools, Behaviors) at the `LONG_CLICK_CODE` of
+  `TDSGTNXI_750_HOME`.
+- With MobiFlight 11.3.1.5 or newer, D→, MENU, CLR and ENT in COM1 do what they do in FMS1, and in COM2 what
+  they do in FMS2.
+- In COM1, a fast spin of 20 detents steps exactly 20 channels; so do HDG, CRS1 and CRS2's outer rings, which
+  send ten 1° steps a detent (but CRS1's in the G3X), and the dimmers and the Bonanza's BARO rings, which read
+  the sim's value and write a new one each detent. With firmware 1.2, the mode key flashes only while shifted.
+- The squawk's inner ring steps only the digit selected: XPNDR_1_INC on 7007 gives 7000, not 7010, and the
+  other digit events alike (the panel's digits send the same events). If a digit carries into the next, the
+  IFR-1's and the panel's squawk digits both need XPNDR_SET of the whole code instead.
+- The holds: 0.7 s feels right, neither a tap taken for a hold nor a hold that keeps one waiting; the hold goes
+  out while the key is still down, and nothing when it comes up.
+- The AP lights: the G1000 NXi lights HDG, NAV and APR in those modes (if it sets the sim's flags for them);
+  the KAP 140's NAV and APR armed or captured; the KFC 150's modes on the sim's flags, or Black Square's own.
+- The lights go out when the sim closes or MobiFlight stops.
+- The AP outer ring with ⇆ held: five steps of UP or DN sent at once take five steps, on the Garmin autopilots
+  and the KFC 150 (the sim's increment events) and on the KAP 140, whose KAP140.js handles each push: if it
+  sets the rate from the sim's value plus 100, five pushes in one go read the same value and take one step.
+- The AP rings' 5 s: VS or FLC entered from the panel, the cockpit or VNV opens them as the IFR-1's keys do,
+  and the knob push's tap works as it is let go, on the AP Master light's next run. Both go through the AP
+  Master light's code, which MobiFlight runs over and over; the window runs on the sim's clock, so at a higher
+  sim rate it is shorter, and it stays open while the sim is paused. On the KAP 140, engaging the autopilot
+  enters VS, so the rings set the rate for the first 5 s after it.
+- A bounce of the knob push (shift on and off at once, reported with MobiFlight) lets go of a ⇆ or key with a
+  hold held meanwhile in COM1, COM2, NAV1, NAV2 or XPDR or their shifted modes: MobiFlight sends the same
+  button for leaving shift as for a change of mode.
+- ⇆ held in CRS1: the aircraft takes the simulator's marker audio event (Black Square's guide has it for the
+  Bonanza); in BARO, the pitot heat event in the G1000 NXi, G3X, GNS and GTN profiles (the Bonanza, DA40 and
+  C182T projects already send it).
+- ⇆ pressed with a ring turned at once, in FMS1, FMS2, AP and XPDR: how often the IFR-1 reports the press and
+  a detent together, which sends the detent without ⇆ and, with no further turn, ⇆'s tap when let go. In XPDR
+  that detent changes a digit unseen and ⇆ then squawks VFR, keeping the changed code, which a second tap
+  brings back: check the code after it. If it happens, the dimmers leave XPDR's ⇆ layer.
+- Fast spins: MobiFlight sends each detent of a report as its own command at once, so several may read the
+  same value of the sim in one frame and step it once (BARO, the dimmers, the G3X's 10° course step); if the
+  fast spin above loses detents, those rings step from a value of their own instead. In the DA40, check that
+  the standby altimeter ends where the PFD does after a fast spin of BARO and a few slow detents (with the PFD
+  in hPa within 0.025 inHg of it; on the panel's BARO knob too).
+- COM1 and COM2: ⇆ let go after 0.7 s and before 2 s turns only that radio's audio on or off, and held for 2 s
+  picks only the radio to talk on, while still held, with nothing more on its release.
+- MODE: each ring takes the transponder to ALT clockwise and to standby counter-clockwise in every profile.
+- KAP 140 (C182T, GNS, GTN): VNV held from ALT hold keeps the rate it set once let go, after the autopilot
+  code entered VS a frame late (as the panel's, [VNV without
+  VNAV](https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav)).
+- KAP 140 (C182T, GNS, GTN): the VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS
+  and not ALT after it.
+- Bonanza: VS held takes the KFC 150's FD (the simulator's TOGGLE_FLIGHT_DIRECTOR, which Black Square's guide
+  does not list).
+- VFR (⇆ in XPDR and MODE, and the panel's VFR key): squawks 7000 and ALT, and pressed again the code before.
+  The code goes to XPNDR_SET packed a digit to a hex digit (0x7000); it once showed 1350, the sim having passed
+  7000 unconverted. If the code before does not come back, the sim does not give the code as its digits in
+  `(A:TRANSPONDER CODE:1, number)`: watch that variable in developer mode while the transponder shows 1200.
+- Bonanza: VNV (FMS1's VNAV, or the AP knob's push held) from ALT hold with the altitude set 3000 ft lower on
+  the KAS 297B and a GTN waypoint 10 nm ahead enters VS at a rate down. If nothing happens, the selected
+  altitude is not in `AUTOPILOT ALTITUDE LOCK VAR:1` in ALT hold: in the sim's developer mode (Tools,
+  Behaviors, LocalVariables) look for the KAS 297B's selected altitude among the L: variables (`kas297b`,
+  `Preselect`).
+- The AP rings set the rate for 5 s after VS engages, on the sim's AUTOPILOT VERTICAL HOLD flag with the
+  autopilot or the flight director on (the KFC 150, the GFC 700 and the GFC 500; the KAP 140, which has no
+  flight director, with the autopilot on), and the speed after FLC on the GFC 700 and GFC 500 (AUTOPILOT
+  FLIGHT LEVEL CHANGE). The AP Master light's code watches for the change, as MobiFlight runs it over and
+  over, and the window runs on the sim's clock (`E:SIMULATION TIME`). If they still set the altitude, look at
+  the AP VS light, which reads the VS flag (and blinks on the FLC flag): dark in VS, the aircraft keeps VS to
+  itself (in the Bonanza, the KAS 297B's `L:var_VsAdjustMode` may tell it); and in developer mode at
+  `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
+- Bonanza: with the two altimeters set apart, the right-hand one is the simulator's altimeter 2 and takes
+  KOHLSMAN_SET's two parameters in the order the profile gives them (index, then the setting); either BARO
+  ring sets both to the same setting; ⇆ tapped twice sets both to STD and back to the setting before, as the
+  panel's BARO does. The rings step 0.01 inHg; with the sim in hPa, the setting moves 1 hPa about every third
+  detent.
+- Bonanza: CRS2 turns NAV 2's indicator; CRS1 with the HSI on RNAV (NAV held); ⇆ in HDG turns the HSI's course
+  to the heading.
+- Bonanza: CLR and ENT in FMS1 tapped press the EDM 800's STEP and LEAN FIND, held 0.7 s their long press; the
+  outer ring with ⇆ held sets TDS's and PMS50's volume.
+- Bonanza with PMS50's GTN 650: which prefix it takes, `GTN650_` (Black Square's guide) or `GTN650_2_`
+  (PMS50's list for a GTN on COM 2); the profile sends both. MENU, CLR, ENT, MSG and PROC on PMS50's GTN.
+- Bonanza: ⇆ held in HDG switches the yaw damper (the sim's YAW_DAMPER_TOGGLE, if the Bonanza has one); FMS1's
+  CDI held engages BC.
+- Bonanza in FMS1: OBS held syncs the heading bug, MSG held switches GPSS, FPL held starts the go-around, as HDG,
+  NAV and APR held do in the other modes.
+- VNV's recalculation: the AP VS light blinks once a second while VNV follows in VS, and the rate changes every
+  30 s. If the light stays steady or dark, watch in developer mode `L:AvPanel_VNV` (1 while VNV follows) and the
+  sim's clock `E:SIMULATION TIME`, which the blinking and the 30 s timer read.
+- Bonanza: APR held starts the KFC 150's go-around with TDS's GTN 750 (AUTO_THROTTLE_TO_GA), and the GTN
+  sequences into the missed approach.
+- Bonanza: the oxygen valve from FMS2's MSG held.
+- TDS's GTN takes the tap of ⇆ in FMS1 and FMS2, sent down and up at once, as HOME.
+- Flying the panel and the IFR-1 together, both profiles in one MobiFlight project.

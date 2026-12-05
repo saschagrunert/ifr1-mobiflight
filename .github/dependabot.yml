@@ -1,0 +1,14 @@
+# Keeps the workflow actions current, as in the panel's repository. The Python, pytest, ruff and Playwright of the
+# build (build.yml) are moved by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A release gets a week to show problems before it is proposed.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

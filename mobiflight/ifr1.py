@@ -262,7 +262,7 @@ MAP = dict(zip(KNOB, ("RANGE_CW", "RANGE_CCW", "RANGE_CW", "RANGE_CCW"), strict=
 
 # per autopilot part (a profile's PARTS): the VS key held in the bottom row, a panel button, None for nothing. ⇆ in AP
 # only modifies its rings, with no tap or hold: a detent that comes with its press goes out without it
-# (README.md), and ⇆ let go would then send its tap, as FLC, which switches FLC off when it is the mode
+# (docs/controls.md), and ⇆ let go would then send its tap, as FLC, which switches FLC off when it is the mode
 AP_VS_HOLD = {"gfc700": "FLC", "gfc500": "FLC", "kfc150": "FD", "kap140": None}
 # steps of the panel's UP and DN a detent of the AP outer ring sends in its other layer (⇆ held, or in the window
 # without ⇆, SWAPPED): 500 ft/min in VS (100 ft/min a step), 5 kt in FLC, five pitch steps, five altitude steps in ALT
@@ -745,7 +745,7 @@ _GARMIN = {**_FLAG, "AP VS": f"(A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) if{{ {par
                              f"els{{ {_FLAG['AP VS']} }}"}
 # what each light shows, by the autopilot part: the sim's autopilot flags, which Garmin's autopilot (Working Title's
 # directors), the KAP 140 (the sim's KAP140.js) and Black Square's KFC 150 (its keys are the sim's autopilot events)
-# are taken to keep, to check on the device (README.md). The KAP 140 has no flight director, so its mode
+# are taken to keep, to check on the device (docs/checks.md). The KAP 140 has no flight director, so its mode
 # lights go with the autopilot; the KAP 140's and KFC 150's APR light shows BC too, as their APR annunciator does with
 # REV and BC. Each read is 0 or 1 (a flag, and, or).
 LEDS = {

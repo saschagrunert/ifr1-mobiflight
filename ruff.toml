@@ -1,5 +1,5 @@
 # Python lint for every Python file of the repository (`ruff check .`, in CI), for Python 3.10, the oldest the
-# generator runs on (README.md#building), as in the panel's repository.
+# generator runs on (docs/development.md), as in the panel's repository.
 line-length = 120
 target-version = "py310"
 

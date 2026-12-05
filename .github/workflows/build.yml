@@ -1,8 +1,9 @@
 name: build
-# Lints and tests the generator, on the newest Python and on 3.10, the oldest it runs on (README.md#building),
+# Lints and tests the generator, on the newest Python and on 3.10, the oldest it runs on (docs/development.md),
 # the cards' print test in Chromium too; writes every profile's project and the cards zip. Once every check
 # passes, a push to main, or a manual run on main, replaces the files of the latest build (the release on the tag
-# rolling), at the links README.md gives; a release that is published gets the same files attached.
+# rolling), at the links README.md gives, then publishes the cards on GitHub Pages; a release that is published
+# gets the same files attached (docs/development.md#releases).
 on:
   push:
     branches:
@@ -92,6 +93,67 @@ jobs:
             profiles.tsv
           if-no-files-found: error
           retention-days: 7
+  # The cards and cheat sheets on GitHub Pages, at the links README.md gives, with the commit in their titles as
+  # the latest build's: packed without write access, published by pages-deploy, once rolling holds this commit's
+  # files, which the index links (so where rolling runs, and skipped with it).
+  pages-pack:
+    name: pack the cards
+    needs: rolling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
+          python3 -m mobiflight --cards cards.zip
+          python3 -m zipfile -e cards.zip site
+          test -f site/avionics-panel-ifr1-g1000-card.html
+          test -f site/avionics-panel-ifr1-g1000-sheet.html
+          test -f site/index.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+  pages-deploy:
+    name: deploy to Pages
+    needs: pages-pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One deployment at a time: one that started finishes, and every other one waits its turn (queue: max), so
+    # the next one to queue, which can be an older commit's, cancels none of them: the tip's always runs.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read # read the tip of main
+      pages: write # publish the artifact
+      id-token: write # prove the deployment's origin to Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Only the commit that is still the tip of main deploys, so a build that finishes late does not replace a
+      # newer one's pages; and only where Pages is on (Settings, Pages, Source: GitHub Actions)
+      - id: tip
+        name: still the tip of main, Pages on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::main moved on to $tip: skipping the deploy of $GITHUB_SHA"
+          elif ! gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            echo "::warning::GitHub Pages is off: turn it on in Settings, Pages (Source: GitHub Actions) and re-run"
+          else
+            echo "current=true" >>"$GITHUB_OUTPUT"
+          fi
+      - id: deployment
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
   # Only this job and rolling may write to the releases, this one only to the release that started the run.
   release:
     name: attach to the release

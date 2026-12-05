@@ -18,6 +18,7 @@ from tests.test_mobiflight import unit as unit_of
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARDS_ZIP = "avionics-panel-ifr1-cards.zip"          # as the build names it (.github/workflows/build.yml)
+PAGES = "https://saschagrunert.de/ifr1-mobiflight/"   # the repository's GitHub Pages, under the owner's domain
 FAMILY = pytest.mark.parametrize("key", sorted(FAMILIES))
 PROFILES = {key: ifr1.build(key) for key in FAMILIES}
 EXTRA = {key: ifr1.EXTRA.get(key, dict)() for key in FAMILIES}       # each profile's uses over the panel's
@@ -782,7 +783,7 @@ def test_a_vfr_code_replaces_the_one_mode_toggles():
     p = ifr1.build("g1000", "1200")
     for code in (p.DEVICE["Button_XPDR^_TOG"]["release"], p.DEVICE["Button_XPDR_TOG"]["release"]):
         assert "if{ 1200 sp0 " in code and "7000" not in code
-    assert "sp0" not in p.DEVICE["Button_XPDR_TOG"]["long"]             # once in each item (README.md)
+    assert "sp0" not in p.DEVICE["Button_XPDR_TOG"]["long"]             # once in each item (docs/setup.md)
     with pytest.raises(ValueError):
         ifr1.build("g1000", "1280")
 
@@ -1059,6 +1060,8 @@ def test_the_readme_links_every_profiles_download(key):
         page = f.read()
     assert f"{cards.REPO}/releases/download/rolling/{ifr1.filename(key)}" in page
     assert f"{cards.REPO}/releases/download/rolling/{CARDS_ZIP}" in page
+    for kind in ("card", "sheet"):                                   # on Pages (the build's pages-pack)
+        assert f"{PAGES}avionics-panel-ifr1-{key}-{kind}.html" in page
 
 
 def said(key):
