@@ -18,14 +18,14 @@ these rules over it:
   was held (in XPDR only before HOLD_MS: QUICK); then it clears the variable. It has no hold: a detent that comes with
   its press goes out without it, and ⇆ let go would send the hold (AP_VS_HOLD). The state lives in L: variables of the
   IFR-1's own (STATE), as the panel keeps its own, so the two devices can fly together.
-- A key with a hold (an amber function of AMBER of its panel key, HOLDS, MODE's cabin light, HDG's sync of the bug, the
-  profile's EXTRA, or VNV on the AP knob's push) sends its hold at once when held HOLD_MS, while still down, and its
-  plain function on a tap, on its release; every other key sends on press as the panel's does, a key of TDS's GTN its
-  key-up on release. A key with a hold may also hold a key of TDS's GTN down as long as it is held (a bezel use: its
-  key-down on press, its key-up on any release, after a hold too), so the GTN tells its own tap from its long press.
-  ⇆ in COM1 and COM2 sends its hold, the panel's COM 1 or COM 2 audio, when let go after HOLD_MS, and a longer one,
-  its MIC 1 or MIC 2 (TALK), at once after TALK_MS. A hold of two steps (the KAP 140's VNV) sends its first at once
-  and its second when let go after it.
+- A key with a hold (an amber function of AMBER of its panel key, HOLDS, MODE's cabin light, HDG's sync of the bug, VS's
+  FLC or FD (AP_VS_HOLD), the profile's EXTRA, or VNV on the AP knob's push) sends its hold at once when held HOLD_MS,
+  while still down, and its plain function on a tap, on its release; every other key sends on press as the panel's does,
+  a key of TDS's GTN its key-up on release. A key with a hold may also hold a key of TDS's GTN down as long as it is
+  held (a bezel use: its key-down on press, its key-up on any release, after a hold too), so the GTN tells its own tap
+  from its long press. ⇆ in COM1 and COM2 sends its hold, the panel's COM 1 or COM 2 audio, when let go after HOLD_MS,
+  and a longer one, its MIC 1 or MIC 2 (TALK), at once after TALK_MS. A hold of two steps (the KAP 140's VNV) sends its
+  first at once and its second when let go after it.
 - MobiFlight sends a release to the button of the mode the IFR-1 is in by then, and Button_UNSHIFT_SW on every change
   of mode and on leaving shift. That button lets go of every ⇆ and every key with a hold (clear()), so one let go,
   or still held, after a change of mode sends nothing (but the key-up of a GTN key it holds down: a bezel use, as

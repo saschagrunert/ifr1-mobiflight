@@ -1718,8 +1718,9 @@ def test_every_flag_a_hold_tests_is_let_go_on_a_change_of_mode(key):
     for button, entry in device.items():
         for event in ("long", "hold"):
             if isinstance(entry, dict) and event in entry:
-                for flag in re.findall(r"\(L:(AvPanelIFR1_\w+), Bool\) (?:\(L:\w+, Bool\) ! and )?if\{",
-                                       entry[event]):
+                # a flag of its own (Bool), or one shared with the keys on the right (Number, 1 ==)
+                for flag in re.findall(r"\(L:(AvPanelIFR1_\w+), (?:Bool|Number)\)(?: \d+ ==)? "
+                                       r"(?:\(L:\w+, Bool\) ! and )?if\{", entry[event]):
                     assert f"0 (>L:{flag})" in clear, (button, flag)
 
 
