@@ -263,7 +263,7 @@ STD = {"BARO_STD": k("BAROMETRIC_STD_PRESSURE", 1)}         # the altimeter of i
 # leaves out a QNH of 1013 hPa, 29.91 or 29.93 inHg, where a press sets STD. KOHLSMAN_SET goes without the
 # altimeter's index, as KOHLSMAN_INC and _DEC do: the SDK does not say in which order RPN gives an event two
 # parameters. A turn of the BARO ring forgets the setting kept (NAV1_KNOBS), so a press never returns to an old one
-# (the IFR-1's Bonanza profile keeps the setting the same way, but sets its second altimeter by index: ifr1.py)
+# (the IFR-1's Bonanza profile keeps the setting the same way, but sets its second altimeter by index)
 BARO, KEPT_BARO = "(A:KOHLSMAN SETTING MB:1, millibars)", "AvionicsPanel_Baro"
 AT_STD = "1013.23 - abs 0.1 <"                 # of a setting in millibars: 1 on STD
 FORGET_BARO = f"0 (>L:{KEPT_BARO})"
@@ -363,7 +363,7 @@ _STOP = f"0 (>L:{VNV_ACTIVE})"
 
 
 def follow(distances=(GPS_DISTANCE,), required=None):
-    """The recalculation after VNV, in two codes run over and over (the IFR-1's AP lights, ifr1.py), each short enough
+    """The recalculation after VNV, in two codes run over and over (the IFR-1's AP lights), each short enough
     for MobiFlight's message: (watch, update). watch stops at once when the sim's clock has gone back (a flight loaded
     at an earlier time: VNV_NEXT would otherwise lie far ahead), and from _GRACE seconds after a rate is set when VS
     ends (the altitude captured, another mode, the autopilot off) or holds another rate than the one set (changed by
