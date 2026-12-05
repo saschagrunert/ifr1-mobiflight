@@ -4,7 +4,7 @@
 
 Python 3.10 or newer, with no other package: from the repository's folder,
 
-```
+```sh
 python3 -m mobiflight --ifr1 g1000 [--vfr 1200] [-o OUT.mfproj] [--stamp TEXT]
 python3 -m mobiflight --cards avionics-panel-ifr1-cards.zip [--tag TAG]
 python3 -m mobiflight --list
@@ -46,6 +46,9 @@ build of your own:
 
 Each project's name ends in the date and short hash of the commit it was built from, so MobiFlight shows which
 build is open.
+
+Once per repository, in Settings: Pages, Source: GitHub Actions; and immutable releases off (Releases), as the
+workflow replaces the files of Latest build. A fork builds and tests, but updates no Latest build and no Pages.
 
 [panel]: https://github.com/saschagrunert/avionics-panel
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling

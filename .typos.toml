@@ -1,0 +1,20 @@
+# Spell check for the code and the docs; run as `typos . .github` in CI (typos skips hidden directories unless
+# they are named). It only flags known misspellings, so the list below holds the terms and names it takes for
+# one, as in the panel's repository. An entry allows that exact spelling everywhere, prose included. To allow
+# another, add `name = "name"` with a comment on where it comes from.
+[default.extend-identifiers]
+HSI = "HSI"                       # horizontal situation indicator
+VOR = "VOR"                       # VHF omnidirectional range
+VOR1_OBI_INC = "VOR1_OBI_INC"     # the simulator's key events in mobiflight/families/parts.py
+VOR1_OBI_DEC = "VOR1_OBI_DEC"
+VOR1_SET = "VOR1_SET"
+VOR2_OBI_INC = "VOR2_OBI_INC"     # ... and the ones of NAV 2
+VOR2_OBI_DEC = "VOR2_OBI_DEC"
+VOR2_SET = "VOR2_SET"
+RADIO_VOR1_IDENT_TOGGLE = "RADIO_VOR1_IDENT_TOGGLE"
+RADIO_VOR2_IDENT_TOGGLE = "RADIO_VOR2_IDENT_TOGGLE"
+adf_frqTransfert = "adf_frqTransfert"   # the KR 87's FRQ key in Black Square's Bonanza (its guide's spelling)
+var_rnavDrivesHsi = "var_rnavDrivesHsi"   # the Bonanza's HSI source switch (its guide's name)
+
+[default.extend-words]
+PEDESTRAL = "PEDESTRAL"           # the simulator's own spelling: its input event LIGHTING_PEDESTRAL_1 (the C182T's)
