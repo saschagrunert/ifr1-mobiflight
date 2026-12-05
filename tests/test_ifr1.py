@@ -1736,4 +1736,4 @@ def test_the_gtn_sheet_says_which_key_turns_the_volume_up():
 def test_the_hold_rules_name_the_modes_in_words():
     assert ifr1_grid.listed(["XPDR"]) == "XPDR" and ifr1_grid.listed(["A", "B", "C"]) == "A, B and C"
     rules = ifr1_grid.hold_rules()
-    assert f"held ({ifr1_grid.listed(ifr1.QUICK)} only within" in rules and "( and" not in rules
+    assert f"held (in {ifr1_grid.listed(ifr1.QUICK)} only within" in rules and "( and" not in rules
