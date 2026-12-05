@@ -26,7 +26,6 @@ figure svg { display: block; width: 100%; height: auto; max-height: 172mm; }
   body.sheet { width: auto; padding: 0 1.5vw; font-size: 9pt; }
   body.sheet h1 { font-size: 16.5pt; }
   body.sheet .version { font-size: 10.5pt; }
-  body.sheet h2 { font-size: 11.25pt; }
   body.sheet figure svg { max-height: 100vh; }
 }
 """
@@ -68,7 +67,7 @@ def page(ifr1_profile, version=None, words=False):
     intro += ifr1.filename(ifr1_profile.KEY)      # the cheat sheet's drawing says the rest, the card here
     if not words:
         intro += (", as MobiFlight lists the events and variables. A ring lists clockwise / counter-clockwise where "
-                  f"they differ. {hold_rules()}")
+                  f"the events and variables they name differ. {hold_rules()}")
     else:
         intro += "."
     return f"""<!doctype html>

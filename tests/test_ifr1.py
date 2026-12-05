@@ -1717,12 +1717,14 @@ def test_every_flag_a_hold_tests_is_let_go_on_a_change_of_mode(key):
     device = PROFILES[key].DEVICE
     clear = device["Button_UNSHIFT_SW"]
     for button, entry in device.items():
-        for event in ("long", "hold"):
-            if isinstance(entry, dict) and event in entry:
+        # the release too where there is a hold: the second step of a hold of two (the KAP 140's VNV, _Again)
+        for event in ("long", "hold", "release"):
+            if isinstance(entry, dict) and event in entry and "hold" in entry:
                 # a flag of its own (Bool), or one shared with the keys on the right (Number, 1 ==)
                 for flag in re.findall(r"\(L:(AvPanelIFR1_\w+), (?:Bool|Number)\)(?: \d+ ==)? "
                                        r"(?:\(L:\w+, Bool\) ! and )?if\{", entry[event]):
-                    assert f"0 (>L:{flag})" in clear, (button, flag)
+                    if not flag.endswith("_Bezel"):     # a GTN key held down: its key-up still goes out (clear())
+                        assert f"0 (>L:{flag})" in clear, (button, flag)
 
 
 def test_pms50_gtns_in_unit_1_and_unit_2_share_no_event():
