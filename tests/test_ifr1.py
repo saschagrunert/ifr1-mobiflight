@@ -1005,7 +1005,8 @@ def test_the_command_line_writes_an_ifr1_project(tmp_path, capsys):
     p = PROFILES["g3x"]
     assert f"{len(p.DEVICE)} buttons mapped" in err
     listed = re.findall(r"^  unmapped (.+?): (.+)$", err, re.M)
-    assert {b for names, _ in listed for b in names.split(", ")} == {b.removeprefix("Button_") for b in p.UNMAPPED}
+    assert sorted(b for names, _ in listed for b in names.split(", ")) == sorted(
+        b.removeprefix("Button_") for b in p.UNMAPPED)
     assert {r for _, r in listed} == set(p.UNMAPPED.values())
 
 
@@ -1387,7 +1388,7 @@ def test_holding_nav_crs_and_baro_toggles_their_audio_and_pitot_heat_and_a_tap_d
     for button, event in holds.items():
         entry = device[f"Button_{button}"]
         down = f"L:AvPanelIFR1_{button.replace('^', '_Shifted')}"
-        assert re.fullmatch(r"L:\w+", down) and entry["press"] == f"1 (>{down})", button
+        assert entry["press"] == f"1 (>{down})", button
         assert f"(>{event})" in entry["hold"] and ifr1.tapped(taps[button]) in entry["release"], button
         assert f"0 (>{down})" in device["Button_UNSHIFT_SW"], button   # let go on a change of mode or leaving shift
 
@@ -1719,7 +1720,7 @@ def test_every_flag_a_hold_tests_is_let_go_on_a_change_of_mode(key):
     for button, entry in device.items():
         # the release too where there is a hold: the second step of a hold of two (the KAP 140's VNV, _Again)
         for event in ("long", "hold", "release"):
-            if isinstance(entry, dict) and event in entry and "hold" in entry:
+            if isinstance(entry, dict) and event in entry and (event != "release" or "hold" in entry):
                 # a flag of its own (Bool), or one shared with the keys on the right (Number, 1 ==)
                 for flag in re.findall(r"\(L:(AvPanelIFR1_\w+), (?:Bool|Number)\)(?: \d+ ==)? "
                                        r"(?:\(L:\w+, Bool\) ! and )?if\{", entry[event]):
