@@ -68,12 +68,13 @@ def main(argv=None):
             parser.error("--list lists the profiles: it takes no other option")
         print(listing())
         return
-    if args.cards and others("cards", "stamp", "tag"):
+    if args.cards is not None and others("cards", "stamp", "tag"):
         parser.error("--cards takes no other option but --stamp and --tag")
-    if args.tag and not args.cards:
+    if args.tag is not None and args.cards is None:
         parser.error("--tag is for --cards alone")
-    if args.output == "":
-        parser.error("--output names no file")
+    for option, value in (("--cards", args.cards), ("--output", args.output)):
+        if value == "":
+            parser.error(f"{option} names no file")
     target = args.cards or args.output or ifr1.filename(args.ifr1)
     try:
         if args.cards:
@@ -87,13 +88,14 @@ def main(argv=None):
                 z.writestr(entry("index.html"), cards.index(dict(sorted(FAMILIES.items())), args.stamp, args.tag))
             print(f"wrote {args.cards}: {len(FAMILIES)} cards and cheat sheets, and their index", file=sys.stderr)
             return
-        one = ifr1.build(args.ifr1, args.vfr)
+        try:
+            one = ifr1.build(args.ifr1, args.vfr)
+        except ValueError as e:         # the VFR code (profile.tables()); any other is a bug, with its traceback
+            parser.error(str(e))
         with replacing(target) as f:
             f.write(profile.dumps(ifr1.project(one, args.stamp)))
     except OSError as e:                # named by the file asked for, not the temporary one replacing() writes
         parser.error(f"{e.strerror or e}: {target}")
-    except ValueError as e:
-        parser.error(str(e))
     print(f"IFR-1 ({ifr1.NAME}, {ifr1.SERIAL}): {len(one.DEVICE)} buttons mapped", file=sys.stderr)
     for reason, buttons in unmapped({b.removeprefix("Button_"): r for b, r in one.UNMAPPED.items()}).items():
         print(f"  unmapped {', '.join(buttons)}: {reason}", file=sys.stderr)

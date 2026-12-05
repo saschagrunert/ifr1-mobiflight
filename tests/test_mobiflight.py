@@ -1465,9 +1465,11 @@ def test_the_command_line_lists_the_profiles(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize("args, error", [
     (["--ifr1", "g3000"], "invalid choice: 'g3000'"),
-    (["--ifr1", "g1000", "-o", "missing-folder/out.mfproj"],     # named as asked, not as the temporary file
+    (["--ifr1", "g1000", "-o", os.path.join("missing-folder", "out.mfproj")],   # as asked, not the temporary file
      f"No such file or directory: {os.path.join('missing-folder', 'out.mfproj')}"),
     (["--ifr1", "g1000", "-o", ""], "--output names no file"),
+    (["--cards", ""], "--cards names no file"),
+    (["--ifr1", "g1000", "--tag", ""], "--tag is for --cards alone"),
     (["--ifr1", "g1000", "--vfr", "7008"], "not a squawk code"),
     (["--ifr1", "g1000", "--vfr"], "--vfr: expected one argument"),
     (["--ifr1", "g1000", "--tag", "v1"], "--tag is for --cards alone"),
@@ -1475,7 +1477,7 @@ def test_the_command_line_lists_the_profiles(tmp_path, monkeypatch, capsys):
     (["--cards", "x.zip", "-o", "y.mfproj"], "--cards takes no other option"),
     (["--ifr1", "g1000", "--cards", "x.zip"], "not allowed with argument --ifr1"),
     (["--cards", "x.zip", "--list"], "not allowed with argument --cards"),
-    (["--cards", "missing/x.zip"], f"No such file or directory: {os.path.join('missing', 'x.zip')}"),
+    (["--cards", os.path.join("missing", "x.zip")], f"No such file or directory: {os.path.join('missing', 'x.zip')}"),
     ([], "one of the arguments --ifr1 --cards --list is required"),
 ])
 def test_command_line_errors(tmp_path, monkeypatch, capsys, args, error):

@@ -12,8 +12,8 @@ from mobiflight.sheet_text import SHEETS
 
 
 def listed(names):
-    """names in words, as a, b and c"""
-    return ", ".join(names[:-1]) + f" and {names[-1]}"
+    """names in words, as a, b and c (one name alone)"""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
 
 
 def hold_rules():

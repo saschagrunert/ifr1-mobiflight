@@ -34,7 +34,7 @@ figure svg { display: block; width: 100%; height: auto; max-height: 172mm; }
 
 def page(ifr1_profile, version=None, words=False):
     """The IFR-1's card (words False) or cheat sheet (words True) of a profile, as a page of HTML, with the commit of
-    the files in its title (version: as card.page's). The card is a grid of the modes and keys; the cheat sheet the
+    the files in its title (version: as card.stamps()'s). The card is a grid of the modes and keys; the cheat sheet the
     IFR-1 drawn with a box of words for each control (ifr1_sheet.py). Both list why a control does nothing below."""
     if words:
         drawing, grid = ifr1_sheet.svg(ifr1_profile)

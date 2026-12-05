@@ -1469,6 +1469,9 @@ def test_a_hold_key_let_go_after_a_change_of_mode_sends_nothing(key, button):
         press(state, device[f"Button_{button}"])
         press(state, device["Button_UNSHIFT_SW"])                  # the mode changed with the key held
         assert press(state, device[f"Button_{button}"], event) == [], (button, event)
+        state = {"AUTOPILOT MASTER": 0}                            # the Bonanza's self-test: the autopilot off
+        press(state, device[f"Button_{button}"])                   # pressed and let go in one mode: it sends
+        assert press(state, device[f"Button_{button}"], event, default=1), (button, event)
 
 
 RIGHT = [b for b in ifr1.BUTTONS if ifr1.like(b)]                 # the keys on the right outside FMS1 and FMS2
@@ -1728,3 +1731,9 @@ def test_the_gtn_sheet_says_which_key_turns_the_volume_up():
     sheet = said("gtn")
     assert sheet["MENU"][1:3] == ["FMS1: GTN 750 volume up", "FMS2: GTN 650 volume up"]
     assert sheet["CLR"][1:3] == ["FMS1: GTN 750 volume down", "FMS2: GTN 650 volume down"]
+
+
+def test_the_hold_rules_name_the_modes_in_words():
+    assert ifr1_grid.listed(["XPDR"]) == "XPDR" and ifr1_grid.listed(["A", "B", "C"]) == "A, B and C"
+    rules = ifr1_grid.hold_rules()
+    assert f"held ({ifr1_grid.listed(ifr1.QUICK)} only within" in rules and "( and" not in rules

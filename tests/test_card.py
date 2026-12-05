@@ -119,7 +119,7 @@ def test_a_failed_write_leaves_no_cards(tmp_path, monkeypatch):
             raise ValueError("no card")
         return real(one, version, words)
     monkeypatch.setattr(ifr1_card, "page", fail)
-    with pytest.raises(SystemExit):
+    with pytest.raises(ValueError):                                  # a bug, not a usage error: its traceback
         cli.main(["--cards", str(tmp_path / "cards.zip")])
     assert not os.listdir(tmp_path)
 
