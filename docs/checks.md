@@ -4,11 +4,11 @@ What the profiles are not yet tried for on the device, and what to look at if on
 Bonanza's VNV has been flown: one press from ALT hold enters VS at the computed rate down, from VNAV and the
 AP knob's push alike.
 
-- Bonanza with TDS's GTN 750Xi: MENU in FMS1 tapped shows the GTN's HOME page, and held 2 s its map. The
-  profile sends HOME's key-down on the press and its key-up on the release, as the panel's HOME does; if
-  holding it does nothing more than a tap, TDS's GTN does not time a press from its events, and the long
-  press needs its own event: look in developer mode (Tools, Behaviors) at the `LONG_CLICK_CODE` of
-  `TDSGTNXI_750_HOME`.
+- Bonanza with TDS's GTN 750Xi and 650Xi: MENU tapped shows the GTN 750's HOME page in FMS1 and the GTN
+  650's in FMS2, and held 2 s its map. The profile sends HOME's key-down on the press and its key-up on the
+  release, as the panel's HOME does; if holding it does nothing more than a tap, TDS's GTN does not time a
+  press from its events, and the long press needs its own event: look in developer mode (Tools, Behaviors)
+  at the `LONG_CLICK_CODE` of `TDSGTNXI_750_HOME` and `TDSGTNXI_650_HOME`.
 - With MobiFlight 11.3.1.5 or newer, D→, MENU, CLR and ENT in COM1 do what they do in FMS1, and in COM2 what
   they do in FMS2.
 - In COM1, a fast spin of 20 detents steps exactly 20 channels; so do HDG, CRS1 and CRS2's outer rings, which

@@ -793,8 +793,8 @@ def test_a_held_key_sends_its_amber_function_and_ap_and_nav_send_on_press(key):
         held.update({f"Button_{mode}_CLR": (unit, "MAP"), f"Button_{mode}_MENU": (unit, "NRST"),
                      f"Button_{mode}_PROC": (unit, "TERR")})
     for button, (device, amber) in held.items():
-        if (button, "hold") in EXTRA[key]:                    # a hold of the profile's own (test_the_bonanza_...)
-            continue
+        if (button, "hold") in EXTRA[key] or (button, "bezel") in EXTRA[key]:
+            continue                # a hold or a GTN key of the profile's own (test_the_bonanza_..., test_bonanza_...)
         entry, plain = p.DEVICE.get(button), p.USES[button]["key"].entry
         if amber in family.DEVICE[device] and family.DEVICE[device][amber] != plain:
             # the tap on the release only, once the key went down in this mode (a press of its own)
@@ -1145,7 +1145,8 @@ def test_the_bonanzas_fms1_and_fms2_keys_send_no_tds_volume():
 
 def test_the_bonanzas_fms1_ent_says_the_edm_800():
     sheet = said("black-square-bonanza")
-    assert sheet["ENT"][1:] == ["FMS1: tap: EDM 800 LEAN FIND; hold: long press", "FMS2: ENT", OTHER_MODES]
+    assert sheet["ENT"][1:] == ["FMS1: tap: EDM 800 LEAN FIND; hold: long press",
+                                "FMS2: tap: ENT; hold: KFC 150 self-test, autopilot off only", OTHER_MODES]
 
 
 def test_the_bonanzas_cockpit_functions_take_the_slots_that_send_nothing_in_every_selection():
@@ -1155,8 +1156,9 @@ def test_the_bonanzas_cockpit_functions_take_the_slots_that_send_nothing_in_ever
     assert used["Button_COM1^_TOG"]["key"].entry == (f"{family.DEVICE[1]['HDG_SYNC']} (A:HEADING INDICATOR:1, "
                                                     "degrees) near dnor (>K:VOR1_SET)")
     assert used["Button_FMS2_VNAV"]["key"].entry == family.DEVICE[1]["LVL"]
-    assert used["Button_FMS2_MENU"]["hold"].entry == ("(A:AUTOPILOT MASTER, Bool) ! if{ "
-                                                      "20 (>L:var_AutopilotStartupCounter) }")
+    assert used["Button_FMS2_ENT"]["hold"].entry == ("(A:AUTOPILOT MASTER, Bool) ! if{ "
+                                                     "20 (>L:var_AutopilotStartupCounter) }")
+    assert used["Button_FMS2_MENU"]["hold"].entry is None  # MENU held 2 s is the GTN 650's long HOME
     for key, panel in (("CLR", "S_UP"), ("ENT", "S_DN")):             # the EDM 800's short and long presses
         assert used[f"Button_FMS1_{key}"]["key"].entry == family.DEVICE[1][panel]["release"]
         assert used[f"Button_FMS1_{key}"]["hold"].entry == family.DEVICE[1][panel]["long"]
@@ -1188,7 +1190,8 @@ def test_the_bonanzas_edm_800_takes_clr_and_ent_in_fms1_tapped_and_held():
     press(state, device["Button_FMS2_CLR"])
     assert press(state, device["Button_FMS2_CLR"], "release") == [
         ("H:AS430_CLR_Push", None), ("H:GTN650_2_BACK", None), ("H:GTN650_BACK", None)]
-    assert press(state, device["Button_FMS2_ENT"]) == [
+    press(state, device["Button_FMS2_ENT"])                         # a tap on release, as it has a hold (self-test)
+    assert press(state, device["Button_FMS2_ENT"], "release") == [
         ("H:AS430_ENT_Push", None), ("H:GTN650_2_ENTER", None), ("H:GTN650_ENTER", None)]
     # FMS1's MENU keeps the KLN 90B's, GNS 530's and PMS50's MENU on a tap
     assert "KLN90B_ALT_Push" in device["Button_FMS1_MENU"]["release"]
@@ -1237,9 +1240,10 @@ def test_the_bonanzas_holds_in_fms1_and_fms2_run_as_the_cockpit():
     assert press(state, device["Button_FMS2_VNAV"], "release") == [("L:var_dmeMode", 1)]   # a tap: the DME
 
 
-def test_bonanza_menu_holds_the_gtn_750s_home_down_as_long_as_it_is_held():
+def test_bonanza_menu_holds_the_gtns_home_down_as_long_as_it_is_held():
     # TDS's GTN takes no MENU key, and times its HOME itself (a tap its HOME page, 2 s the map): FMS1's MENU sends
-    # HOME's key-down on press and its key-up on any release, beside its tap and hold for the other navigators
+    # the GTN 750's HOME key-down on press and its key-up on any release, beside its tap and hold for the other
+    # navigators, and FMS2's the GTN 650's (TDS's unit 1 and unit 2 alike), beside its tap
     device = PROFILES["black-square-bonanza"].DEVICE
     menu = [("H:AS530_MENU_Push", None), ("H:GTN750_MENU", None), ("H:KLN90B_ALT_Push", None)]
     for button in ("Button_FMS1_MENU", "Button_COM1_MENU", "Button_AP_MENU"):     # and the keys on the right
@@ -1254,16 +1258,29 @@ def test_bonanza_menu_holds_the_gtn_750s_home_down_as_long_as_it_is_held():
     press(state, device["Button_FMS1_MENU"])
     press(state, device["Button_UNSHIFT_SW"])
     assert press(state, device["Button_COM1_MENU"], "release") == [("K:GPS_MENU_BUTTON", 4)]
-    # FMS2's MENU and the GTN profile's (its GTN's volume up) are as they were
-    assert "GPS_MENU_BUTTON" not in str(device["Button_FMS2_MENU"]) and "bezel" not in BONANZA.USES["Button_FMS2_MENU"]
+    down = [("K:GPS_MENU_BUTTON", 10), ("K:GPS_MENU_BUTTON", 26)]
+    up = [("K:GPS_MENU_BUTTON", 12), ("K:GPS_MENU_BUTTON", 28)]
+    menu = [("H:AS430_MENU_Push", None), ("H:GTN650_2_MENU", None), ("H:GTN650_MENU", None)]
+    for button in ("Button_FMS2_MENU", "Button_COM2_MENU", "Button_NAV2_MENU"):    # no hold: the tap on press
+        state, entry = {}, device[button]
+        assert press(state, entry) == [*down, *menu], button
+        assert press(state, entry, "release") == up, button
+        assert "hold" not in entry, button          # held 2 s, the GTN's long HOME, it runs nothing else
+    state = {}
+    press(state, device["Button_FMS2_MENU"])
+    press(state, device["Button_UNSHIFT_SW"])
+    assert press(state, device["Button_COM2_MENU"], "release") == up
+    assert press(state, device["Button_COM1_MENU"], "release") == []          # not FMS2's flag: nothing to unit 1
+    # the GTN profile's MENU (its GTN's volume up) is as it was
     assert PROFILES["gtn"].DEVICE["Button_FMS1_MENU"] == "4 (>K:GPS_BUTTON2)"
 
 
-def test_a_bezel_key_goes_only_with_one_hold():
+def test_a_bezel_key_goes_only_with_one_hold_or_none():
     gtn_key = ifr1.Use(None, {"press": "2 (>K:GPS_MENU_BUTTON)", "release": "4 (>K:GPS_MENU_BUTTON)"}, None)
     menu = ifr1.Use(None, "(>H:GTN750_MENU)", None)
-    with pytest.raises(ValueError, match="bezel"):
-        ifr1.entry("Button_FMS1_MENU", {"key": menu, "bezel": gtn_key})              # no hold to go with
+    assert ifr1.entry("Button_FMS1_MENU", {"key": menu, "bezel": gtn_key}) == {     # no hold: the tap on press
+        "press": "1 (>L:AvPanelIFR1_FMS1_MENU) 2 (>K:GPS_MENU_BUTTON) (>H:GTN750_MENU)",
+        "release": "(L:AvPanelIFR1_FMS1_MENU, Number) if{ 4 (>K:GPS_MENU_BUTTON) } 0 (>L:AvPanelIFR1_FMS1_MENU)"}
     two_steps = ifr1.Use(None, {"press": "(>K:AP_VS_ON)", "release": "(>K:AP_VS_VAR_SET_ENGLISH)"}, None)
     with pytest.raises(ValueError, match="bezel"):
         ifr1.entry("Button_FMS1_MENU", {"key": menu, "hold": two_steps, "bezel": gtn_key})   # a hold of two steps
@@ -1281,7 +1298,7 @@ def test_the_bonanzas_sheet_says_what_the_merged_keys_do():
     sheet = said("black-square-bonanza")
     assert sheet["MENU"][1:] == ["FMS1: tap: MENU (KLN 90B: ALT); hold: MD41 APR ARM (unit 1); as long as held: "
                                  "GTN 750 HOME (held 2 s: the map)",
-                                 "FMS2: tap: MENU; hold: KFC 150 self-test, autopilot off only", OTHER_MODES]
+                                 "FMS2: tap: MENU; as long as held: GTN 650 HOME (held 2 s: the map)", OTHER_MODES]
     assert sheet["CLR"][1] == "FMS1: tap: EDM 800 STEP; hold: long press"
     assert "FMS1 VNAV: VNV, to waypoint: sets VS, VS ENG" in sheet["B_ALT"]
     assert ("outer: navigator's outer right knob; ⇆ held: KLN 90B left outer knob; GNS 530 map range; GTN 750 volume"
@@ -1470,7 +1487,7 @@ def test_the_button_for_a_change_of_mode_lets_go_of_every_held_key_of_the_profil
 
 
 @pytest.mark.parametrize(("key", "button"), [("g1000", "NAV1_TOG"), ("gns", "NAV2^_TOG"), ("cows-da40", "FMS2_CDI"),
-                                             ("black-square-bonanza", "FMS2_MENU")])
+                                             ("black-square-bonanza", "FMS2_ENT")])
 def test_a_hold_key_let_go_after_a_change_of_mode_sends_nothing(key, button):
     device = PROFILES[key].DEVICE
     for event in ("release", "hold"):
@@ -1687,7 +1704,7 @@ def test_tds_gtns_take_their_volume_by_their_part():
 
 
 def test_the_bonanzas_self_test_runs_with_the_autopilot_off_only():
-    code = BONANZA.USES["Button_FMS2_MENU"]["hold"].entry
+    code = BONANZA.USES["Button_FMS2_ENT"]["hold"].entry
     assert run(code, {"AUTOPILOT MASTER": 0}) == [("L:var_AutopilotStartupCounter", 20)]
     assert run(code, {"AUTOPILOT MASTER": 1}) == []
 

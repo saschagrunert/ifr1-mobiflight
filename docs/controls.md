@@ -57,12 +57,12 @@
   volume knob (squelch with COM selected, ident with NAV), as TDS's GTN takes those keys only on its
   touchscreen; in the Bonanza none do, as the volume keys are seldom used: there the outer ring with ⇆ held
   sets each GTN's volume.
-- In the Bonanza, FMS1's MENU is also the GTN 750's HOME, held down for as long as MENU is, as TDS's GTN takes
-  no MENU key (its Menu is on the touchscreen) and names its HOME key MENU in its events. The GTN times the
-  press itself: a tap is HOME, and held 2 s it is HOME's long press, back to the map. MENU's tap stays the
-  other navigators' MENU, and its hold NRST, the MD41's APR ARM beside the KLN 90B, so a hold of 0.7 s also
-  arms the MD41's approach mode when the KLN 90B is fitted. In every other mode but FMS2, COM2, NAV2, BARO and
-  CRS2, MENU does the same.
+- In the Bonanza, FMS1's MENU is also the GTN 750's HOME, and FMS2's the GTN 650's, held down for as long as
+  MENU is, as TDS's GTN takes no MENU key (its Menu is on the touchscreen) and names its HOME key MENU in its
+  events. The GTN times the press itself: a tap is HOME, and held 2 s it is HOME's long press, back to the
+  map. MENU's tap stays the other navigators' MENU. In FMS1, its hold is NRST, the MD41's APR ARM beside the
+  KLN 90B, so a hold of 0.7 s also arms the MD41's approach mode when the KLN 90B is fitted; in FMS2 it has no
+  hold. COM2, NAV2, BARO and CRS2 do what FMS2 does, every other mode what FMS1 does.
 - The Black Square Bonanza has more on the IFR-1 than on the panel's keys alone. Its keys are laid out for
   TDS's GTN 750Xi and 650Xi, which take only their bezel (HOME, D→, the knobs) from outside; the other
   selections of its tablet (GNS 530/430, PMS50's GTN, KLN 90B) keep the keys that cost the GTNs nothing.
@@ -80,7 +80,7 @@
   keys: in FMS1, CLR and ENT are the EDM 800's STEP and LEAN FIND, side by side as its left and right buttons:
   a tap is a short press, sent as the key is let go, held 0.7 s a long press (the GNS 530's and PMS50's CLR
   and ENT give way, and CLR's amber MAP), and VNAV is the vertical speed calculator; in FMS2, VNAV steps the
-  DME selector, and CLR and ENT are the GNS 430's (and PMS50's). Held in FMS2, MENU runs the KFC 150's
+  DME selector, and CLR and ENT are the GNS 430's (and PMS50's). Held in FMS2, ENT runs the KFC 150's
   self-test with the autopilot off, MSG opens or shuts the oxygen valve, FPL switches the tip tank transfer
   pumps (both off if either runs, else both on), OBS prop heat, CDI steps the fuel boost pump one position
   from where it is (off, low, high, off) and VNAV switches the air conditioner with its blower, as the guide's

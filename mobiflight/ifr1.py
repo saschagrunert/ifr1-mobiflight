@@ -21,9 +21,9 @@ these rules over it:
 - A key with a hold (an amber function of AMBER of its panel key, HOLDS, MODE's cabin light, HDG's sync of the bug, VS's
   FLC or FD (AP_VS_HOLD), the profile's EXTRA, or VNV on the AP knob's push) sends its hold at once when held HOLD_MS,
   while still down, and its plain function on a tap, on its release; every other key sends on press as the panel's does,
-  a key of TDS's GTN its key-up on release. A key with a hold may also hold a key of TDS's GTN down as long as it is
-  held (a bezel use: its key-down on press, its key-up on any release, after a hold too), so the GTN tells its own tap
-  from its long press. ⇆ in COM1 and COM2 sends its hold, the panel's COM 1 or COM 2 audio, when let go after HOLD_MS,
+  a key of TDS's GTN its key-up on release. A key may also hold a key of TDS's GTN down as long as it is held (a
+  bezel use: its key-down on press, its key-up on any release, after a hold too), so the GTN tells its own tap from its
+  long press. ⇆ in COM1 and COM2 sends its hold, the panel's COM 1 or COM 2 audio, when let go after HOLD_MS,
   and a longer one, its MIC 1 or MIC 2 (TALK), at once after TALK_MS. A hold of two steps (the KAP 140's VNV) sends its
   first at once and its second when let go after it.
 - MobiFlight sends a release to the button of the mode the IFR-1 is in by then, and Button_UNSHIFT_SW on every change
@@ -404,7 +404,7 @@ def uses(key):
     ⇆ held), "key" (a key's press, or its tap where it has a hold), "hold" (a key held HOLD_MS, sent while still
     down; for ⇆ of COM1 and COM2 sent when let go after HOLD_MS), "long_hold" (⇆ of COM1 and COM2 held TALK_MS, sent
     at once, its release then sending nothing), "tap" (⇆ as a modifier, let go at once), "bezel" (a key of TDS's GTN,
-    {"press": key-down, "release": key-up}, held as long as a key with a hold is, beside its tap and hold: entry()); a
+    {"press": key-down, "release": key-up}, held as long as the key is, beside its tap and hold, if any: entry()); a
     source is a Panel button, an Own code, a Plus of both, a Panel button or an Own Times over, or None for nothing."""
     family = FAMILIES[key]
     table = profile.tables(family)
@@ -503,9 +503,12 @@ def _codes(navigators, button, kind):
     return " ".join(tapped(n.DEVICE[1][button]) for n in navigators if kind in n.KEY and button in n.DEVICE[1])
 
 
-# TDS's GTN 750's HOME, held as long as FMS1's MENU (bonanza_extra()): its key-down and key-up, as the panel's HOME
-# sends them to it (gtn._bezel())
+# TDS's GTN 750's HOME, held as long as FMS1's MENU, and its GTN 650's, as long as FMS2's (bonanza_extra()): its
+# key-down and key-up, as the panel's HOME sends them to it (gtn._bezel()); the 650's as TDS's unit 1 and unit 2 alike,
+# as the panel's (the Bonanza may load it as either)
 _TDS_GTN750_HOME = next(n for n in black_square_bonanza.UNIT1_NAVIGATORS if "-tds" in n.KEY).DEVICE[1]["HOME"]
+_TDS_GTN650_HOME = {step: " ".join(n.DEVICE[2]["HOME"][step] for n in black_square_bonanza.UNIT2_NAVIGATORS
+                                   if "-tds" in n.KEY) for step in ("press", "release")}
 # the KFC 150's self-test (its TEST, the guide's counter), only with the autopilot off: a test in flight would disturb
 # the engaged autopilot
 _SELF_TEST = black_square_bonanza.SELF_TEST
@@ -548,14 +551,15 @@ def bonanza_extra():
     neither key from outside (the GNS 530's and PMS50's CLR and ENT give way, and MAP, CLR's amber). FMS1's VNAV is the
     vertical speed calculator (the panel's VNV, as the AP knob's push held), as the GNS 530's VNAV page is seldom used
     and TDS's GTN takes no VNAV key; it sends on press. FMS1's MENU also holds TDS's GTN 750's HOME down as long as it
-    is held (a bezel use, entry()), as TDS's GTN takes no MENU key (its Menu is on the touchscreen) and names its HOME
-    GPS_MENU_BUTTON: the GTN times the press itself, a tap its HOME page, 2 s its long press, back to the map (its
-    behaviour's SHORT_CLICK_CODE and LONG_CLICK_CODE); MENU's tap for the GNS 530, PMS50's GTN and the KLN 90B and
-    its NRST hold (the MD41's APR ARM) stay as they are. The GTN volume keys are gone (seldom used): the volume is the
-    outer ring's with ⇆ held. That ring is the GNS's map range, as the inner ring is, and the GTN's volume knob (TDS's
-    and PMS50's, as TDS_HELD_OUTER has it for TDS's GTN), and in FMS1 the KLN 90B's left outer knob: the panel's RANGE
-    knob sends the COM volume beside each GTN's, which the GNS takes, so the outer ring sends each navigator's own. ⇆ in
-    HDG also sets the HSI's course (NAV 1's, its yellow arrow) to the heading, as it sets the heading bug.
+    is held (a bezel use, entry()), and FMS2's its GTN 650's, as TDS's GTN takes no MENU key (its Menu is on the
+    touchscreen) and names its HOME GPS_MENU_BUTTON: the GTN times the press itself, a tap its HOME page, 2 s its long
+    press, back to the map (its behaviour's SHORT_CLICK_CODE and LONG_CLICK_CODE, TDSGTNXI_750_HOME and
+    TDSGTNXI_650_HOME); MENU's tap for the GNS, PMS50's GTN and the KLN 90B and FMS1's NRST hold (the MD41's APR ARM)
+    stay as they are. The GTN volume keys are gone (seldom used): the volume is the outer ring's with ⇆ held. That ring
+    is the GNS's map range, as the inner ring is, and the GTN's volume knob (TDS's and PMS50's, as TDS_HELD_OUTER has it
+    for TDS's GTN), and in FMS1 the KLN 90B's left outer knob: the panel's RANGE knob sends the COM volume beside each
+    GTN's, which the GNS takes, so the outer ring sends each navigator's own. ⇆ in HDG also sets the HSI's course (NAV
+    1's, its yellow arrow) to the heading, as it sets the heading bug.
 
     APR held is the go-around (GA): the simulator's TOGA event, AUTO_THROTTLE_TO_GA, which the guide gives for the
     throttle's GA button (with TDS's GTN; Working Title's GNS has no go-around mode), in place of BC, the amber
@@ -567,11 +571,12 @@ def bonanza_extra():
 
     The cockpit's other functions go on keys of FMS2, none on a ⇆ that also modifies its ring, which has no hold
     (AP_VS_HOLD). NAV held is the HSI's NAV 1 / RNAV switch (GPSS), as the panel's amber NAV; in FMS2, VNAV is the DME
-    selector (the GNS 430 has no VNAV key), and held, MENU the KFC 150's self-test with the autopilot off, MSG the
-    oxygen flow valve, FPL both tip tank transfer pumps, OBS prop heat, CDI the fuel boost pump and VNAV the air
-    conditioner, from the guide's "Hardware Inputs & Outputs" and the project the Bonanza is flown with. Those keys then
-    send their tap on release, their hold at once (HOLD_MS). The fuel selector stays the cockpit's: a tank is chosen
-    seldom, and a held key should not choose one by mistake."""
+    selector (the GNS 430 has no VNAV key), and held, ENT the KFC 150's self-test with the autopilot off (not MENU,
+    whose hold of 2 s is the GTN 650's long HOME, which would run it), MSG the oxygen flow valve, FPL both tip tank
+    transfer pumps, OBS prop heat, CDI the fuel boost pump and VNAV the air conditioner, from the guide's "Hardware
+    Inputs & Outputs" and the project the Bonanza is flown with. Those keys then send their tap on release, their hold
+    at once (HOLD_MS). The fuel selector stays the cockpit's: a tank is chosen seldom, and a held key should not choose
+    one by mistake."""
     units = {1: ("GTN 750", "", black_square_bonanza.UNIT1_NAVIGATORS),
              2: ("GTN 650", "S_", black_square_bonanza.UNIT2_NAVIGATORS)}
     out = {}
@@ -601,7 +606,8 @@ def bonanza_extra():
         ("Button_FMS1_MENU", "bezel"): Own("GTN 750 HOME (held 2 s: the map)", _TDS_GTN750_HOME),
         ("Button_FMS2_VNAV", "key"): Panel(1, "LVL"),
         ("Button_FMS2_VNAV", "hold"): Own("air conditioner and blower on or off", _AIR_CONDITIONER),
-        ("Button_FMS2_MENU", "hold"): Own("KFC 150 self-test, autopilot off only", _SELF_TEST),
+        ("Button_FMS2_MENU", "bezel"): Own("GTN 650 HOME (held 2 s: the map)", _TDS_GTN650_HOME),
+        ("Button_FMS2_ENT", "hold"): Own("KFC 150 self-test, autopilot off only", _SELF_TEST),
         ("Button_FMS2_MSG", "hold"): Own("oxygen on or off", _OXYGEN),
         ("Button_FMS2_FPL", "hold"): Own("tip tank pumps: both off if either runs, else both on", _TIP_TANKS),
         ("Button_FMS2_OBS", "hold"): Own("prop heat on or off", _PROP_HEAT),
@@ -880,8 +886,8 @@ def entry(button, used):
         return knob(name, turn_code, tapped(sent.get("held"))) if name in MODIFIED else turn_code
     plain, hold, longer = holds(used)
     bezel = sent.get("bezel")
-    if bezel is not None and (hold is None or longer is not None or set(bezel) != {"press", "release"}):
-        raise ValueError(f"{button}: a bezel key goes only with a key that has one hold: {bezel!r}")
+    if bezel is not None and (longer is not None or set(bezel) != {"press", "release"}):
+        raise ValueError(f"{button}: a bezel key goes only with a key that has one hold or none: {bezel!r}")
     if hold is not None:          # a tap on its release, a hold at once, each only if the key went down here
         down, mark, mine = _key_down(button), _key_mark(button), _went_down(button)
 
@@ -924,6 +930,10 @@ def entry(button, used):
         # ⇆ of COM1 and COM2: the hold when let go after HOLD_MS, the longer hold at once after TALK_MS
         return {"press": lset(down, mark), "release": end(plain), "long": end(hold), "hold": at_hold(longer)}
     plain = sent.get("key")
+    if bezel is not None:
+        # a bezel key on a key with no hold: its key-down on press, then the tap, and its key-up on release, as a GTN
+        # key's (below)
+        plain = {"press": " ".join(filter(None, (bezel["press"], tapped(plain)))), "release": bezel["release"]}
     if isinstance(plain, dict) and "release" in plain and "long" not in plain:
         # a key held as long as the panel's (TDS's GTN): its key-up only from a button that shares the flag of the one
         # that sent its key-down (_key_down()), so a release MobiFlight delivers to another mode reaches no other unit.

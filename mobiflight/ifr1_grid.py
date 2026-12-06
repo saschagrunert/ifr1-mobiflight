@@ -175,13 +175,17 @@ class Grid(card.Reasons):
             return u is not None and u.entry is not None and (key is None or u.entry != key.entry)
         if longer is not None and not sends(hold):           # the longer hold in its place (ifr1.holds())
             hold, longer = longer, None
-        if not sends(hold):
+        bezel = used.get("bezel")
+        if bezel is not None and bezel.entry is None:
+            bezel = None
+        if not sends(hold) and bezel is None:
             return self.say(key)
         tap = self.say(key, at_once=True) if key is not None and key.entry is not None else None
-        parts = [f"<i>tap:</i> {tap}" if tap else None, f"<i>hold:</i> {self.say(hold, at_once=True)}"]
+        parts = [f"<i>tap:</i> {tap}" if tap else None,
+                 f"<i>hold:</i> {self.say(hold, at_once=True)}" if sends(hold) else None]
         if sends(longer):
             parts.append(f"<i>hold {ifr1.TALK_MS / 1000:g} s:</i> {self.say(longer, at_once=True)}")
-        if (bezel := used.get("bezel")) is not None and bezel.entry is not None:   # a GTN key as long as it is held
+        if bezel is not None:                                # a GTN key as long as the key is held
             parts.append(f"<i>as long as held:</i> {self.say(bezel, at_once=True)}")
         return "; ".join(p for p in parts if p)
 
