@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 import pytest
 
 from mobiflight import __main__ as cli
-from mobiflight import cards, ifr1, ifr1_card, profile
+from mobiflight import card, cards, ifr1, ifr1_card, ifr1_sheet, profile
 from mobiflight.families import FAMILIES
 
 FAMILY = pytest.mark.parametrize("key", sorted(FAMILIES))
@@ -25,7 +25,7 @@ def unstamped(monkeypatch):
 
 class Page(HTMLParser):
     """The tags of a page, checked to close in order, and its text"""
-    VOID = {"meta", "br"}
+    VOID = {"meta", "br", "col"}
 
     def __init__(self):
         super().__init__()
@@ -67,6 +67,8 @@ def test_the_command_writes_the_cards_of_every_profile(tmp_path):
             assert z.read(sheet_name).decode() == ifr1_card.page(one, words=True), key
             # the profiles' tables name the panel's docs in some reasons, which are not in this repository
             assert "docs/" not in z.read(card_name).decode() + z.read(sheet_name).decode(), key
+            for name in (card_name, sheet_name):
+                parse(z.read(name).decode())                     # every tag closed in order
         assert {info.date_time for info in z.infolist()} == {cli.STAMP}
         assert {info.external_attr >> 16 for info in z.infolist()} == {0o644}
 
@@ -149,15 +151,42 @@ def test_a_read_only_file_there_is_refused_and_kept(tmp_path):
     assert os.listdir(tmp_path) == ["cards.zip"] and out.read_bytes() == b"old"
 
 
+@FAMILY
+def test_every_cheat_sheet_fits_its_height_unscaled(key):
+    # the drawing is as wide as the page (283 mm) and at most 172 mm high (ifr1_card.STYLE): one that is higher is
+    # scaled down, its words smaller, with nothing to say so
+    drawing, _ = ifr1_sheet.svg(ifr1.build(key))
+    [(width, height)] = re.findall(r'viewBox="0 0 (\d+) (\d+)"', drawing)
+    assert "max-height: 172mm" in ifr1_card.STYLE and "width: 283mm" in card.PAGE_STYLE
+    assert int(height) * 283 / int(width) <= 172, (key, height)
+
+
 # ---------------- printed ----------------
 CALL_MS = 60_000                 # a browser call that takes longer fails
 SPARE_MM = 5                     # what a page must leave free at its bottom
 
 
+# the lines of the cheat sheet's boxes (ifr1_sheet.Sheet.box(), the only rects with rx 6) that end past their box,
+# as the browser sets them: their width is ifr1_sheet's estimate, which nothing else checks
+SPILLS = """() => {
+  const out = [];
+  for (const box of document.querySelectorAll('figure svg rect[rx="6"]')) {
+    const [x, y, w, h] = ["x", "y", "width", "height"].map(a => +box.getAttribute(a));
+    for (const line of box.parentNode.querySelectorAll("text")) {
+      const [lx, ly] = ["x", "y"].map(a => +line.getAttribute(a));
+      const b = line.getBBox();
+      if (lx > x && lx < x + w && ly > y && ly < y + h && b.x + b.width > x + w)
+        out.push(`${line.textContent} (${(b.x + b.width - x - w).toFixed(1)} px out)`);
+    }
+  }
+  return out;
+}"""
+
+
 @pytest.fixture(scope="module")
 def pdf_pages(tmp_path_factory):
     """The pages a card prints on, A4 landscape by its own @page, in headless Chromium (Playwright), as found and
-    with Arial for its condensed fonts, as on a PC that has none"""
+    with Arial for its condensed fonts, as on a PC that has none; and the lines of its boxes that spill out"""
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
@@ -175,11 +204,12 @@ def pdf_pages(tmp_path_factory):
         path = folder / name
         path.write_text(text, encoding="utf-8")
         page.goto(path.as_uri())
-        if font:
-            page.add_style_tag(content=f"body {{ font-family: {font} !important; }}")
+        if font:                                         # the drawing's own font-family attribute too
+            page.add_style_tag(content=f"body, svg {{ font-family: {font} !important; }}")
         # 5 mm to spare at the bottom, for fonts that set a little wider than these (another browser's, hinting)
         page.add_style_tag(content=f"@page {{ margin: 7mm 7mm {7 + SPARE_MM}mm; }}")
-        return len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(prefer_css_page_size=True)))
+        count = len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(prefer_css_page_size=True)))
+        return count, page.evaluate(SPILLS)
     yield pages
     browser.close()
     playwright.stop()
@@ -195,9 +225,11 @@ def missing(why):
 @FAMILY
 def test_every_card_prints_on_one_page(pdf_pages, key):
     # the card and the cheat sheet, in their condensed fonts and in Arial: a long label or a profile of much text
-    # (the Bonanza's) must not spill onto a second page
+    # (the Bonanza's) must not spill onto a second page, nor a line of the cheat sheet out of its box
     card_name, sheet_name = cards.files(key)
     one = ifr1.build(key)
     for name, text in ((card_name, ifr1_card.page(one, "v")), (sheet_name, ifr1_card.page(one, "v", words=True))):
         for font in (None, "Arial"):
-            assert pdf_pages(name, text, font) == 1, (name, font)
+            count, spills = pdf_pages(name, text, font)
+            assert count == 1, (name, font)
+            assert not spills, (name, font, spills)

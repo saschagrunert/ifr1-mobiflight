@@ -15,7 +15,9 @@ files in a release's source code (`mobiflight/version.py`, which `git archive` f
 gives. The tests run with `python3 -m pytest` and the Python lint with `ruff check .`
 (`.github/requirements-test.txt`); the cards' print test needs Playwright for Python with Chromium
 (`.github/requirements-print.txt`), and is skipped without it. The lint workflow also runs `markdownlint-cli2`,
-`typos . .github`, `actionlint` and `zizmor .` (`.github/requirements-lint.txt`).
+`typos . .github`, `actionlint` and `zizmor .` (`.github/requirements-lint.txt`, `.github/markdownlint`). Each
+`requirements-*.txt` pins the tools of its `requirements-*.in` and their dependencies with hashes; to change one,
+edit the `.in` file and compile it again with the `uv pip compile` command at its top.
 
 ## Keeping in step with the panel
 
@@ -46,7 +48,8 @@ build of your own:
   README's download links point there.
 - For a fixed version, publish a release on GitHub (Releases, Draft a new release) with a new tag, as
   `v1.0.0`, on main. The workflow attaches the same files to it, the projects named with that commit and the
-  cards zip's index linking that release's projects and docs.
+  cards zip's index linking that release's projects and docs. From then on GitHub's latest release is the
+  newest version, and Latest build stays a release of its own.
 
 Each project's name ends in the date and short hash of the commit it was built from, so MobiFlight shows which
 build is open.

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "markdownlint-cli2 for the lint workflow (lint.yml), pinned with its dependencies in package-lock.json",
+  "devDependencies": {
+    "markdownlint-cli2": "0.24.2"
+  }
+}

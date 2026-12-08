@@ -1,0 +1,5 @@
+# the tests and the Python lint (build.yml), compiled with hashes into requirements-test.txt:
+# uv pip compile --universal --python-version 3.10 --generate-hashes requirements-test.in -o requirements-test.txt
+# (in .github); Dependabot proposes updates (dependabot.yml)
+pytest==9.2.0
+ruff==0.17.6

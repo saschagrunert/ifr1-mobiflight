@@ -117,8 +117,8 @@ Plus = namedtuple("Plus", "panel own")         # a panel button and an Own after
 Times = namedtuple("Times", "panel count")     # a panel button (or an Own) sent count times on one event (at once)
 
 
-# the prefix of the IFR-1's own L: variables, short as Button_UNSHIFT_SW names one per key with a hold in a message of
-# 1024 bytes (clear())
+# the prefix of the IFR-1's own L: variables, short as Button_UNSHIFT_SW names one per key with a hold (clear()) and
+# a code has MobiFlight's message of 1024 bytes (MESSAGE)
 STATE = "AvPanelIFR1_"
 
 
@@ -137,11 +137,15 @@ def _down(key):
     return f"{STATE}{key.replace('^', '_Shifted')}"
 
 
-def clear(keys, shifting=False):
+def clear(keys, shifting=False, key_ups=()):
     """Button_UNSHIFT_SW, which MobiFlight sends on every change of mode and on leaving shift: every modifier and each
     of keys (the profile's keys with a hold, by their mode and key) let go, so the release of a ⇆ or key pressed in the
-    mode left sends nothing in the new one (held(), entry()). Only the profile's own keys, as the code must fit
-    MobiFlight's message (tests/test_ifr1.py); and the squawk entry back at digit 1 (SQUAWK_DIGIT). shifting:
+    mode left sends nothing in the new one (held(), entry()). Only the profile's own keys, in as many items as the
+    code needs (pieces()); and the squawk entry back at digit 1 (SQUAWK_DIGIT). The bottom row's keys, the same
+    button in every mode but FMS1 and FMS2, are let go of too: a hold of HDG across a push of the knob sends nothing,
+    but a key let go in FMS1 cannot leave its flag set and its hold fire late. key_ups: the key-ups of TDS's GTN keys
+    that no other mode's button shares (Sent.key_up, the knob push of FMS1 and FMS2), which a release after a change
+    of mode can no longer reach (but the other FMS mode's, build()), each where its key is down. shifting:
     Button_SHIFT_SW, which MobiFlight sends on entering shift, where only ⇆ of the modes with a shift (SHIFTED) changes
     button: it lets go of those alone, so the longer hold MobiFlight sends while ⇆ is still down (TALK_MS) sends nothing
     in the shifted mode."""
@@ -151,7 +155,8 @@ def clear(keys, shifting=False):
                              *(lset(_down(key), 0) for key in keys if mode(f"Button_{key}") in SHIFTED)]))
     return Own("lets go of ⇆ and the held keys of every mode, squawk digit 1 again",
                " ".join([*(lset(_var(m), 0) for m in MODIFIED), *(lset(_down(key), 0) for key in keys),
-                         lset(SQUAWK_DIGIT, 0)]))
+                         lset(SQUAWK_DIGIT, 0),
+                         *(f"{test} if{{ {code} }} {lset(flag, 0)}" for test, code, flag in key_ups)]))
 
 
 # the squawk one digit at a time, as the panel enters it (the panel's docs/using/controls.md): the outer ring
@@ -209,6 +214,7 @@ HOLDS = {
 # as choosing the radios to listen to and talk on matters more in flight and the IFR-1 has no audio panel.
 AMBER = ("BC", "ARM", "MAP", "NRST", "TERR")
 TALK = {1: "MIC1", 2: "MIC2"}                  # ⇆ held TALK_MS in COM1 and COM2: talk on that radio
+TALK_MS = 2000
 # a hold: a key held HOLD_MS sends its hold at once, while still down (onHold), and nothing when let go (but the
 # second step of a hold of two, the KAP 140's VNV, entry()); ⇆ of COM1 and COM2, whose onHold is TALK,
 # and a modifier ⇆ tell a hold from a tap when let go (onLongRelease) after as long. Twice the 0.35 s of the panel's
@@ -221,7 +227,6 @@ QUICK = ("XPDR",)
 # why a ⇆ with neither a tap nor a ring that uses it held sends nothing, where its sources give no reason (none of
 # them is a panel button the profile leaves unmapped)
 NO_USE = "⇆ has nothing to do in this mode: no tap, and its rings take nothing with it held"
-TALK_MS = 2000
 
 
 # the outer rings of HDG and CRS1, 10° a detent: the panel's 1° step sent TENFOLD_STEPS times at once (a Times source)
@@ -373,19 +378,30 @@ def tds_gtn(family, unit):
     return part and f"GTN {part.KEY[3:6]}"
 
 
+_MODE_TEST = "(A:TRANSPONDER STATE:1, Enum) 1 >"           # on, ALT or another mode past standby
+# XPDR MODE as the tables have it: by that test the way to standby, else the way to ALT, then what both do
+_MODE_WAYS = re.compile(re.escape(_MODE_TEST) + r" if\{ ([^{}]*) \} els\{ ([^{}]*) \}(.*)")
+
+
 def transponder_mode(family, alt):
     """A detent of a MODE ring: the panel's XPDR MODE, which switches between standby and ALT, only from standby or
-    off (alt) or only from ALT or on (not alt), so each way takes the transponder one way however far it turns"""
+    off (alt) or only from ALT or on (not alt), so each way takes the transponder one way however far it turns: of a
+    code of the tables' shape (_MODE_WAYS) the one way alone"""
     code = family.DEVICE[1].get("XPDR_MODE")
     if code is None:
         return Panel(1, "XPDR_MODE")                  # its reason
-    test = "(A:TRANSPONDER STATE:1, Enum) 1 >" + (" !" if alt else "")
-    return Own("transponder to ALT" if alt else "to standby", f"{test} if{{ {tapped(code)} }}")
+    test = _MODE_TEST + (" !" if alt else "")
+    ways = _MODE_WAYS.fullmatch(tapped(code))
+    way = f"{ways[2 if alt else 1]}{ways[3]}" if ways else tapped(code)
+    return Own("transponder to ALT" if alt else "to standby", f"{test} if{{ {way} }}")
 
 
 def _part(family, kind):
     """The key of the profile's part of this kind (its PARTS, as "autopilot-kap140" -> "kap140")"""
-    return next(p.KEY for p in family.PIECES if kind == p.KIND)
+    found = next((p.KEY for p in family.PIECES if kind == p.KIND), None)
+    if found is None:
+        raise ValueError(f"{family.NAME} has no {kind} part")
+    return found
 
 
 def fms_units(family):
@@ -476,7 +492,7 @@ def uses(key):
     out["Button_XPDR_TOG"] = {"tap": Panel(1, "VFR"), "hold": None}
     out["Button_UNSHIFT_SW"] = {"key": None}      # clear(), of the keys with a hold the profile has (build())
     out["Button_SHIFT_SW"] = {"key": None}        # clear(shifting=True), likewise
-    for (button, use), source in EXTRA.get(key, dict)().items():
+    for (button, use), source in (EXTRA[key]() if key in EXTRA else {}).items():
         out[button][use] = source
     # the keys on the right in every other mode: the FMS key's uses, the profile's own of EXTRA too (like())
     for button in BUTTONS:
@@ -503,15 +519,16 @@ def _codes(navigators, button, kind):
     return " ".join(tapped(n.DEVICE[1][button]) for n in navigators if kind in n.KEY and button in n.DEVICE[1])
 
 
-# TDS's GTN 750's HOME, held as long as FMS1's MENU, and its GTN 650's, as long as FMS2's (bonanza_extra()): its
-# key-down and key-up, as the panel's HOME sends them to it (gtn._bezel()); the 650's as TDS's unit 1 and unit 2 alike,
-# as the panel's (the Bonanza may load it as either)
-_TDS_GTN750_HOME = next(n for n in black_square_bonanza.UNIT1_NAVIGATORS if "-tds" in n.KEY).DEVICE[1]["HOME"]
-_TDS_GTN650_HOME = {step: " ".join(n.DEVICE[2]["HOME"][step] for n in black_square_bonanza.UNIT2_NAVIGATORS
-                                   if "-tds" in n.KEY) for step in ("press", "release")}
-# the KFC 150's self-test (its TEST, the guide's counter), only with the autopilot off: a test in flight would disturb
-# the engaged autopilot
-_SELF_TEST = black_square_bonanza.SELF_TEST
+def _tds_homes():
+    """TDS's GTN 750's HOME, held as long as FMS1's MENU, and its GTN 650's, as long as FMS2's (bonanza_extra()): its
+    key-down and key-up, as the panel's HOME sends them to it (gtn._bezel()); the 650's as TDS's unit 1 and unit 2
+    alike, as the panel's (the Bonanza may load it as either)"""
+    gtn750 = next(n for n in black_square_bonanza.UNIT1_NAVIGATORS if "-tds" in n.KEY).DEVICE[1]["HOME"]
+    gtn650 = {step: " ".join(n.DEVICE[2]["HOME"][step] for n in black_square_bonanza.UNIT2_NAVIGATORS
+                             if "-tds" in n.KEY) for step in ("press", "release")}
+    return gtn750, gtn650
+
+
 # the HSI's course (NAV 1's, the yellow arrow, as the panel's CRS sets it) to the heading, as HDG_SYNC sets the bug
 _COURSE_SYNC = "(A:HEADING INDICATOR:1, degrees) near dnor (>K:VOR1_SET)"
 # the oxygen flow valve (L:var_oxygenOn, 0 to 100): shut where open at all, else fully open
@@ -588,6 +605,7 @@ def bonanza_extra():
                     f"{_codes(navigators, f'{shift}PAN_{volume}', 'gtn')}")
             own = Own(f"{gns} map range; {gtn} volume", code)
             out[f"Button_{mode}_{ring}", "held"] = Plus(Panel(1, kln), own) if unit == 1 else own
+    gtn750_home, gtn650_home = _tds_homes()
     edm = {side: FAMILIES["black-square-bonanza"].DEVICE[1][f"S_{way}"]
            for side, way in (("L", "UP"), ("R", "DN"))}     # the EDM 800's buttons: a short press, a long one
     out.update({
@@ -603,11 +621,13 @@ def bonanza_extra():
         ("Button_FMS1_ENT", "key"): Own("EDM 800 LEAN FIND", edm["R"]["release"]),
         ("Button_FMS1_ENT", "hold"): Own("long press", edm["R"]["long"]),
         ("Button_FMS1_VNAV", "key"): Panel(1, "VNV"),
-        ("Button_FMS1_MENU", "bezel"): Own("GTN 750 HOME (held 2 s: the map)", _TDS_GTN750_HOME),
+        ("Button_FMS1_MENU", "bezel"): Own("GTN 750 HOME (held 2 s: the map)", gtn750_home),
         ("Button_FMS2_VNAV", "key"): Panel(1, "LVL"),
         ("Button_FMS2_VNAV", "hold"): Own("air conditioner and blower on or off", _AIR_CONDITIONER),
-        ("Button_FMS2_MENU", "bezel"): Own("GTN 650 HOME (held 2 s: the map)", _TDS_GTN650_HOME),
-        ("Button_FMS2_ENT", "hold"): Own("KFC 150 self-test, autopilot off only", _SELF_TEST),
+        ("Button_FMS2_MENU", "bezel"): Own("GTN 650 HOME (held 2 s: the map)", gtn650_home),
+        # the KFC 150's self-test (its TEST, the guide's counter), only with the autopilot off: a test in flight
+        # would disturb the engaged autopilot
+        ("Button_FMS2_ENT", "hold"): Own("KFC 150 self-test, autopilot off only", black_square_bonanza.SELF_TEST),
         ("Button_FMS2_MSG", "hold"): Own("oxygen on or off", _OXYGEN),
         ("Button_FMS2_FPL", "hold"): Own("tip tank pumps: both off if either runs, else both on", _TIP_TANKS),
         ("Button_FMS2_OBS", "hold"): Own("prop heat on or off", _PROP_HEAT),
@@ -721,12 +741,13 @@ def held(name, tap):
             "long": lset(on, 0) if name in QUICK else release}
 
 
-def knob(name, turn_code, held_code=None):
+def knob(name, turn_code, held_code=None, mark=True):
     """A detent of the knob of the mode name, whose ⇆ is a modifier: turn_code, or held_code while ⇆ is held; in a
     mode of SWAPPED while its window is open, the other way round, and each detent then keeps it open WINDOW_S more,
     with ⇆ held too, so a ring held on the altitude through the window's end stays on it. Without held_code (no use
     with ⇆ held, or one the profile leaves unmapped) it sends turn_code whether ⇆ is held or not. Every detent marks
-    the knob turned, so ⇆ let go sends nothing; a detent that sends nothing at all is None."""
+    the knob turned, so ⇆ let go sends nothing (but where ⇆ sends nothing at all: not mark); a detent that sends
+    nothing at all is None."""
     on, turned = f"(L:{_var(name)}, Bool)", _var(name, True)
     window = SWAPPED.get(name)
     held_layer = f"{on} {_open(window)} == !" if window else on   # ⇆ held, or with the window open ⇆ not held
@@ -738,7 +759,7 @@ def knob(name, turn_code, held_code=None):
         code = f"{held_layer} if{{ {held_code} }}"
     else:
         code = turn_code
-    return f"{code} {lset(turned, 1)}" if code else None
+    return f"{code} {lset(turned, 1)}" if code and mark else code or None
 
 
 # ---------------- the lights ----------------
@@ -804,6 +825,11 @@ def light_name(ifr1_profile, light):
 
 # ---------------- a profile ----------------
 Use = namedtuple("Use", "source entry reason")   # a source, what it sends in the profile (None: nothing) and why not
+# what entry() makes of a button: its table entry (code), the keys whose L: variables clear() lets go of on a change
+# of mode (held: the key's own, by its mode and key, and a second step's), the key-up of a key of TDS's GTN with the
+# test that it is down and its flag (key_up: (test, code, flag), sent by the other FMS key's buttons, build()) and
+# the delay of its hold (hold_ms)
+Sent = namedtuple("Sent", "code held key_up hold_ms", defaults=((), None, None))
 
 
 def taken(reason):
@@ -871,8 +897,9 @@ def holds(used):
     return plain, (hold if hold != plain else None), longer
 
 
-def entry(button, used):
-    """The table entry of an IFR-1 button from its Uses ({use: Use}), or None where it sends nothing"""
+def entry(button, used, inert=False):
+    """What an IFR-1 button sends (Sent) from its Uses ({use: Use}), or None where it sends nothing. inert: its mode's
+    ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it."""
     sent = {use: u.entry for use, u in used.items()}
     name = mode(button)
     if sent.get("bezel") is not None and (is_modifier(button) or is_ring(button)):
@@ -880,11 +907,16 @@ def entry(button, used):
     if is_modifier(button):
         if sent.get("hold") is not None:
             raise ValueError(f"{button}: a modifier has no hold, as a detent that comes with its press would send it")
-        return held(name, tapped(sent.get("tap")))
+        return None if inert else Sent(held(name, tapped(sent.get("tap"))))
     if is_ring(button):
         turn_code = tapped(sent.get("turn"))
-        return knob(name, turn_code, tapped(sent.get("held"))) if name in MODIFIED else turn_code
+        code = knob(name, turn_code, tapped(sent.get("held")), mark=not inert) if name in MODIFIED else turn_code
+        return code and Sent(code)
     plain, hold, longer = holds(used)
+    key_name = button.removeprefix("Button_")
+    # the keys clear() lets go of: a key with a hold, by its own name; not a key on the right in another mode, whose
+    # FMS key's L: variable it shares (_key_down())
+    own = () if like(button) else (key_name,)
     bezel = sent.get("bezel")
     if bezel is not None and (longer is not None or set(bezel) != {"press", "release"}):
         raise ValueError(f"{button}: a bezel key goes only with a key that has one hold or none: {bezel!r}")
@@ -913,22 +945,25 @@ def entry(button, used):
             # fired: with no long release a release is a release), its flag let go on a change of mode as the key's
             # (clear())
             again = f"{down}_Again"
-            return {"press": lset(down, mark),
-                    "release": f"{end(plain)} (L:{again}, Bool) if{{ {two['release']} }} {lset(again, 0)}",
-                    "hold": at_hold(f"{two['press']} {lset(again, 1)}")}
+            return Sent({"press": lset(down, mark),
+                         "release": f"{end(plain)} (L:{again}, Bool) if{{ {two['release']} }} {lset(again, 0)}",
+                         "hold": at_hold(f"{two['press']} {lset(again, 1)}")},
+                        held=own and (key_name, f"{key_name}_Again"))
         if longer is None and bezel is not None:
             # and a key of TDS's GTN held as long as the key (HOME, whose long press the GTN times itself): its key-down
             # on press, its key-up on any release, after the hold too, by a flag of its own, as the hold lets go of the
-            # key's. Its key-up only from a button that shares the key's flag (_key_down()), as a GTN key's without a
-            # hold (below), and clear() leaves the flag alone likewise.
+            # key's. Its key-up from a button that shares the key's flag (_key_down()), as a GTN key's without a hold
+            # (below), and clear() leaves the flag alone likewise.
             gtn = f"{down}_Bezel"
-            return {"press": f"{lset(down, mark)} {lset(gtn, 1)} {bezel['press']}",
-                    "release": f"{end(plain)} (L:{gtn}, Bool) if{{ {bezel['release']} }} {lset(gtn, 0)}",
-                    "hold": at_hold(hold)}
+            return Sent({"press": f"{lset(down, mark)} {lset(gtn, 1)} {bezel['press']}",
+                         "release": f"{end(plain)} (L:{gtn}, Bool) if{{ {bezel['release']} }} {lset(gtn, 0)}",
+                         "hold": at_hold(hold)},
+                        held=own, key_up=(f"(L:{gtn}, Bool)", bezel["release"], gtn))
         if longer is None:
-            return {"press": lset(down, mark), "release": end(plain), "hold": at_hold(hold)}
+            return Sent({"press": lset(down, mark), "release": end(plain), "hold": at_hold(hold)}, held=own)
         # ⇆ of COM1 and COM2: the hold when let go after HOLD_MS, the longer hold at once after TALK_MS
-        return {"press": lset(down, mark), "release": end(plain), "long": end(hold), "hold": at_hold(longer)}
+        return Sent({"press": lset(down, mark), "release": end(plain), "long": end(hold), "hold": at_hold(longer)},
+                    held=own, hold_ms=TALK_MS)
     plain = sent.get("key")
     if bezel is not None:
         # a bezel key on a key with no hold: its key-down on press, then the tap, and its key-up on release, as a GTN
@@ -936,58 +971,75 @@ def entry(button, used):
         plain = {"press": " ".join(filter(None, (bezel["press"], tapped(plain)))), "release": bezel["release"]}
     if isinstance(plain, dict) and "release" in plain and "long" not in plain:
         # a key held as long as the panel's (TDS's GTN): its key-up only from a button that shares the flag of the one
-        # that sent its key-down (_key_down()), so a release MobiFlight delivers to another mode reaches no other unit.
-        # clear() leaves the flag alone: the button's next press and release let go of what a key-up lost on a change
-        # of mode left down.
+        # that sent its key-down (_key_down()), so a release MobiFlight delivers to another mode reaches no other unit;
+        # one delivered to the other FMS key's buttons sends it there (build()). clear() leaves the flag of a key the
+        # keys on the right of other modes share alone, and sends the key-up of one they do not (the knob push).
         down = _key_down(button)
-        return {**plain, "press": " ".join(filter(None, (lset(down, 1), plain.get("press")))),
-                "release": f"{_is_down(button)} if{{ {plain['release']} }} {lset(down, 0)}"}
-    return plain
+        return Sent({**plain, "press": " ".join(filter(None, (lset(down, 1), plain.get("press")))),
+                     "release": f"{_is_down(button)} if{{ {plain['release']} }} {lset(down, 0)}"},
+                    key_up=(_is_down(button), plain["release"], down))
+    return plain and Sent(plain)
+
+
+def inert(button, used_by):
+    """Whether ⇆ of a modified mode (MODIFIED) has nothing to do: no tap, and no ring with a use while it is held (the
+    G3X's FMS), so it sends nothing and its rings mark no turn for it"""
+    name = mode(button)
+    return (name in MODIFIED and used_by[f"Button_{name}_TOG"]["tap"].entry is None and
+            not any(used_by[f"Button_{name}_{ring}"].get("held", Use(None, None, None)).entry for ring in KNOB))
+
+
+def other_fms(button):
+    """The button in the same place of the other FMS mode, for a button of FMS1 or FMS2 or a key on the right that
+    has an FMS key's uses ("Button_FMS1_CRSR" -> "Button_FMS2_CRSR", "Button_COM2_DCT" -> "Button_FMS1_DCT"), None for
+    any other button"""
+    fms = like(button) or button
+    name = mode(fms)
+    if name not in ("FMS1", "FMS2"):
+        return None
+    return fms.replace(f"_{name}_", f"_{'FMS2' if name == 'FMS1' else 'FMS1'}_", 1)
 
 
 def build(key, vfr=None):
     """The IFR-1 profile of a panel profile (FAMILIES[key]): KEY, NAME (the panel's), USES ({button: {use: Use}}),
     DEVICE ({button: entry}), UNMAPPED ({button: reason}, every other button, with the reason of its first use the
-    profile leaves unmapped), LEDS ({light: read}) and UNITS (FMS1's and FMS2's panel units). vfr: the VFR code ⇆
-    in XPDR and MODE squawks (profile.tables())."""
+    profile leaves unmapped), LEDS ({light: read}), UNITS (FMS1's and FMS2's panel units) and HOLD_DELAYS ({button: ms},
+    a hold's delay other than HOLD_MS). vfr: the VFR code ⇆ in XPDR and MODE squawks (profile.tables())."""
     family = FAMILIES[key]
     table = profile.tables(family, vfr)
-    device, unmapped, used_by, held_keys = {}, {}, {}, []
-    for button, sources in uses(key).items():
-        used = {use: resolve(table, family, source) for use, source in sources.items()}
-        used_by[button] = used
-        sent = entry(button, used)
-        if is_modifier(button) and sent and used["tap"].entry is None and not any(
-                used_by[f"Button_{mode(button)}_{ring}"].get("held", Use(None, None, None)).entry for ring in KNOB):
-            sent = None                     # a ⇆ with no tap whose rings have no use with it held (the G3X's FMS)
-            for ring in KNOB:               # whose rings then mark no turn for it
-                ring_button = f"Button_{mode(button)}_{ring}"
-                if ring_button in device:
-                    device[ring_button] = device[ring_button].removesuffix(f" {lset(_var(mode(button), True), 1)}")
-        key_name = button.removeprefix("Button_")
-        # a key with a hold, whose press sets its flag first (then a bezel key's down, if any); not a key on the right
-        # in another mode, whose FMS key's L: variable is let go of already, and not a GTN key without a hold (no hold)
-        if isinstance(sent, dict) and "hold" in sent and sent["press"].startswith(lset(_down(key_name), 1)):
-            held_keys.append(key_name)
-            if f"{_down(key_name)}_Again" in sent.get("hold", ""):                     # and a second step
-                held_keys.append(f"{key_name}_Again")
-        if sent is not None:
-            device[button] = sent
-        elif button not in ("Button_SHIFT_SW", "Button_UNSHIFT_SW"):
-            unmapped[button] = next((u.reason for u in used.values() if u.reason), NO_USE)
+    used_by = {button: {use: resolve(table, family, source) for use, source in sources.items()}
+               for button, sources in uses(key).items()}
+    made = {button: entry(button, used, inert(button, used_by)) for button, used in used_by.items()}
+    device, unmapped, held_keys, hold_delays = {}, {}, [], {}
+    for button, sent in made.items():
+        if sent is None:
+            if button not in ("Button_SHIFT_SW", "Button_UNSHIFT_SW"):
+                unmapped[button] = next((u.reason for u in used_by[button].values() if u.reason), NO_USE)
+            continue
+        device[button] = sent.code
+        held_keys += sent.held
+        if sent.hold_ms is not None:
+            hold_delays[button] = sent.hold_ms
+        # a key of TDS's GTN let go in a mode of the other FMS key, after a change of mode with it down: its key-up
+        # there, as no button of its own gets the release (and the key's own, after the hold too)
+        twin = made.get(other_fms(button))
+        if sent.key_up and twin and twin.key_up and twin.key_up[2] != sent.key_up[2]:
+            test, key_up, flag = twin.key_up
+            device[button] = {**sent.code, "release": f"{sent.code['release']} {test} if{{ {key_up} }} {lset(flag, 0)}"}
     if "AP_CRSR" in held_keys:          # a detent lets go of the AP knob's push: no tap or hold with a turn
         for ring in KNOB:
             if (ring_button := f"Button_AP_{ring}") in device:
                 device[ring_button] = f"{device[ring_button]} {lset(_down('AP_CRSR'), 0)}"
+    alone = [sent.key_up for button, sent in made.items() if sent and sent.key_up and not _shared(button)]
     for button, let_go in (("Button_SHIFT_SW", clear(held_keys, shifting=True)),
-                           ("Button_UNSHIFT_SW", clear(held_keys))):
+                           ("Button_UNSHIFT_SW", clear(held_keys, key_ups=alone))):
         used_by[button] = {"key": Use(let_go, let_go.code, None)}
         device[button] = let_go.code
     device = {button: device[button] for button in BUTTONS if button in device}
     for button in device:               # a button that sends something is not free for a mapping of the user's own
         used_by[button] = {use: u._replace(reason=u.reason and taken(u.reason)) for use, u in used_by[button].items()}
     return SimpleNamespace(KEY=key, NAME=family.NAME, USES=used_by, DEVICE=device, UNMAPPED=unmapped,
-                           LEDS=leds(family), UNITS=fms_units(family))
+                           LEDS=leds(family), UNITS=fms_units(family), HOLD_DELAYS=hold_delays)
 
 
 def filename(key):
@@ -1005,14 +1057,44 @@ def item_label(ifr1_profile, button, acts):
                      if not name.startswith(STATE) or name in (SQUAWK_DIGIT, AP_PUSH)) or "modifier of the rings"
 
 
+# a code MobiFlight takes is shorter: its WASM module's message of 1024 bytes holds "MF.SimVars.Set." and the code,
+# with room to spare (tests/rpn.py's well_formed())
+MESSAGE = 1000
+
+
+def pieces(code):
+    """A code of Button_SHIFT_SW or Button_UNSHIFT_SW (clear(): statements that each end in a write outside a block
+    and leave the stack as they found it) in pieces that each fit MobiFlight's message (MESSAGE), for an item each:
+    MobiFlight runs every item of a button (InputEventExecutor.GetMatchingInputConfigs), so the profile's held keys
+    never run out of room"""
+    statements, current, depth = [], [], 0
+    for token in _TOKEN.findall(code):
+        current.append(token)
+        depth += token.endswith("{") - (token == "}")
+        if depth == 0 and token.startswith("(>"):
+            statements.append(" ".join(current))
+            current = []
+    if current or not statements or " ".join(statements) != code:
+        raise ValueError(f"not statements that each end in a write: {code!r}")
+    out = [statements[0]]
+    for statement in statements[1:]:
+        if len(f"{out[-1]} {statement}".encode()) < MESSAGE:
+            out[-1] = f"{out[-1]} {statement}"
+        else:
+            out.append(statement)
+    return out
+
+
 def project(ifr1_profile, stamp=None):
     """The project of an IFR-1 profile (ifr1.build()) as a dict: an InputConfigItem for each of its buttons, by the
     name MobiFlight gives it (Device {"Type": "Button", "Name": "Button_COM1_OI"}), and an OutputConfigItem for each AP
     light, its read as custom code (SimConnectValue VarType 2, CODE) to the light by its label (Device {"Type":
     "Output", "Pin": "AP HDG"}), as MobiFlight 11.3.1 writes a joystick's light (OutputConfigItem.cs,
-    OutputConfig/Output.cs; its own IFR-1 sample, Samples/Test Autoshift.mfproj). Every item names the IFR-1 as its
-    controller, which MobiFlight 11 binds to the one connected (SERIAL). stamp: the text in brackets after the
-    project's name, as the commit of the files (profile.VERSION)."""
+    OutputConfig/Output.cs; its own IFR-1 sample, Samples/Test Autoshift.mfproj, without the DeviceType and DeviceName
+    the sample also has, which MobiFlight no longer reads). Every item names the IFR-1 as its controller, which
+    MobiFlight 11 binds to the one connected (SERIAL). stamp: the text in brackets after the project's name, as the
+    commit of the files (profile.VERSION). Button_SHIFT_SW and Button_UNSHIFT_SW take as many items as their code needs
+    (pieces())."""
     controller = {"Name": NAME, "Serial": SERIAL}
     title = f"{profile.NAME} for the IFR-1: {ifr1_profile.NAME}"
     items = []
@@ -1020,17 +1102,21 @@ def project(ifr1_profile, stamp=None):
         if button not in ifr1_profile.DEVICE:
             continue
         acts = profile.actions(ifr1_profile.DEVICE[button])
-        items.append({
-            "GUID": str(uuid.uuid5(profile.ITEMS, f"ifr1/{ifr1_profile.NAME}/{button}")),
-            "Active": True,
-            "Name": f"{button.removeprefix('Button_')}: {item_label(ifr1_profile, button, acts)}",
-            "Type": "InputConfigItem",
-            "Controller": controller,
-            "Device": {"Type": "Button", "Name": button},
-            # a key with a hold when let go and one at once (⇆ of COM1 and COM2) holds longer for the second (entry())
-            "button": profile.button_config(
-                acts, long_delay=HOLD_MS, hold_delay=TALK_MS if {"onLongRelease", "onHold"} <= set(acts) else HOLD_MS),
-        })
+        label = item_label(ifr1_profile, button, acts)
+        split = [{"onPress": code} for code in pieces(acts["onPress"])] if button.endswith("SHIFT_SW") else [acts]
+        for i, part in enumerate(split):
+            of = f" ({i + 1} of {len(split)})" if len(split) > 1 else ""
+            items.append({
+                "GUID": str(uuid.uuid5(profile.ITEMS, f"ifr1/{ifr1_profile.NAME}/{button}{f'/{i}' if i else ''}")),
+                "Active": True,
+                "Name": f"{button.removeprefix('Button_')}: {label}{of}",
+                "Type": "InputConfigItem",
+                "Controller": controller,
+                "Device": {"Type": "Button", "Name": button},
+                # a key's hold after HOLD_MS, but the longer hold of ⇆ in COM1 and COM2 (entry())
+                "button": profile.button_config(part, long_delay=HOLD_MS,
+                                                hold_delay=ifr1_profile.HOLD_DELAYS.get(button, HOLD_MS)),
+            })
     for light in LIGHTS:
         read = ifr1_profile.LEDS[light]
         items.append({
@@ -1042,7 +1128,5 @@ def project(ifr1_profile, stamp=None):
             "Source": {"Type": "SimConnectSource", "SimConnectValue": {"UUID": "", "Value": read, "VarType": 2}},
             "TestValue": {"type": 1, "Float64": 1.0},
             "Device": {"Name": light, "Pin": light, "Brightness": 255, "PwmMode": False, "Type": "Output"},
-            "DeviceType": "Output",
-            "DeviceName": light,
         })
     return profile.project(f"{title}{f' ({stamp})' if stamp else ''}", title, items)

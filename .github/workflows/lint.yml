@@ -1,7 +1,8 @@
 name: lint
 # Markdown (.markdownlint-cli2.yaml), spelling (.typos.toml), the workflows (actionlint, .github/actionlint.yaml,
 # with the runner's shellcheck for their run: steps) and their security (zizmor), as the panel's lint workflow
-# does, without nix: each tool at a pinned version. Python is linted by ruff in the build workflow.
+# does, without nix: each tool and its dependencies pinned with their hashes (.github/requirements-lint.txt,
+# .github/markdownlint/package-lock.json). Python is linted by ruff in the build workflow.
 on:
   push:
     branches:
@@ -28,10 +29,14 @@ jobs:
         with:
           python-version: "3.15"
       - id: tools
-        run: python -m pip install -r .github/requirements-lint.txt
+        run: python -m pip install --require-hashes -r .github/requirements-lint.txt
+      # installed outside the checkout, whose Markdown it lints
       - name: markdownlint-cli2
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: npx --yes markdownlint-cli2@0.24.2
+        run: |
+          cp .github/markdownlint/package.json .github/markdownlint/package-lock.json "$RUNNER_TEMP/"
+          npm ci --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/node_modules/.bin/markdownlint-cli2"
       # .github by name: typos skips hidden directories
       - name: typos
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}

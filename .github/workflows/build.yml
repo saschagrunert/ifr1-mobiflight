@@ -42,11 +42,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -r .github/requirements-test.txt
+      - run: python -m pip install --require-hashes -r .github/requirements-test.txt
       # Chromium, and the fonts it prints the cards in (.github/fonts.conf), which must all be found
       - if: matrix.browser
         run: |
-          python -m pip install -r .github/requirements-print.txt
+          python -m pip install --require-hashes -r .github/requirements-print.txt
           python -m playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends fonts-roboto-unhinted fonts-liberation fonts-dejavu-core
           for family in "Roboto Condensed" "Liberation Sans" "DejaVu Sans"; do
@@ -54,7 +54,9 @@ jobs:
               { echo "::error::no $family in .github/fonts.conf's folders"; exit 1; }
           done
           echo "FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf" >>"$GITHUB_ENV"
-      - run: ruff check .
+      # once: ruff lints for Python 3.10 on either (ruff.toml)
+      - if: matrix.browser
+        run: ruff check .
       - run: python -m pytest -v -rs
         env:
           REQUIRE_BROWSER: ${{ matrix.browser && '1' || '' }}
@@ -68,6 +70,8 @@ jobs:
     permissions:
       contents: read # checkout
     steps:
+      # a pull request's projects from its own commit, not the merge commit the tests run on, so their names carry
+      # a commit of the branch, which outlives the merge commit GitHub makes for each run
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -94,23 +98,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   # The cards and cheat sheets on GitHub Pages, at the links README.md gives, with the commit in their titles as
-  # the latest build's: packed without write access, published by pages-deploy, once rolling holds this commit's
-  # files, which the index links (so where rolling runs, and skipped with it).
+  # the latest build's: the cards zip of the latest build, unpacked without write access, published by
+  # pages-deploy, once rolling holds this commit's files, which the index links (so where rolling runs, and skipped
+  # with it).
   pages-pack:
     name: pack the cards
     needs: rolling
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions:
-      contents: read # checkout
+    permissions: {}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
+          name: ifr1-mobiflight
       - run: |
-          git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
-          python3 -m mobiflight --cards cards.zip
-          python3 -m zipfile -e cards.zip site
+          python3 -m zipfile -e avionics-panel-ifr1-cards.zip site
           test -f site/avionics-panel-ifr1-g1000-card.html
           test -f site/avionics-panel-ifr1-g1000-sheet.html
           test -f site/index.html
@@ -129,23 +131,24 @@ jobs:
       cancel-in-progress: false
       queue: max
     permissions:
-      contents: read # read the tip of main
+      contents: read # read the tag rolling
       pages: write # publish the artifact
       id-token: write # prove the deployment's origin to Pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Only the commit that is still the tip of main deploys, so a build that finishes late does not replace a
-      # newer one's pages; and only where Pages is on (Settings, Pages, Source: GitHub Actions)
+      # Only the commit whose files the latest build holds (the tag rolling) deploys, so the pages and the
+      # projects they link are one commit's, and a build that finishes late does not replace a newer one's pages;
+      # and only where Pages is on (Settings, Pages, Source: GitHub Actions)
       - id: tip
-        name: still the tip of main, Pages on
+        name: the latest build's commit, Pages on
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$tip" != "$GITHUB_SHA" ]; then
-            echo "::notice::main moved on to $tip: skipping the deploy of $GITHUB_SHA"
+          rolling=$(gh api "repos/$GITHUB_REPOSITORY/commits/rolling" --jq .sha)
+          if [ "$rolling" != "$GITHUB_SHA" ]; then
+            echo "::notice::the latest build is $rolling: skipping the deploy of $GITHUB_SHA"
           elif ! gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
             echo "::warning::GitHub Pages is off: turn it on in Settings, Pages (Source: GitHub Actions) and re-run"
           else
@@ -223,8 +226,12 @@ jobs:
           notes+=" card (\`avionics-panel-ifr1-<profile>-card.html\`, what every control sends) and a cheat sheet"
           notes+=" (\`-sheet.html\`, the IFR-1 with what every control does); \`index.html\` lists them all"
           notes+=" ([Downloads]($readme#downloads)), also to read on [GitHub Pages](https://saschagrunert.de/ifr1-mobiflight/)."
+          # GitHub's latest release is this one only until a version is published (docs/development.md#releases)
+          versions=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName \
+            --jq '[.[] | select(.tagName != "rolling")] | length')
+          if [ "$versions" = 0 ]; then latest=true; else latest=false; fi
           gh release view rolling >/dev/null 2>&1 ||
-            gh release create rolling --latest --target "$GITHUB_SHA" --title "Latest build" --notes "$notes"
+            gh release create rolling --latest="$latest" --target "$GITHUB_SHA" --title "Latest build" --notes "$notes"
           # every file to download, built in this workflow, goes up in this one call, under its own name
           names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip)
           gh release upload rolling --clobber "${names[@]}"
@@ -235,13 +242,10 @@ jobs:
             [[ -z $name || " ${names[*]} " == *" $name "* ]] || gh release delete-asset rolling "$name" --yes </dev/null
           done <<<"$assets"
           # the tag goes last, once every file is up, so it never names a commit whose files are not all there (a
-          # failed upload leaves it on the commit before, and a re-run repairs it), and only while this commit is
-          # still the tip; a ref this token moves starts no workflow
-          tip=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
-          if [ "$tip" != "$GITHUB_SHA" ]; then
-            echo "::notice::main moved on to $tip during the upload: its run moves the tag"
-            exit 0
-          fi
+          # failed upload leaves it on the commit before, and a re-run repairs it). It names this commit even when
+          # main moved on during the upload, as the files are this commit's: a newer commit's run waits for this one
+          # and moves it again, and one that fails leaves the tag on the files' commit. A ref this token moves starts
+          # no workflow
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/rolling" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit rolling --title "Latest build" --prerelease=false --latest --target "$GITHUB_SHA" \
+          gh release edit rolling --title "Latest build" --prerelease=false --latest="$latest" --target "$GITHUB_SHA" \
             --notes "$notes" >/dev/null

@@ -1,5 +1,6 @@
-# Keeps the workflow actions and the pinned Python tools of build.yml and lint.yml (.github/requirements-*.txt)
-# current. The workflows' Python versions and lint.yml's markdownlint-cli2 are moved by hand.
+# Keeps the workflow actions, the pinned Python tools of build.yml and lint.yml (.github/requirements-*.in, compiled
+# with their hashes into requirements-*.txt) and lint.yml's markdownlint-cli2 (.github/markdownlint) current. The
+# workflows' Python versions are moved by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -20,4 +21,13 @@ updates:
       default-days: 7
     groups:
       python-tools:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /.github/markdownlint
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      markdownlint:
         patterns: ["*"]
