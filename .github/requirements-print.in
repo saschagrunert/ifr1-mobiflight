@@ -1,0 +1,4 @@
+# the cards' print test (build.yml, on the newest Python only), compiled with hashes into requirements-print.txt:
+# uv pip compile --universal --python-version 3.15 --generate-hashes requirements-print.in -o requirements-print.txt
+# (in .github); Dependabot proposes updates (dependabot.yml)
+playwright==1.65.3

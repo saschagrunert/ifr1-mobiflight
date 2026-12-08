@@ -94,6 +94,10 @@ def test_every_path_finds_a_branch_that_leaves_the_stack_unbalanced():
             every_path(code)
 
 
+# the L: variables a key on the right goes down on, once (ifr1._shared() is linear in the buttons)
+KEY_DOWN = frozenset(f"L:{ifr1._key_down(b)}" for b in ifr1.BUTTONS if ifr1._shared(b))
+
+
 def unit(variable):
     """The unit a variable is read in: degrees for a heading or course, millibars for the altimeter's setting, inHg
     for the one the COWS DA40's standby is set from, feet for an altitude, knots for the ground speed, nmiles for
@@ -107,7 +111,7 @@ def unit(variable):
         return "number"                                  # the IFR-1's squawk digit selected, 0 to 3
     if variable in (f"L:{ifr1.AP_WINDOW}", f"L:{ifr1.AP_MODE}"):
         return "number"                                  # the sim's time the AP rings' window closes at; a mode
-    if variable in {f"L:{ifr1._key_down(b)}" for b in ifr1.BUTTONS if ifr1._shared(b)}:
+    if variable in KEY_DOWN:
         return "number"                                  # the button a key on the right went down on (ifr1._key_mark)
     if ifr1.STATE in variable:
         return "bool"
@@ -121,12 +125,12 @@ def unit(variable):
         return "feet"
     if variable in ("GROUND VELOCITY", "AIRSPEED INDICATED", "AIRSPEED BARBER POLE", "DESIGN SPEED VS1"):
         return "knots"
-    if variable == "E:SIMULATION TIME":
+    if variable in ("E:SIMULATION TIME", "E:ABSOLUTE TIME"):
         return "seconds"                                 # the sim's clock, VNV's recalculation (parts.follow)
     if variable == "AUTOPILOT VERTICAL HOLD VAR":
         return "feet per minute"
-    if variable.endswith(("AvPanel_VNV_Rate", "AvPanel_VNV_Next")):
-        return "number"
+    if variable.endswith(("AvPanel_VNV_Rate", "AvPanel_VNV_Next", parts.KEPT_AT)):
+        return "number"                                  # and the sim's time a setting was kept at (parts.keep)
     if variable == "GPS WP DISTANCE":
         return "nmiles"
     if variable == "TRANSPONDER CODE":
@@ -158,8 +162,8 @@ def test_reads_use_the_unit_of_their_kind(key):
 # which TDS's own key events replace): unit 1 works the MFD of the G1000 (unit 2 the PFD; on device 1 the PFD's CRS
 # and BARO knobs, softkeys and, with SHIFT, RANGE, its inset map), the G3X Touch of index 1, the GNS 530 (SHIFT, RANGE
 # the GNS 430's RNG), the GTN 750 and the KLN 90B, unit 2 the second; in the Bonanza, SHIFT with the RANGE knob works
-# the second navigator, and the KR 87, the EDM 800 and the GTX 327 are on device 1 (the KR 87's FRQ key on both)
-_BONANZA = ("kas297b_", "TRANSPONDER_Push_", "bksq_JpiButton_1_", "bksq_wradar1_", "adf_")
+# the second navigator, and the KR 87 and the EDM 800 are on device 1 (the KR 87's FRQ key on both)
+_BONANZA = ("kas297b_", "bksq_JpiButton_1_", "bksq_wradar1_", "adf_")
 PREFIXES = {
     "g1000": {1: ("AS1000_MFD_", *(f"AS1000_PFD_{p}_" for p in ("CRS", "BARO", "SOFTKEYS", "RANGE", "JOYSTICK")),
                   "AS1000_VNAV_TOGGLE"),
@@ -311,7 +315,7 @@ SOURCES = {
     **dict.fromkeys(("L:AvionicsPanel_", "L:AvPanel_VNV"), "the profiles' own"),
     "L:TDSGTNXI_": "TDS's GTNXi manual (Reading specific TDS GTNXi Data)",
     "L:WTAP_": "Working Title's VNAV (sdk/autopilot/vnav/VNavEvents.ts)",
-    **dict.fromkeys(("H:KLN90B_", "H:kas297b_", "H:bksq_", "H:adf_", "H:TRANSPONDER_Push_", "L:var_", "L:bksq_",
+    **dict.fromkeys(("H:KLN90B_", "H:kas297b_", "H:bksq_", "H:adf_", "L:var_", "L:bksq_",
                      "L:OatMapCompassLightButton_", "L:TipTankTransferSwitch_"), _BLACK_SQUARE),
     "L:XFER_SWITCH": "the project the COWS DA40 is flown with",
     "L:KOHLSMAN SETTING HG:2": "the COWS DA40's standby altimeter (its knob's code in the aircraft)",
@@ -471,7 +475,7 @@ EVERY = """
     SQK_D2_DN=K:XPNDR_100_DEC,0,L:AvionicsPanel_Squawk_Kept SQK_D2_UP=K:XPNDR_100_INC,0,L:AvionicsPanel_Squawk_Kept
     SQK_D3_DN=K:XPNDR_10_DEC,0,L:AvionicsPanel_Squawk_Kept SQK_D3_UP=K:XPNDR_10_INC,0,L:AvionicsPanel_Squawk_Kept
     SQK_D4_DN=K:XPNDR_1_DEC,0,L:AvionicsPanel_Squawk_Kept SQK_D4_UP=K:XPNDR_1_INC,0,L:AvionicsPanel_Squawk_Kept
-    VFR=7000,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,0,L:AvionicsPanel_Squawk_Kept,4,A:TRANSPONDER_STATE:1,L:AvionicsPanel_Squawk,1,L:AvionicsPanel_Squawk_Kept,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,4,A:TRANSPONDER_STATE:1
+    VFR=7000,-,2,-,2,30,+,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,0,L:AvionicsPanel_Squawk_Kept,4,A:TRANSPONDER_STATE:1,L:AvionicsPanel_Squawk,L:AvionicsPanel_Squawk_KeptAt,1,L:AvionicsPanel_Squawk_Kept,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,4,A:TRANSPONDER_STATE:1
 """
 SETS = {
     "g1000": """
@@ -550,7 +554,7 @@ SETS = {
         ALT_1000_DN=H:KAP140_Knob_Outer_DEC ALT_1000_UP=H:KAP140_Knob_Outer_INC ALT_100_DN=H:KAP140_Knob_Inner_DEC
         ALT_100_UP=H:KAP140_Knob_Inner_INC AP=H:KAP140_Push_AP APR=H:KAP140_Push_APR
         BARO_DN=K:KOHLSMAN_DEC,0,L:AvionicsPanel_Baro
-        BARO_STD=1013.23,-,0.1,0,16,K:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE
+        BARO_STD=1013.23,-,0.1,0,-,2,-,2,30,+,16,K:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro_KeptAt,1,K:BAROMETRIC_STD_PRESSURE
         BARO_UP=K:KOHLSMAN_INC,0,L:AvionicsPanel_Baro BC=H:KAP140_Push_REV CABIN_LT=K:TOGGLE_CABIN_LIGHTS
         CDI=H:AS530_CDI_Push CDI@2=H:AS430_CDI_Push CLR=H:AS530_CLR_Push CLR@2=H:AS430_CLR_Push
         CRS_10_DN=10,-,K:VOR1_SET CRS_10_UP=10,+,K:VOR1_SET CRS_1_DN=K:VOR1_OBI_DEC CRS_1_UP=K:VOR1_OBI_INC
@@ -581,7 +585,7 @@ SETS = {
         ALT_1000_DN=H:KAP140_Knob_Outer_DEC ALT_1000_UP=H:KAP140_Knob_Outer_INC ALT_100_DN=H:KAP140_Knob_Inner_DEC
         ALT_100_UP=H:KAP140_Knob_Inner_INC AP=H:KAP140_Push_AP APR=H:KAP140_Push_APR
         BARO_DN=K:KOHLSMAN_DEC,0,L:AvionicsPanel_Baro
-        BARO_STD=1013.23,-,0.1,0,16,K:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE
+        BARO_STD=1013.23,-,0.1,0,-,2,-,2,30,+,16,K:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro_KeptAt,1,K:BAROMETRIC_STD_PRESSURE
         BARO_UP=K:KOHLSMAN_INC,0,L:AvionicsPanel_Baro BC=H:KAP140_Push_REV CABIN_LT=K:TOGGLE_CABIN_LIGHTS
         CRS_10_DN=10,-,K:VOR1_SET CRS_10_UP=10,+,K:VOR1_SET CRS_1_DN=K:VOR1_OBI_DEC CRS_1_UP=K:VOR1_OBI_INC
         CRS_CTR=K:VOR1_SET,180,+,K:VOR1_SET DIRECT=2,K:GPS_DIRECTTO_BUTTON/4,K:GPS_DIRECTTO_BUTTON
@@ -609,7 +613,7 @@ SETS = {
         ALT_1000_UP=H:kas297b_1000_INC ALT_100_DN=H:kas297b_100_DEC ALT_100_UP=H:kas297b_100_INC AP=K:AP_MASTER
         APR=K:AP_APR_HOLD ARM=H:kas297b_ArmButton
         BARO_DN=0.3386389,1,-,0.3386389,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro
-        BARO_STD=1013.23,-,0.1,0,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE
+        BARO_STD=1013.23,-,0.1,0,-,2,-,2,30,+,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro_KeptAt,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE
         BARO_UP=0.3386389,1,+,0.3386389,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro BC=K:AP_BC_HOLD
         CABIN_LT=0,1,L:var_LIGHTING_Push_Cockpit_1,L:var_LIGHTING_Push_Cockpit_2,L:var_LIGHTING_Push_Cockpit_3,L:var_LIGHTING_Push_Cockpit_4,L:var_LIGHTING_Push_Cockpit_5,L:var_LIGHTING_Push_Cockpit_6,L:OatMapCompassLightButton_2,L:var_OatMapCompassLightButton_2
         CDI=K:TOGGLE_GPS_DRIVES_NAV1 CDI@2=H:AS430_CDI_Push CLR=H:AS530_CLR_Push,H:GTN750_BACK,H:KLN90B_CLR_Push
@@ -662,18 +666,17 @@ SETS = {
         S_UP=H:bksq_JpiButton_1_L_Short/H:bksq_JpiButton_1_L_Long S_VNV=H:adf_bfo S_VS=H:kas297b_VsButton TERR=K:GPS_OBS
         TEST=20,L:var_AutopilotStartupCounter,1,L:var_md41Test/0,L:var_md41Test
         UP=100,K:AP_ALT_VAR_INC,K:AP_VS_VAR_INC,K:AP_PITCH_REF_INC_UP
-        VFR=7000,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,0,L:AvionicsPanel_Squawk_Kept,H:TRANSPONDER_Push_ALT,L:AvionicsPanel_Squawk,1,L:AvionicsPanel_Squawk_Kept,1000,4096,100,10,256,+,10,10,16,+,10,+,K:XPNDR_SET,H:TRANSPONDER_Push_ALT
         VNAV=H:AS530_VNAV_Push
         VNV=0,0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,H:kas297b_VsButton,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
-        VS=H:kas297b_VsButton XPDR_MODE=1,H:TRANSPONDER_Push_STBY,H:TRANSPONDER_Push_ALT YD=K:YAW_DAMPER_TOGGLE
+        VS=H:kas297b_VsButton XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1 YD=K:YAW_DAMPER_TOGGLE
     """,
     "cows-da40": """
         ADF_SWAP=K:ADF1_RADIO_SWAP ADF_SWAP@2=K:ADF1_RADIO_SWAP ALT=K:AP_ALT_HOLD ALT_1000_DN=1000,K:AP_ALT_VAR_DEC
         ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=K:AP_ALT_VAR_DEC ALT_100_UP=K:AP_ALT_VAR_INC AP=K:AP_MASTER
         APR=K:AP_APR_HOLD ARM=H:AS1000_PFD_SOFTKEYS_10
-        BARO_DN=H:AS1000_PFD_BARO_DEC,1013.23,-,0.1,100,2992,0,100,100,100,-,1,4,1,+,1,-,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro
-        BARO_STD=H:AS1000_PFD_SOFTKEYS_4,H:AS1000_PFD_SOFTKEYS_10,1013.23,-,0.1,0,100,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro,100,100,L:AvionicsPanel_Standby_Baro,2992,3150,2800,100,L:KOHLSMAN_SETTING_HG:2
-        BARO_UP=H:AS1000_PFD_BARO_INC,1013.23,-,0.1,100,2992,0,100,100,100,-,1,4,1,-,1,+,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro
+        BARO_DN=H:AS1000_PFD_BARO_DEC,1013.23,-,0.1,100,2992,0,-,2,-,2,30,+,100,100,100,-,1,4,1,+,1,-,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro
+        BARO_STD=H:AS1000_PFD_SOFTKEYS_4,H:AS1000_PFD_SOFTKEYS_10,1013.23,-,0.1,0,-,2,-,2,30,+,100,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro,100,100,L:AvionicsPanel_Standby_Baro,L:AvionicsPanel_Standby_Baro_KeptAt,2992,3150,2800,100,L:KOHLSMAN_SETTING_HG:2
+        BARO_UP=H:AS1000_PFD_BARO_INC,1013.23,-,0.1,100,2992,0,-,2,-,2,30,+,100,100,100,-,1,4,1,-,1,+,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro
         BC=K:AP_BC_HOLD CABIN_LT=0,1,B:LIGHTING_CABIN_1_Set,B:LIGHTING_CABIN_2_Set,B:LIGHTING_CABIN_3_Set
         CDI=3,1,K:AP_NAV_SELECT_SET,1,2,K:AP_NAV_SELECT_SET,K:TOGGLE_GPS_DRIVES_NAV1
         CDI@2=3,1,K:AP_NAV_SELECT_SET,1,2,K:AP_NAV_SELECT_SET,K:TOGGLE_GPS_DRIVES_NAV1 CLR=H:AS1000_MFD_CLR
@@ -759,12 +762,20 @@ SETS = {
 
 @FAMILY
 def test_what_every_function_sets(key):
-    # a family's own row replaces EVERY's: the Bonanza's VFR selects ALT with its GTX 327's key
+    # a family's own row replaces EVERY's
     found = {f"{button}{'@2' * (device == 2)}={'/'.join(uses(code) for code in profile.actions(entry).values())}"
              for device, buttons in FAMILIES[key].DEVICE.items() for button, entry in buttons.items()}
     rows = dict(row.split("=", 1) for row in EVERY.split())
     rows.update(row.split("=", 1) for row in SETS[key].split())
     assert found == {f"{button}={uses_}" for button, uses_ in rows.items()}
+
+
+# the sim's clocks 50 s into a flight that started at 1000000 s of its date and time, and when a setting was kept
+# (parts.kept()): 10 s into it; EARLIER, in a flight before, of another time or of the same start but later in it
+FLIGHT = 1_000_000
+CLOCK = {"E:SIMULATION TIME": 50, "E:ABSOLUTE TIME": FLIGHT + 50,
+         **{f"L:AvionicsPanel_{name}{parts.KEPT_AT}": FLIGHT + 10 for name in ("Squawk", "Baro", "Standby_Baro")}}
+EARLIER = (900_000, FLIGHT + 120, FLIGHT - 100)
 
 
 def test_the_vfr_key_sets_the_squawk_asked_for():
@@ -775,7 +786,7 @@ def test_the_vfr_key_sets_the_squawk_asked_for():
         assert [b for d in (1, 2) for b in usual[d] if usual[d][b] != other[d][b]] == ["VFR"], key
         for table, code in ((usual, 7000), (other, 1200)):
             [value] = [v for e, v in run(profile.actions(table[1]["VFR"])["onPress"], {
-                "TRANSPONDER CODE:1": 4521, "L:AvionicsPanel_Squawk_Kept": 0}) if e == "K:XPNDR_SET"]
+                "TRANSPONDER CODE:1": 4521, "L:AvionicsPanel_Squawk_Kept": 0, **CLOCK}) if e == "K:XPNDR_SET"]
             assert value == int(str(code), 16), (key, value)
         assert profile.tables(FAMILIES[key], 1200) == other
         assert profile.tables(FAMILIES[key], "7000") == usual
@@ -795,17 +806,21 @@ def test_squawk_packs_the_digits_a_digit_to_a_hex_digit_for_every_code():
 
 @FAMILY
 def test_vfr_toggles_the_vfr_code(key):
-    # from another code VFR keeps it, squawks 7000 and selects ALT (Black Square's GTX 327 by its ALT key); on 7000
-    # it squawks the code kept, once, and leaves the mode; with none kept it only selects ALT. 0000 is a code too.
+    # from another code VFR keeps it, squawks 7000 and selects ALT; on 7000 it squawks the code kept, once, and
+    # leaves the mode; with none kept it only selects ALT, as with one kept in the flight before (the sim's clock
+    # gone back since). 0000 is a code too.
     code = FAMILIES[key].DEVICE[1]["VFR"]
-    alt = ("H:TRANSPONDER_Push_ALT", None) if key == BONANZA else ("A:TRANSPONDER STATE:1", 4)
-    kept, keeps = "L:AvionicsPanel_Squawk", "L:AvionicsPanel_Squawk_Kept"
+    alt = ("A:TRANSPONDER STATE:1", 4)
+    kept, keeps, at = "L:AvionicsPanel_Squawk", "L:AvionicsPanel_Squawk_Kept", "L:AvionicsPanel_Squawk_KeptAt"
     for other in (4521, 0):
-        out = run(code, {"TRANSPONDER CODE:1": other, keeps: 0})
-        assert out == [(kept, other), (keeps, 1), ("K:XPNDR_SET", 0x7000), alt]
-        out = run(code, {"TRANSPONDER CODE:1": 7000, keeps: 1, kept: other})
+        out = run(code, {"TRANSPONDER CODE:1": other, keeps: 0, **CLOCK})
+        assert out == [(kept, other), (at, FLIGHT + 50), (keeps, 1), ("K:XPNDR_SET", 0x7000), alt]
+        out = run(code, {"TRANSPONDER CODE:1": 7000, keeps: 1, kept: other, **CLOCK})
         assert out == [("K:XPNDR_SET", int(f"{other:04d}", 16)), (keeps, 0)]      # 4521 back as 0x4521
-    assert run(code, {"TRANSPONDER CODE:1": 7000, keeps: 0}) == [alt]
+        for before in EARLIER:
+            assert run(code, {"TRANSPONDER CODE:1": 7000, keeps: 1, kept: other, **CLOCK, at: before}) == [alt]
+    assert run(code, {"TRANSPONDER CODE:1": 7000, keeps: 0, **CLOCK}) == [alt]
+    assert parts.KEPT_AT not in profile.label(code)                    # when it was kept: no name of its own
     # a code entered with the squawk digits forgets the code kept
     for d, step in ((1, 1000), (2, 100), (3, 10), (4, 1)):
         for way, event in (("UP", "INC"), ("DN", "DEC")):
@@ -821,7 +836,7 @@ def test_a_vfr_code_replaces_the_squawk_of_the_table():
             DEVICE = {1: {"VFR": entry}, 2: {}}
         return profile.tables(Family, vfr)[1]["VFR"]
 
-    ident, alt = k("XPNDR_IDENT_ON"), h("TRANSPONDER_Push_ALT")
+    ident, alt = k("XPNDR_IDENT_ON"), h("TransponderALT")
     assert command(parts.vfr(), None) == parts.vfr()
     assert command(parts.vfr(), "1200") == parts.vfr("1200")
     assert command(parts.vfr("1200", alt), "7000") == parts.vfr("7000", alt)
@@ -863,10 +878,10 @@ def test_xpdr_mode_switches_between_standby_and_alt(key):
     # Working Title's G1000 NXi and G3X Touch and the KT 76 of the KAP 140 cockpit keep the transponder's mode in
     # TRANSPONDER STATE:1 (the SDK: 0 off, 1 standby, 2 test, 3 on, 4 ALT, 5 ground): standby or off goes to ALT,
     # any other mode to standby, also the ground mode a G3X Touch may turn ALT into on the ground
-    # (TransponderAutoGroundAltManager.ts). Black Square's GTX 327 takes its ALT and STBY keys instead.
+    # (TransponderAutoGroundAltManager.ts), and so does the simulator's GTX 327 in Black Square's Bonanza (Asobo's
+    # AS330.js), whose ALT and STBY keys it drops while the transponder is off
     code = FAMILIES[key].DEVICE[1]["XPDR_MODE"]
-    alt, standby = ((("H:TRANSPONDER_Push_ALT", None), ("H:TRANSPONDER_Push_STBY", None)) if key == BONANZA
-                    else (("A:TRANSPONDER STATE:1", 4), ("A:TRANSPONDER STATE:1", 1)))
+    alt, standby = ("A:TRANSPONDER STATE:1", 4), ("A:TRANSPONDER STATE:1", 1)
     for mode, then in ((0, alt), (1, alt), (2, standby), (3, standby), (4, standby), (5, standby)):
         assert run(code, {"TRANSPONDER STATE:1": mode}) == [then]
 
@@ -992,18 +1007,22 @@ def test_std_names_the_altimeter():
 @pytest.mark.parametrize("key", TOGGLED_STD)
 def test_std_pressed_again_returns_to_the_setting_before(key):
     # from another setting STD keeps it and sets STD; within half a hPa of 1013.2 it sets the setting kept
-    # (KOHLSMAN_SET: millibars * 16), once; with none kept it does nothing there
+    # (KOHLSMAN_SET: millibars * 16), once; with none kept, or one kept in the flight before, it does nothing there
     code = FAMILIES[key].DEVICE[1]["BARO_STD"]
-    assert run(code, {"KOHLSMAN SETTING MB:1": 1003.0, "L:AvionicsPanel_Baro": 0}) == [
-        ("L:AvionicsPanel_Baro", 1003.0), ("K:BAROMETRIC_STD_PRESSURE", 1)]
-    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.25, "L:AvionicsPanel_Baro": 1003.0}) == [
+    at = "L:AvionicsPanel_Baro_KeptAt"
+    assert run(code, {"KOHLSMAN SETTING MB:1": 1003.0, "L:AvionicsPanel_Baro": 0, **CLOCK}) == [
+        ("L:AvionicsPanel_Baro", 1003.0), (at, FLIGHT + 50), ("K:BAROMETRIC_STD_PRESSURE", 1)]
+    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.25, "L:AvionicsPanel_Baro": 1003.0, **CLOCK}) == [
         ("K:KOHLSMAN_SET", 16048), ("L:AvionicsPanel_Baro", 0)]
-    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.25, "L:AvionicsPanel_Baro": 0}) == []
+    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.25, "L:AvionicsPanel_Baro": 0, **CLOCK}) == []
+    for before in EARLIER:
+        assert run(code, {"KOHLSMAN SETTING MB:1": 1013.25, "L:AvionicsPanel_Baro": 1003.0, **CLOCK, at: before}) == []
     # 29.92 inHg is STD too; a QNH of 1013 hPa, 29.91 or 29.93 inHg is not, so a press there sets STD
-    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.21, "L:AvionicsPanel_Baro": 1003.0})[0][0] == "K:KOHLSMAN_SET"
+    assert run(code, {"KOHLSMAN SETTING MB:1": 1013.21, "L:AvionicsPanel_Baro": 1003.0,
+                      **CLOCK})[0][0] == "K:KOHLSMAN_SET"
     for qnh in (1013.0, 1012.87, 1013.55, 1020.0):
-        assert run(code, {"KOHLSMAN SETTING MB:1": qnh, "L:AvionicsPanel_Baro": 1003.0}) == [
-            ("L:AvionicsPanel_Baro", qnh), ("K:BAROMETRIC_STD_PRESSURE", 1)]
+        assert run(code, {"KOHLSMAN SETTING MB:1": qnh, "L:AvionicsPanel_Baro": 1003.0, **CLOCK}) == [
+            ("L:AvionicsPanel_Baro", qnh), (at, FLIGHT + 50), ("K:BAROMETRIC_STD_PRESSURE", 1)]
     # a turn of the BARO ring forgets the setting kept
     for button, event in (("BARO_UP", "K:KOHLSMAN_INC"), ("BARO_DN", "K:KOHLSMAN_DEC")):
         assert run(FAMILIES[key].DEVICE[1][button]) == [(event, None), ("L:AvionicsPanel_Baro", 0)]
@@ -1019,7 +1038,7 @@ def test_the_da40s_standby_altimeter_follows_the_pfd():
     def detent(turn, pfd, standby_before, kept_before):
         """The standby a detent sets, with the PFD at pfd inHg (29.92 on STD)"""
         state = {"KOHLSMAN SETTING MB:1": pfd * 33.8639, "KOHLSMAN SETTING HG:1": pfd, standby: standby_before,
-                 kept: kept_before}
+                 kept: kept_before, **CLOCK}
         sent = run(table[turn[0]], state)
         assert sent[0] == (turn[1], None) and sent[2] == (kept, 0) and len(sent) == 3, sent
         return sent[1][1] if sent[1][0] == standby else sent
@@ -1066,13 +1085,20 @@ def test_the_da40s_standby_altimeter_follows_the_pfd():
     assert detent(up, 29.92, 30.12, 29.62) == 30.13
     assert detent(down, 29.92, 29.92, 0) == 29.91
     softkeys = [("H:AS1000_PFD_SOFTKEYS_4", None), ("H:AS1000_PFD_SOFTKEYS_10", None)]
-    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1003.0, "KOHLSMAN SETTING HG:1": 29.6189, kept: 0}) == [
-        *softkeys, (kept, 29.62), (standby, 29.92)]
-    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 29.62}) == [
+    at = f"{kept}_KeptAt"
+    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1003.0, "KOHLSMAN SETTING HG:1": 29.6189, kept: 0,
+                                   **CLOCK}) == [*softkeys, (kept, 29.62), (at, FLIGHT + 50), (standby, 29.92)]
+    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 29.62, **CLOCK}) == [
         *softkeys, (standby, 29.62), (kept, 0)]
-    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 31.75}) == [
+    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 31.75, **CLOCK}) == [
         *softkeys, (standby, 31.5), (kept, 0)]
-    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.25, kept: 0}) == softkeys
+    assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.25, kept: 0, **CLOCK}) == softkeys
+    # a setting kept in the flight before: none to return to, nor to step from on STD
+    for before in EARLIER:
+        assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 29.62, **CLOCK, at: before}) == softkeys
+    assert detent(up, 29.92, 29.92, 29.62) == 29.63
+    assert run(table[up[0]], {"KOHLSMAN SETTING MB:1": 1013.21, "KOHLSMAN SETTING HG:1": 29.92, standby: 29.92,
+                              kept: 29.62, **CLOCK, at: EARLIER[0]})[1] == (standby, 29.93)
 
 
 def test_the_kfc_150_rocker_steps_the_reference_of_the_mode():

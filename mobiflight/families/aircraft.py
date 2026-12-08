@@ -55,7 +55,7 @@ C182T_LIGHTS = {
 _STANDBY, _STANDBY_KEPT = "KOHLSMAN SETTING HG:2", "AvionicsPanel_Standby_Baro"
 _PFD_HUNDREDTHS = "(A:KOHLSMAN SETTING HG:1, inHg) 100 * near"
 _KEPT = f"(L:{_STANDBY_KEPT}, Number)"
-_ON_STD_FROM = (f"(L:{_STANDBY}, Number) 100 * near sp0 l0 2992 == {_KEPT} 0 > and "
+_ON_STD_FROM = (f"(L:{_STANDBY}, Number) 100 * near sp0 l0 2992 == {_KEPT} 0 > and {parts.kept(_STANDBY_KEPT)} and "
                 f"if{{ {_KEPT} 100 * near }} els{{ l0 }}")
 
 
@@ -77,7 +77,6 @@ def _standby_step(button, step, back, ahead):
 DA40_STANDBY = {
     "BARO_UP": _standby_step("BARO_UP", "1 +", "1 -", "l2 l1 -"),
     "BARO_DN": _standby_step("BARO_DN", "1 -", "1 +", "l1 l2 -"),
-    "BARO_STD": (f"{g1000.COCKPIT.DEVICE[1]['BARO_STD']} {parts.BARO} {parts.AT_STD} if{{ {_KEPT} 0 > if{{ "
-                 f"{_standby(f'{_KEPT} 100 * near')} {lset(_STANDBY_KEPT, 0)} }} }} "
-                 f"els{{ {lset(_STANDBY_KEPT, f'{_PFD_HUNDREDTHS} 100 /')} {_standby(2992)} }}"),
+    "BARO_STD": f"{g1000.COCKPIT.DEVICE[1]['BARO_STD']} " + parts.std_toggle(
+        _STANDBY_KEPT, f"{_PFD_HUNDREDTHS} 100 /", _standby(2992), _standby("100 * near")),
 }

@@ -36,7 +36,7 @@ NAME = "Avionics Panel"          # the panel's name, which the IFR-1's projects 
 ITEMS = uuid.uuid5(uuid.NAMESPACE_URL, "avionics-panel/mobiflight")
 EVENTS = {"press": "onPress", "release": "onRelease", "long": "onLongRelease", "hold": "onHold"}
 LONG_MS = 350                    # a button held longer than this is a hold: onLongRelease, not onRelease
-HOLD_MS = 350                    # MobiFlight's default for onHold
+DEFAULT_HOLD_MS = 350            # MobiFlight's default for onHold (ifr1.HOLD_MS is the IFR-1's own)
 # what a code sets: (>K:EVENT), (>K:2:EVENT), (>A:VARIABLE, unit) and so on
 WRITES = re.compile(r"\(>[ABHKL]:(?:2:)?([^),]+)[^)]*\)")
 
@@ -76,14 +76,16 @@ def actions(entry):
     return {EVENTS[event]: code for event, code in entry.items()}
 
 
-# what VNV keeps for its recalculation (parts.follow()): bookkeeping no pilot reads, left out of a code's name
+# what VNV keeps for its recalculation (parts.follow()): bookkeeping no pilot reads, left out of a code's name, as
+# is when a setting was kept (parts.keep())
 UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT)
 
 
 def label(code):
     """What a code is named by in MobiFlight's list and on the cards: the events and variables it sets, each once
-    (an item's codes joined: its press, release and long release), without VNV's bookkeeping (UNNAMED)"""
-    return ", ".join(name for name in dict.fromkeys(WRITES.findall(code)) if name not in UNNAMED)
+    (an item's codes joined: its press, release and long release), without the bookkeeping (UNNAMED)"""
+    return ", ".join(name for name in dict.fromkeys(WRITES.findall(code))
+                     if name not in UNNAMED and not name.endswith(parts.KEPT_AT))
 
 
 def tables(family, vfr=None):
@@ -100,7 +102,7 @@ def tables(family, vfr=None):
     return out
 
 
-def button_config(acts, long_delay=LONG_MS, hold_delay=HOLD_MS):
+def button_config(acts, long_delay=LONG_MS, hold_delay=DEFAULT_HOLD_MS):
     """An item's "button": its actions ({"onPress": code, ...}, actions()) as custom code, the others null, and the
     delays (long_delay: of onLongRelease, hold_delay: of onHold)"""
     config = dict.fromkeys(("onPress", "onRelease", "onLongRelease", "onHold"))

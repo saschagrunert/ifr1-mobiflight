@@ -31,7 +31,10 @@ For another VFR code than 7000, as 1200 in the US, change `7000` in the project'
 items, where it stands once in each (without leading zeros: 0400 is `400`). Or write the profile with that
 code: download Source code (zip) from the release [Latest build][rolling], unpack it, and with Python 3.10 or
 newer run `py -m mobiflight --ifr1 cows-da40 --vfr 1200` in a terminal in its folder (`python3` on Linux and
-macOS). It writes `avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)).
+macOS), with your profile's key in place of `cows-da40`: the part of its file name after
+`avionics-panel-ifr1-`, or one of what `py -m mobiflight --list` lists. It writes
+`avionics-panel-ifr1-cows-da40.mfproj` ([Development](development.md#building)). The printed cheat sheets still
+say 7000.
 
 To update: Latest build is replaced with each change, and the date and commit at the end of the project's name
 in MobiFlight say which build is open (watch the repository's releases to hear of a new one). Download the new

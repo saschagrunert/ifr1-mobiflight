@@ -48,6 +48,7 @@ A:TRANSPONDER CODE:1
 A:TRANSPONDER STATE:1
 
 # the simulator's environment variables (the SDK's list)
+E:ABSOLUTE TIME
 E:SIMULATION TIME
 
 # the simulator's input events, as projects the aircraft are flown with use them
@@ -240,10 +241,13 @@ H:GTN750_VolPush
 
 # the profiles' own
 L:AvionicsPanel_Baro
+L:AvionicsPanel_Baro_KeptAt
 L:AvionicsPanel_G1000_Engine
 L:AvionicsPanel_Squawk
 L:AvionicsPanel_Squawk_Kept
+L:AvionicsPanel_Squawk_KeptAt
 L:AvionicsPanel_Standby_Baro
+L:AvionicsPanel_Standby_Baro_KeptAt
 L:AvPanel_VNV
 L:AvPanel_VNV_Next
 L:AvPanel_VNV_Rate
@@ -271,8 +275,6 @@ H:KLN90B_RightLargeKnob_Left
 H:KLN90B_RightLargeKnob_Right
 H:KLN90B_RightSmallKnob_Left
 H:KLN90B_RightSmallKnob_Right
-H:TRANSPONDER_Push_ALT
-H:TRANSPONDER_Push_STBY
 H:adf_AntAdf
 H:adf_bfo
 H:adf_frqTransfert

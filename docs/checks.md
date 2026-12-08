@@ -42,7 +42,13 @@ AP knob's push alike.
   in hPa within 0.025 inHg of it).
 - COM1 and COM2: ⇆ let go after 0.7 s and before 2 s turns only that radio's audio on or off, and held for 2 s
   picks only the radio to talk on, while still held, with nothing more on its release.
-- MODE: each ring takes the transponder to ALT clockwise and to standby counter-clockwise in every profile.
+- MODE: each ring takes the transponder to ALT clockwise and to standby counter-clockwise in every profile,
+  from off too. The Bonanza's GTX 327 is the sim's own (Asobo's AS330), which keeps its mode in
+  `TRANSPONDER STATE:1`, so MODE and VFR set that variable as in the other profiles: check that the GTX 327's
+  display follows.
+- TDS's GTN: a key held down in FMS1 (D→, MENU, CLR, ENT) and let go after a change to FMS2 or COM2 sends its
+  key-up to the GTN 750 there, and the other way round, so no key stays down; the knob push held across any
+  change of mode sends its key-up with the change.
 - KAP 140 (C182T, GNS, GTN): VNV held from ALT hold keeps the rate it set once let go, after the autopilot
   code entered VS a frame late (as the panel's, [VNV without VNAV][vnv]).
 - KAP 140 (C182T, GNS, GTN): the VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS
@@ -56,7 +62,11 @@ AP knob's push alike.
   the KFC 150 takes them from no key event.
 - Bonanza: VS held takes the KFC 150's FD (the simulator's TOGGLE_FLIGHT_DIRECTOR, which Black Square's guide
   does not list).
-- VFR (⇆ in XPDR and MODE, and the panel's VFR key): squawks 7000 and ALT, and pressed again the code before.
+- VFR (⇆ in XPDR and MODE, and the panel's VFR key): squawks 7000 and ALT, and pressed again the code before,
+  in the same flight only: a code kept in the flight before is forgotten, as STD's setting is, as the sim's
+  date and time it was kept at (`E:ABSOLUTE TIME`) lies outside the time this flight has run
+  (`E:SIMULATION TIME`). Setting the sim's clock by hand forgets them too. Check that a code kept before an
+  active pause, a slew or a replay still comes back: if the two clocks part there, it is forgotten instead.
   The code goes to XPNDR_SET packed a digit to a hex digit (0x7000); it once showed 1350, the sim having passed
   7000 unconverted. If the code before does not come back, the sim does not give the code as its digits in
   `(A:TRANSPONDER CODE:1, number)`: watch that variable in developer mode while the transponder shows 1200.

@@ -6,7 +6,7 @@ units is in docs/using/mapping.md#black-square-bonanza.
 
 Sources: the Black Square Bonanza Professional User Guide (2025), "Options Page" (the avionics selections) and "Hardware
 Inputs & Outputs". The KFC 150's keys are the simulator's autopilot key events ("Instrument Events"), its TEST the L:
-variable of its self-test, the KAS 297B's knob and keys, the KR 87's keys, the EDM 800's buttons and the GTX 327's keys
+variable of its self-test, the KAS 297B's knob and keys, the KR 87's keys and the EDM 800's buttons
 H: events of their own, the dimmers, their switches, the reading lights, the transmit selector, the HSI's NAV/RNAV
 switch, the DME's selector and the MD41's test L: variables. Black Square names its navigators' inputs by instance
 ("Avionics Variables & Events"): the GNS as AS530_1_ and AS430_1_, which the profile sends as the template's AS530_ and
@@ -235,12 +235,9 @@ _AUDIO = {
 # the KR 87: the FREQ knob's ADF mode tunes it, ADF ⇆ is its FRQ key
 _ADF = {"ADF_SWAP": h("adf_frqTransfert")}
 
-# the GTX 327's mode: XPDR mode presses its ALT or STBY key (its H: events), by the mode the simulator keeps:
-# standby or off goes to ALT, any other mode to standby; VFR presses its ALT key as it squawks the VFR code
-_SQUAWK = {
-    "XPDR_MODE": "(A:TRANSPONDER STATE:1, Enum) 1 > if{ (>H:TRANSPONDER_Push_STBY) } els{ (>H:TRANSPONDER_Push_ALT) }",
-    "VFR": parts.vfr(alt=h("TRANSPONDER_Push_ALT")),
-}
+# the GTX 327 is the simulator's (Asobo's AS330): it keeps its mode in TRANSPONDER STATE:1, which its own ALT and
+# STBY keys set, so XPDR mode and VFR's ALT are the cockpit's (parts.SQUAWK). Its keys' H: events (TransponderALT,
+# TransponderSTBY) would not do: the gauge drops every key while the transponder is off.
 
 # the two altimeters, set together from the setting of the left-hand one (the BARO knob with SHIFT, its push STD):
 # KOHLSMAN_SET (millibars * 16) without an index for the left-hand one, as the other profiles set theirs, and with
@@ -251,7 +248,6 @@ _SQUAWK = {
 # detent or so), and forgets the setting STD kept; STD and the setting before as parts.STD_TOGGLE, on both.
 _SET_BOTH_BARO = "16 * near sp0 l0 (>K:KOHLSMAN_SET) 2 l0 (>K:2:KOHLSMAN_SET)"
 _STD_BOTH_BARO = "1 (>K:BAROMETRIC_STD_PRESSURE) 2 (>K:BAROMETRIC_STD_PRESSURE)"
-_KEPT = f"(L:{parts.KEPT_BARO}, Number)"
 
 
 def _baro_step(operator):
@@ -261,13 +257,13 @@ def _baro_step(operator):
 _BOTH_ALTIMETERS = {
     "BARO_UP": _baro_step("+"),
     "BARO_DN": _baro_step("-"),
-    "BARO_STD": (f"{parts.BARO} {parts.AT_STD} if{{ {_KEPT} 0 > if{{ {_KEPT} {_SET_BOTH_BARO} {parts.FORGET_BARO} }} "
-                 f"els{{ {_STD_BOTH_BARO} }} }} els{{ {lset(parts.KEPT_BARO, parts.BARO)} {_STD_BOTH_BARO} }}"),
+    # on STD with none kept, STD on both again (the right-hand one may have been set apart)
+    "BARO_STD": parts.std_toggle(parts.KEPT_BARO, parts.BARO, _STD_BOTH_BARO, _SET_BOTH_BARO, _STD_BOTH_BARO),
 }
 
 # the profile: the KFC 150, the Bendix/King cockpit (its radios, ADF tuning, transponder codes and the knobs round
 # the autopilot) and the navigators of both units, with the Bonanza's own rows over them
 PROFILE = compose(NAME, AUTOPILOT, parts.BENDIX_KING, UNIT1, UNIT2, rows={
-    1: {**_AROUND_AUTOPILOT, "VNV": _VNV, **_LIGHTS, **_RADAR, **_AUDIO, **_SQUAWK, **_ADF, **_BOTH_ALTIMETERS},
+    1: {**_AROUND_AUTOPILOT, "VNV": _VNV, **_LIGHTS, **_RADAR, **_AUDIO, **_ADF, **_BOTH_ALTIMETERS},
     2: _ADF,
 }, VNV_ARGS=_VNV_ARGS)
