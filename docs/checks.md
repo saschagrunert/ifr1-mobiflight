@@ -75,16 +75,20 @@ AP knob's push alike.
   hold: in the sim's developer mode (Tools, Behaviors, LocalVariables) look for the KAS 297B's selected
   altitude among the L: variables (`kas297b`, `Preselect`).
 - The AP rings set the rate for 5 s after VS engages, on the sim's AUTOPILOT VERTICAL HOLD flag with the
-  autopilot or the flight director on (the KFC 150, the GFC 700 and the GFC 500; the KAP 140, which has no
-  flight director, with the autopilot on), and the speed after FLC on the GFC 700 and GFC 500 (AUTOPILOT
+  autopilot or the flight director on (the GFC 700 and the GFC 500; the KAP 140, which has no flight
+  director, with the autopilot on), and the speed after FLC on the GFC 700 and GFC 500 (AUTOPILOT
   FLIGHT LEVEL CHANGE). The AP Master light's code watches for the change, as MobiFlight runs it over and
   over, and the window runs on the sim's clock (`E:SIMULATION TIME`), so at a higher sim rate it is shorter,
   and it stays open while the sim is paused. VS or FLC entered from the panel, the cockpit or VNV opens it as
   the IFR-1's keys do, and the knob push's tap works as it is let go. On the KAP 140, engaging the autopilot
   enters VS, so the rings set the rate for the first 5 s after it. If they still set the altitude, look at
   the AP VS light, which reads the VS flag (and blinks on the FLC flag): dark in VS, the aircraft keeps VS to
-  itself (in the Bonanza, the KAS 297B's `L:var_VsAdjustMode` may tell it); and in developer mode at
-  `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
+  itself; and in developer mode at `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
+- Bonanza: after VS ENG the KAS 297B shows the rate, and the AP rings, which always send its own knob, set the
+  rate until it shows the altitude again, by its own timer (the IFR-1 keeps no window there). If they set the
+  altitude while it shows the rate, its knob does not reach the rate from its events, and the Bonanza needs
+  the IFR-1's window back (`kfc150` in `WINDOW_MODES` in `mobiflight/ifr1.py`, out of `OWN_WINDOW`); the KAS
+  297B's `L:var_VsAdjustMode` may tell when it shows the rate.
 - Bonanza: with the two altimeters set apart, the right-hand one is the simulator's altimeter 2 and takes
   KOHLSMAN_SET's two parameters in the order the profile gives them (index, then the setting); either BARO
   ring sets both to the same setting; ⇆ tapped twice sets both to STD and back to the setting before, as the

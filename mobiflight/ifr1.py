@@ -42,7 +42,8 @@ these rules over it:
 The layers: the AP rings set the selected altitude 1000 ft (outer) and 100 ft (inner), with ⇆ held the inner ring the
 panel's UP and DN (on Garmin's autopilots, clockwise a faster FLC: AP_RINGS) and the outer ring AP_COARSE of them at
 once (a Times source), the other way round for WINDOW_S after VS or FLC engages or a tap of the knob push in them
-(SWAPPED; Garmin's AP VS light blinks in FLC, which has no light);
+(SWAPPED; Garmin's AP VS light blinks in FLC, which has no light), but not on the KFC 150, whose KAS 297B has a window
+of its own (WINDOW_MODES);
 XPDR's outer ring selects a squawk digit and its inner ring steps it, with ⇆ held the panel and flood dimmers and ⇆
 tapped the VFR code and back (no IDENT, which a tap sent too easily); MODE (XPDR shifted) the transponder's mode, ALT
 one way and standby the other (transponder_mode()), its ⇆ the VFR code too. In every profile ⇆ held in NAV1 and NAV2 is
@@ -282,33 +283,39 @@ _GARMIN_RINGS = (
     Own("VS down, IAS slower or pitch down",
         parts.reference(k("AP_VS_VAR_DEC"), k("AP_PITCH_REF_INC_DN"), flc=k("AP_SPD_VAR_DEC"))))
 AP_RINGS = {"gfc700": _GARMIN_RINGS, "gfc500": _GARMIN_RINGS}
-# the AP rings' window: for WINDOW_S after VS or FLC engages (from any key, the panel's, the cockpit's or VNV), after a
-# tap of the AP knob's push, and after each detent in it, the rings swap their two layers, so they set the rate or
-# speed at once, without ⇆, and with ⇆ held the altitude to level off at; after it, and as soon as the mode ends, they
-# set the altitude again (knob()). L:AvPanelIFR1_APWindow keeps the sim's time it closes at (0: closed). The AP Master
-# light's code, which MobiFlight runs over and over, opens it on a change into VS or FLC (window_watch()), as no key
-# of the IFR-1 sees every way in (the AP VS and AP ALT lights' codes are long with VNV's recalculation); the push
-# opens or closes it (window_toggle()). A change of the IFR-1's mode leaves it, so VS pressed in COM1 (the bottom row
-# works in every mode but FMS1 and FMS2) still finds the rings on the rate in AP.
+# the AP rings' window, where the profile has one (has_window()): for WINDOW_S after VS or FLC engages (from any key,
+# the panel's, the cockpit's or VNV), after a tap of the AP knob's push, and after each detent in it, the rings swap
+# their two layers, so they set the rate or speed at once, without ⇆, and with ⇆ held the altitude to level off at;
+# after it, and as soon as the mode ends, they set the altitude again (knob()). L:AvPanelIFR1_APWindow keeps the sim's
+# time it closes at (0: closed). The AP Master light's code, which MobiFlight runs over and over, opens it on a change
+# into VS or FLC (window_watch()), as no key of the IFR-1 sees every way in (the AP VS and AP ALT lights' codes are long
+# with VNV's recalculation); the push opens or closes it (window_toggle()). A change of the IFR-1's mode leaves it, so
+# VS pressed in COM1 (the bottom row works in every mode but FMS1 and FMS2) still finds the rings on the rate in AP.
 WINDOW_S = 5
 AP_WINDOW = f"{STATE}APWindow"
 AP_MODE = f"{STATE}APMode"           # the vertical mode the AP Master light saw last: 0, 1 (VS) or 2 (FLC)
 AP_PUSH = f"{STATE}APPush"           # the AP knob's push tapped, for the AP Master light to toggle the window
 _ENGAGED = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT FLIGHT DIRECTOR ACTIVE, Bool) or"
 _VS_ENGAGED = f"(A:AUTOPILOT VERTICAL HOLD, Bool) {_ENGAGED} and"
-# per autopilot part: (VS engaged, FLC engaged or None for none), each with the autopilot or the flight director on
-# (a VS flag left on with both off opens nothing, and VS on the flight director alone, as the KFC 150's VS ENG with the
-# autopilot off, opens it, so engaging the autopilot after it changes nothing); the KAP 140 has no flight director, so
-# the sim's FD flag is another instrument's (the C182T's G1000) and only the autopilot in VS counts, as its AP VS light
-# shows (LEDS)
+# per autopilot part with a window: (VS engaged, FLC engaged or None for none), each with the autopilot or the flight
+# director on (a VS flag left on with both off opens nothing, and VS on the flight director alone opens it, so engaging
+# the autopilot after it changes nothing); the KAP 140 has no flight director, so the sim's FD flag is another
+# instrument's (the C182T's G1000) and only the autopilot in VS counts, as its AP VS light shows (LEDS). Not the KFC
+# 150: Black Square's KAS 297B has a window of its own, showing the rate after VS ENG for its knob to set (its own
+# timer), so the rings send its knob always and it sets the rate or the altitude as it shows, the IFR-1 keeping no
+# window of its own that could part from its display
 WINDOW_MODES = {
     "gfc700": (_VS_ENGAGED, f"(A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) {_ENGAGED} and"),
     "gfc500": (_VS_ENGAGED, f"(A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) {_ENGAGED} and"),
-    "kfc150": (_VS_ENGAGED, None),
     "kap140": ("(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and", None),
 }
 # the modes whose rings swap their two layers while their window (an L: variable of the sim's time) is open
 SWAPPED = {"AP": AP_WINDOW}
+
+
+def has_window(family):
+    """Whether the profile's AP rings have the window (WINDOW_MODES, by its autopilot part)"""
+    return _part(family, "autopilot") in WINDOW_MODES
 
 
 def _open(window):
@@ -327,8 +334,15 @@ def _modes(autopilot):
     return "VS or FLC" if WINDOW_MODES[autopilot][1] else "VS"
 
 
+# per autopilot part without the window whose selector has one of its own: what the cheat sheet says of it
+OWN_WINDOW = {"kfc150": "the KAS 297B sets the rate with these rings while it shows it, as after VS ENG"}
+
+
 def window_text(autopilot):
-    """What the cheat sheet says of the AP rings' window, by the autopilot part"""
+    """What the cheat sheet says of the AP rings' window, or of the selector's own (OWN_WINDOW), by the autopilot
+    part"""
+    if autopilot not in WINDOW_MODES:
+        return OWN_WINDOW[autopilot]
     return (f"for {WINDOW_S} s after {_modes(autopilot)} engages or a tap of the knob push in it, each turn restarting "
             f"it, the other way round: the {_reference(autopilot)} without ⇆")
 
@@ -443,9 +457,9 @@ def uses(key):
         out[f"Button_XPDR^_{ring}"] = {"turn": transponder_mode(family, alt)}
     # AP: the selected altitude 1000 ft on the outer ring and 100 ft on the inner, as the selectors the profiles drive
     # have them; with ⇆ held the inner ring is the panel's UP and DN (the rate or speed; Garmin's of AP_RINGS), the
-    # outer ring AP_COARSE of them at once, in the window the other way round (SWAPPED); the push tapped opens or
-    # closes the window, held VNV, and a detent while it is down lets go of it, as a push comes easily with a turn of
-    # the rings (build())
+    # outer ring AP_COARSE of them at once, in the window the other way round (SWAPPED); the push tapped opens or closes
+    # the window (where there is one: WINDOW_MODES), held VNV, and a detent while it is down lets go of it, as a push
+    # comes easily with a turn of the rings (build())
     for ring, button in zip(KNOB, ("ALT_1000_UP", "ALT_1000_DN", "ALT_100_UP", "ALT_100_DN"), strict=True):
         out[f"Button_AP_{ring}"] = {"turn": Panel(1, button)}
     up, down = AP_RINGS.get(autopilot, (Panel(1, "UP"), Panel(1, "DN")))
@@ -453,7 +467,8 @@ def uses(key):
     out["Button_AP_OD"]["held"] = Times(down, AP_COARSE)
     out["Button_AP_II"]["held"] = up
     out["Button_AP_ID"]["held"] = down
-    out["Button_AP_CRSR"] = {"key": window_toggle(autopilot), "hold": Panel(1, "VNV")}
+    out["Button_AP_CRSR"] = {"key": window_toggle(autopilot) if has_window(family) else None,
+                             "hold": Panel(1, "VNV")}
     out["Button_AP_TOG"] = {"tap": None, "hold": None}
     for name in AP_ROW:
         out[f"Button_AP_{name}"] = amber(1, name) if name in ("APR", "ALT") else {"key": Panel(1, name)}
@@ -741,15 +756,15 @@ def held(name, tap):
             "long": lset(on, 0) if name in QUICK else release}
 
 
-def knob(name, turn_code, held_code=None, mark=True):
+def knob(name, turn_code, held_code=None, mark=True, swap=True):
     """A detent of the knob of the mode name, whose ⇆ is a modifier: turn_code, or held_code while ⇆ is held; in a
-    mode of SWAPPED while its window is open, the other way round, and each detent then keeps it open WINDOW_S more,
-    with ⇆ held too, so a ring held on the altitude through the window's end stays on it. Without held_code (no use
-    with ⇆ held, or one the profile leaves unmapped) it sends turn_code whether ⇆ is held or not. Every detent marks
-    the knob turned, so ⇆ let go sends nothing (but where ⇆ sends nothing at all: not mark); a detent that sends
-    nothing at all is None."""
+    mode of SWAPPED (with swap: where the profile has the window) while its window is open, the other way round, and
+    each detent then keeps it open WINDOW_S more, with ⇆ held too, so a ring held on the altitude through the window's
+    end stays on it. Without held_code (no use with ⇆ held, or one the profile leaves unmapped) it sends turn_code
+    whether ⇆ is held or not. Every detent marks the knob turned, so ⇆ let go sends nothing (but where ⇆ sends nothing
+    at all: not mark); a detent that sends nothing at all is None."""
     on, turned = f"(L:{_var(name)}, Bool)", _var(name, True)
-    window = SWAPPED.get(name)
+    window = SWAPPED.get(name) if swap else None
     held_layer = f"{on} {_open(window)} == !" if window else on   # ⇆ held, or with the window open ⇆ not held
     if held_code and window:                                       # the window open: open it on
         held_layer = f"{_open(window)} if{{ {_extend(window)} }} {held_layer}"
@@ -810,16 +825,17 @@ def leds(family):
         for light, code in zip(FOLLOW, parts.follow(**family.VNV_ARGS), strict=True):
             read = blink(out[light]) if light == "AP VS" else out[light]
             out[light] = f"{code} {read}"
-    out["AP Master"] = f"{window_watch(autopilot)} {out['AP Master']}"
+    if has_window(family):
+        out["AP Master"] = f"{window_watch(autopilot)} {out['AP Master']}"
     return out
 
 
 def light_name(ifr1_profile, light):
     """An AP light item's name in MobiFlight's list: the flags it shows, the recalculation where it carries one, and
-    the AP rings' window on the AP Master light"""
+    the AP rings' window on the AP Master light where the profile has one (has_window())"""
     flags = ", ".join(dict.fromkeys(READS.findall(LEDS[_part(FAMILIES[ifr1_profile.KEY], "autopilot")][light])))
     follows = light in FOLLOW and FAMILIES[ifr1_profile.KEY].VNV_ARGS
-    window = "; AP rings' window" if light == "AP Master" else ""
+    window = "; AP rings' window" if light == "AP Master" and has_window(FAMILIES[ifr1_profile.KEY]) else ""
     return f"{light} light: {flags}{'; VNV recalculation' if follows else ''}{window}"
 
 
@@ -897,9 +913,10 @@ def holds(used):
     return plain, (hold if hold != plain else None), longer
 
 
-def entry(button, used, inert=False):
+def entry(button, used, inert=False, swap=True):
     """What an IFR-1 button sends (Sent) from its Uses ({use: Use}), or None where it sends nothing. inert: its mode's
-    ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it."""
+    ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it. swap: a ring
+    of SWAPPED swaps its layers while its window is open (not where the profile has no window: has_window())."""
     sent = {use: u.entry for use, u in used.items()}
     name = mode(button)
     if sent.get("bezel") is not None and (is_modifier(button) or is_ring(button)):
@@ -910,7 +927,8 @@ def entry(button, used, inert=False):
         return None if inert else Sent(held(name, tapped(sent.get("tap"))))
     if is_ring(button):
         turn_code = tapped(sent.get("turn"))
-        code = knob(name, turn_code, tapped(sent.get("held")), mark=not inert) if name in MODIFIED else turn_code
+        code = (knob(name, turn_code, tapped(sent.get("held")), mark=not inert, swap=swap) if name in MODIFIED
+                else turn_code)
         return code and Sent(code)
     plain, hold, longer = holds(used)
     key_name = button.removeprefix("Button_")
@@ -1009,7 +1027,8 @@ def build(key, vfr=None):
     table = profile.tables(family, vfr)
     used_by = {button: {use: resolve(table, family, source) for use, source in sources.items()}
                for button, sources in uses(key).items()}
-    made = {button: entry(button, used, inert(button, used_by)) for button, used in used_by.items()}
+    swap = has_window(family)
+    made = {button: entry(button, used, inert(button, used_by), swap) for button, used in used_by.items()}
     device, unmapped, held_keys, hold_delays = {}, {}, [], {}
     for button, sent in made.items():
         if sent is None:
