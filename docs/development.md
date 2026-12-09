@@ -44,8 +44,8 @@ The `build` workflow (`.github/workflows/build.yml`) makes every file to downloa
 build of your own:
 
 - Every push to main that passes its checks replaces the files of the release [Latest build][rolling] (the tag
-  `rolling`, moved to that commit) and publishes the cards and cheat sheets on [GitHub Pages][pages]. The
-  README's download links point there.
+  `rolling`, moved to that commit, whose date and short hash end the release's title) and publishes the cards
+  and cheat sheets on [GitHub Pages][pages]. The README's download links point there.
 - For a fixed version, publish a release on GitHub (Releases, Draft a new release) with a new tag, as
   `v1.0.0`, on main. The workflow attaches the same files to it, the projects named with that commit and the
   cards zip's index linking that release's projects and docs. From then on GitHub's latest release is the

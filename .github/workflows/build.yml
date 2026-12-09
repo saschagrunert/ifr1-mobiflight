@@ -83,6 +83,9 @@ jobs:
           git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
           # each profile's key and name, for the latest build's notes
           python3 -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in sorted(F)]" >profiles.tsv
+          # the commit's date and short hash, for the latest build's title
+          python3 -c "from mobiflight.version import VERSION; print(VERSION)" >version.txt
+          grep -qx '[0-9-]*, [0-9a-f]\{7\}' version.txt
           while IFS=$'\t' read -r family _; do
             python3 -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
           done <profiles.tsv
@@ -95,6 +98,7 @@ jobs:
             avionics-panel-ifr1-*.mfproj
             avionics-panel-ifr1-cards.zip
             profiles.tsv
+            version.txt
           if-no-files-found: error
           retention-days: 7
   # The cards and cheat sheets on GitHub Pages, at the links README.md gives, with the commit in their titles as
@@ -178,10 +182,10 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --clobber
   # Keeps the files of the newest commit on main that passed at releases/download/rolling/<file>. The first run
   # makes the release "Latest build" and its tag rolling; each run replaces the files, then moves the tag to its
-  # commit, so the tag, and the release's source code, name the commit the files were built from. Needs immutable
-  # releases off. Updates run one at a time, and every one waits its turn (queue: max), so the next one to queue,
-  # which can be an older commit's, cancels none of them: the tip's always runs, and only it replaces the files. A
-  # re-run repairs a failed update.
+  # commit, so the tag, and the release's source code, name the commit the files were built from, and the title
+  # its date and short hash, as the projects' names do. Needs immutable releases off. Updates run one at a time,
+  # and every one waits its turn (queue: max), so the next one to queue, which can be an older commit's, cancels
+  # none of them: the tip's always runs, and only it replaces the files. A re-run repairs a failed update.
   rolling:
     name: update the latest build
     needs: [test, profiles]
@@ -209,6 +213,7 @@ jobs:
             echo "::notice::main moved on to $tip: leaving the latest build as it is"
             exit 0
           fi
+          title="Latest build ($(<version.txt))"
           readme=$GITHUB_SERVER_URL/$GH_REPO/blob/main/README.md
           setup=$GITHUB_SERVER_URL/$GH_REPO/blob/main/docs/setup.md
           checks=$GITHUB_SERVER_URL/$GH_REPO/blob/main/docs/checks.md
@@ -231,7 +236,7 @@ jobs:
             --jq '[.[] | select(.tagName != "rolling")] | length')
           if [ "$versions" = 0 ]; then latest=true; else latest=false; fi
           gh release view rolling >/dev/null 2>&1 ||
-            gh release create rolling --latest="$latest" --target "$GITHUB_SHA" --title "Latest build" --notes "$notes"
+            gh release create rolling --latest="$latest" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
           # every file to download, built in this workflow, goes up in this one call, under its own name
           names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip)
           gh release upload rolling --clobber "${names[@]}"
@@ -247,5 +252,5 @@ jobs:
           # and moves it again, and one that fails leaves the tag on the files' commit. A ref this token moves starts
           # no workflow
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/rolling" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit rolling --title "Latest build" --prerelease=false --latest="$latest" --target "$GITHUB_SHA" \
+          gh release edit rolling --title "$title" --prerelease=false --latest="$latest" --target "$GITHUB_SHA" \
             --notes "$notes" >/dev/null
