@@ -24,19 +24,19 @@
   when let go; let go after the hold, it sends nothing more, but for a GTN key it holds down (the Bonanza's
   MENU, below), which it lets go of, and for the KAP 140's VNV (the AP knob's push held in the C182T, GNS and
   GTN profiles), which sets its rate again then, as the panel's VNV does (not if the mode changed with it
-  still down: press VNV again then, as MobiFlight's message on a change of mode has no room for it). The amber
-  functions of the panel's keys are such holds: APR (BC), ALT (ARM), CLR (MAP), MENU (NRST) and PROC (TERR),
-  each where the profile maps that function; the cheat sheet says what it is in the aircraft. ⇆ in NAV1, NAV2
-  and CRS2, held, is the panel's NAV 1, NAV 2 or DME audio; in CRS1 and BARO the simulator's event for the
-  marker audio or pitot heat, which an aircraft may ignore; in MODE the cabin light. The AP knob's push held
-  is VNV; tapped in VS or FLC, it puts the rings on the rate or speed for 5 s, or back on the altitude (in
-  another mode it leaves them on the altitude). A detent while it is down lets go of it (neither the tap nor
-  VNV), as a push comes easily with a turn of the rings; but, as with ⇆, a detent in the same report as the
-  press reaches the profile first, so a push that comes with a single click still sends its tap. In FLC on the
-  GFC 700 and GFC 500 the AP VS light blinks, as FLC has no light. VS held is FLC on the GFC 700 and GFC 500
-  (the GFC 500's IAS mode) and FD on the KFC 150 (with the autopilot off only, as on the panel). AP sends at
-  once, as disengaging the autopilot cannot wait for the release, and NAV and VS too where they have no hold;
-  HDG has one everywhere (the heading bug to the heading), so it sends on release.
+  still down: press VNV again then). The amber functions of the panel's keys are such holds: APR (BC), ALT
+  (ARM), CLR (MAP), MENU (NRST) and PROC (TERR), each where the profile maps that function; the cheat sheet
+  says what it is in the aircraft. ⇆ in NAV1, NAV2 and CRS2, held, is the panel's NAV 1, NAV 2 or DME audio;
+  in CRS1 and BARO the simulator's event for the marker audio or pitot heat, which an aircraft may ignore; in
+  MODE the cabin light. The AP knob's push held is VNV; tapped in VS or FLC, it puts the rings on the rate or
+  speed for 5 s, or back on the altitude (in another mode it leaves them on the altitude). A detent while it
+  is down lets go of it (neither the tap nor VNV), as a push comes easily with a turn of the rings; but, as
+  with ⇆, a detent in the same report as the press reaches the profile first, so a push that comes with a
+  single click still sends its tap. In FLC on the GFC 700 and GFC 500 the AP VS light blinks, as FLC has no
+  light. VS held is FLC on the GFC 700 and GFC 500 (the GFC 500's IAS mode) and FD on the KFC 150 (with the
+  autopilot off only, as on the panel). AP sends at once, as disengaging the autopilot cannot wait for the
+  release, and NAV and VS too where they have no hold; HDG has one everywhere (the heading bug to the
+  heading), so it sends on release.
 - ⇆ in COM1 and COM2 has two holds: let go after 0.7 s, it is the COM 1 or COM 2 audio key of an audio panel,
   which turns listening to that radio on or off; held for 2 s, it is the MIC 1 or MIC 2 key at that moment,
   which picks the radio you talk on, and its release then sends nothing. So COM 2 can play the ATIS while you
@@ -55,7 +55,8 @@
   Bonanza](vnv-bonanza.md)).
 - On TDS's GTN, in the GTN profile, MENU, CLR and ENT of FMS1 and FMS2 set its volume up and down and push its
   volume knob (squelch with COM selected, ident with NAV), as TDS's GTN takes those keys only on its
-  touchscreen; in the Bonanza none do, as the volume keys are seldom used: there the outer ring with ⇆ held
+  touchscreen; ENT sends the push as a tap, down and up at once, as the panel does, since held 2 s it would
+  tune 121.5; in the Bonanza none do, as the volume keys are seldom used: there the outer ring with ⇆ held
   sets each GTN's volume.
 - In the Bonanza, FMS1's MENU is also the GTN 750's HOME, and FMS2's the GTN 650's, held down for as long as
   MENU is, as TDS's GTN takes no MENU key (its Menu is on the touchscreen) and names its HOME key MENU in its
@@ -65,27 +66,27 @@
   hold. COM2, NAV2, BARO and CRS2 do what FMS2 does, every other mode what FMS1 does.
 - The Black Square Bonanza has more on the IFR-1 than on the panel's keys alone. Its keys are laid out for
   TDS's GTN 750Xi and 650Xi, which take only their bezel (HOME, D→, the knobs) from outside; the other
-  selections of its tablet (GNS 530/430, PMS50's GTN, KLN 90B) keep the keys that cost the GTNs nothing.
-  PMS50's GTN takes MENU, CLR, ENT and MSG as the keys its screen shows and PROC as its Procedures page (these
-  with PMS50's Premium version), as on the panel, but for FMS1's CLR and ENT. ⇆ in HDG sets the HSI's course
-  (the yellow arrow) to the heading with the heading bug. BARO's rings and ⇆ set both altimeters, the
-  right-hand one to the left-hand one's setting, as the panel's BARO does. NAV held switches the HSI between
-  NAV 1 and RNAV (GPSS, which CRS1 needs on RNAV), as the panel's amber NAV. APR held is the go-around (GA):
-  the sim's TOGA event, which Black Square's guide gives for the throttle's GA button, in place of BC, as a
-  back course is seldom flown; it works with TDS's GTN, not with Working Title's GNS, which has no go-around
-  mode. BC goes on FMS1's CDI held, beside the navigation source, and the yaw damper on ⇆ held in HDG; HDG
-  held syncs the HSI's course with the heading bug, as ⇆ in HDG does. In FMS1, where the Bonanza is mostly
-  flown, OBS, MSG and FPL held do what HDG, NAV and APR held do, the keys in their positions: the heading bug
-  to the heading, GPSS and the go-around; their taps stay the navigators' keys. The cockpit's functions go on
-  keys: in FMS1, CLR and ENT are the EDM 800's STEP and LEAN FIND, side by side as its left and right buttons:
-  a tap is a short press, sent as the key is let go, held 0.7 s a long press (the GNS 530's and PMS50's CLR
-  and ENT give way, and CLR's amber MAP), and VNAV is the vertical speed calculator; in FMS2, VNAV steps the
-  DME selector, and CLR and ENT are the GNS 430's (and PMS50's). Held in FMS2, ENT runs the KFC 150's
-  self-test with the autopilot off, MSG opens or shuts the oxygen valve, FPL switches the tip tank transfer
-  pumps (both off if either runs, else both on), OBS prop heat, CDI steps the fuel boost pump one position
-  from where it is (off, low, high, off) and VNAV switches the air conditioner with its blower, as the guide's
-  "Hardware Inputs & Outputs" and the project the Bonanza is flown with set them. The fuel selector stays in
-  the cockpit.
+  selections of its tablet (GNS 530/430, PMS50's GTN, KLN 90B) keep the keys that cost the GTNs nothing, but
+  FMS1's CLR and ENT (below). PMS50's GTN takes MENU, CLR, ENT and MSG as the keys its screen shows and PROC
+  as its Procedures page (these with PMS50's Premium version), as on the panel, but for FMS1's CLR and ENT. ⇆
+  in HDG sets the HSI's course (the yellow arrow) to the heading with the heading bug. BARO's rings and ⇆ set
+  both altimeters, the right-hand one to the left-hand one's setting, as the panel's BARO does. NAV held
+  switches the HSI between NAV 1 and RNAV (GPSS, which CRS1 needs on RNAV), as the panel's amber NAV. APR held
+  is the go-around (GA): the sim's TOGA event, which Black Square's guide gives for the throttle's GA button,
+  in place of BC, as a back course is seldom flown; it works with TDS's GTN, not with Working Title's GNS,
+  which has no go-around mode. BC goes on FMS1's CDI held, beside the navigation source, and the yaw damper on
+  ⇆ held in HDG; HDG held syncs the HSI's course with the heading bug, as ⇆ in HDG does. In FMS1, where the
+  Bonanza is mostly flown, OBS, MSG and FPL held do what HDG, NAV and APR held do, the keys in their
+  positions: the heading bug to the heading, GPSS and the go-around; their taps stay the navigators' keys. The
+  cockpit's functions go on keys: in FMS1, CLR and ENT are the EDM 800's STEP and LEAN FIND, side by side as
+  its left and right buttons: a tap is a short press, sent as the key is let go, held 0.7 s a long press (the
+  GNS 530's, PMS50's and the KLN 90B's CLR and ENT give way, and CLR's amber MAP), and VNAV is the vertical
+  speed calculator; in FMS2, VNAV steps the DME selector, and CLR and ENT are the GNS 430's (and PMS50's).
+  Held in FMS2, ENT runs the KFC 150's self-test with the autopilot off, MSG opens or shuts the oxygen valve,
+  FPL switches the tip tank transfer pumps (both off if either runs, else both on), OBS prop heat, CDI steps
+  the fuel boost pump one position from where it is (off, low, high, off) and VNAV switches the air
+  conditioner with its blower, as the guide's "Hardware Inputs & Outputs" and the project the Bonanza is flown
+  with set them. The fuel selector stays in the cockpit.
 - The COWS DA40 has its electric fuel pump on CDI held, the NG's fuel transfer pump on FPL held (the XLS
   ignores it) and pitot heat on OBS held, in FMS1 and FMS2 alike. BARO's rings and ⇆ set the standby altimeter
   with the PFD's, as the panel's BARO does. The Carenado C182T has its electric fuel pump on CDI held, in FMS1
@@ -114,16 +115,16 @@
   with a hold, so one still held then sends nothing, neither held on nor let go (but the key-up of a GTN key
   it holds down, as below); entering shift lets go of ⇆, so a hold of COM1 or COM2 sends nothing in HDG or
   BARO. A key on the right does the same in a mode and its shifted mode, so one held as the knob push enters
-  shift sends its tap or hold as before. A key of TDS's GTN held while changing mode stays down in the GTN
-  until pressed again, but for D→, MENU, CLR and ENT let go in a mode where they are the same GTN's keys; its
-  key-up never reaches the other GTN.
+  shift sends its tap or hold as before. A key of TDS's GTN held while changing mode is still let go: the
+  knob push with the change itself, D→ (and the Bonanza's MENU) when let go in any mode, each to the GTN it
+  went down on; its key-up never reaches the other GTN.
 
 What the IFR-1 has no control for, of the panel's functions: in every profile the transponder's IDENT, 121.5
 and the ADF, including its ident audio, and the maps' pan and pointer; the COM volume in the GNS and Bonanza
 profiles; in the Bonanza, the GTNs' volume push, the GNS 530's CLR, ENT, MAP (CLR held long) and VNAV and
-PMS50's GTN 750's CLR and ENT (FMS1's CLR and ENT are the EDM 800's, its VNAV the vertical speed calculator),
-the MD41's lamp test, the KLN 90B's left CRSR, the KR 87's keys and the weather radar; the GFC 700's and GFC
-500's FD, YD and LVL; in the G1000 NXi and DA40 profiles the MFD's Detail softkey. The cheat sheets mark every
-control that does nothing in a profile, with the reason.
+PMS50's GTN 750's and the KLN 90B's CLR and ENT (FMS1's CLR and ENT are the EDM 800's, its VNAV the vertical
+speed calculator), the MD41's lamp test, the KLN 90B's left CRSR, the KR 87's keys and the weather radar; the
+GFC 700's and GFC 500's FD, YD and LVL; in the G1000 NXi and DA40 profiles the MFD's Detail softkey. The cheat
+sheets mark every control that does nothing in a profile, with the reason.
 
 [vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
