@@ -932,6 +932,8 @@ def test_each_profile_has_its_autopilots_lights(key, autopilot):
         want = read
         if follow and light in ifr1.FOLLOW:
             want = f"{follow[ifr1.FOLLOW.index(light)]} {ifr1.blink(read) if light == 'AP VS' else read}"
+        if follow and light == ifr1.SETTLE:                         # VNV's rate set once more as VS engages
+            want = f"{parts.settle()} {read}"
         if light == "AP Master":                                     # the AP rings' window watched ahead of it
             want = f"{ifr1.window_watch(autopilot)} {want}"
         assert code == want, (key, light)

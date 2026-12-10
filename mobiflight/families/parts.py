@@ -350,8 +350,11 @@ _GUARDS = ("(A:AIRSPEED INDICATED, knots) sp5 l5 (A:DESIGN SPEED VS1, knots) 1.3
 # what VNV keeps for the recalculation (follow()): that it follows, the rate it set last (ft/min, signed) and when it
 # next works the rate out (seconds of the sim's clock)
 VNV_ACTIVE, VNV_RATE, VNV_NEXT = "AvPanel_VNV", "AvPanel_VNV_Rate", "AvPanel_VNV_Next"
+# the VNV_NEXT settle() has looked at last: a rate set since (VNV_NEXT moved) is looked at once more
+VNV_SETTLED = "AvPanel_VNV_Settled"
 VNV_INTERVAL = 30           # seconds between recalculations
 _GRACE = 5                  # seconds after a rate is set before follow() looks whether VS still holds it
+_SETTLE_S = 1               # seconds after a rate is set before settle() looks whether VS took it
 
 
 def _rate(distances, required):
@@ -388,6 +391,25 @@ def descent(before="", after="", distances=(GPS_DISTANCE,), required=None):
 
 
 _STOP = f"0 (>L:{VNV_ACTIVE})"
+
+
+def settle():
+    """VNV's rate set once more as VS engages with another, run over and over (the IFR-1's AP HDG light): a press
+    from ALT hold enters VS by the autopilot's own key (the KAS 297B's VS ENG), which takes the rate it showed, not
+    VNV's, set in the same code (from ALT hold it shows the altitude); follow() would then stop VNV, its rate never
+    flown, where a second press sets it. So after a rate set (VNV_NEXT moved since it last looked, VNV_SETTLED), from
+    _SETTLE_S on, as the KAS 297B may write its rate a frame after VS engages, and within _GRACE, once VS is engaged
+    it looks once: holding another rate, VNV's is set again; then, or as the grace passes, done, so a later turn of
+    yours stays (and a recalculation, already in VS, finds its rate held). Nothing before the rate was set (the sim's
+    clock gone back, a flight loaded: follow() stops VNV). The press's code stays the panel's (the tables). Leaves
+    nothing on the stack."""
+    rate, nxt = f"(L:{VNV_RATE}, Number)", f"(L:{VNV_NEXT}, Number)"
+    other = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) {rate} - abs 50 >"
+    settled = f"{nxt} (>L:{VNV_SETTLED})"
+    return (f"(L:{VNV_ACTIVE}, Bool) {nxt} (L:{VNV_SETTLED}, Number) == ! and if{{ {nxt} {NOW} - sp0 "
+            f"l0 {VNV_INTERVAL - _SETTLE_S} < l0 0 > and if{{ l0 {VNV_INTERVAL - _GRACE} > if{{ "
+            f"(A:AUTOPILOT VERTICAL HOLD, Bool) if{{ {other} if{{ {rate} {_SET_VS} }} {settled} }} }} "
+            f"els{{ {settled} }} }} }}")
 
 
 def follow(distances=(GPS_DISTANCE,), required=None):

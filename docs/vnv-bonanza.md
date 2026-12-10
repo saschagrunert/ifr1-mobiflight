@@ -12,7 +12,8 @@ the IFR-1's profile runs, which gets close to following a path.
    the flight plan's leg to it.
 4. Press VNAV in FMS1 (the ALT key, VNAV in its legend over it), or hold the AP knob's push for 0.7 s in AP.
    The KAS 297B shows the rate for 2 s and the KFC 150 enters VS; the KAS 297B captures the altitude at the
-   end.
+   end. From ALT hold, VS engages at the rate the KAS 297B showed before, so VNV looks once, a second after
+   the press, and sets its own rate again where VS holds another one: one press is enough.
 5. Every 30 s VNV sets the rate again from the distance and ground speed left; the AP VS light blinks while it
    does. It stops when the altitude is captured or VS ends, when you set the rate yourself (the AP rings for
    5 s after VS engages, VNV's own VS too, or after a tap of the knob push: inner 100 ft/min, outer
