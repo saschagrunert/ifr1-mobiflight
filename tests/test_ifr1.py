@@ -281,9 +281,7 @@ def test_each_row_takes_its_panel_button(key):
         assert used[f"Button_XPDR_{ring}"]["turn"].source == own
     for button in ("Button_AP_TOG", "Button_XPDR_TOG", "Button_FMS1_TOG", "Button_FMS2_TOG"):
         assert used[button]["hold"].source is None, button               # a modifier has no hold
-    autopilot = ifr1._part(FAMILIES[key], "autopilot")
-    assert used["Button_AP_CRSR"]["key"].source == (ifr1.window_toggle(autopilot) if ifr1.has_window(FAMILIES[key])
-                                                    else None)        # the KFC 150: the KAS 297B's own window
+    assert used["Button_AP_CRSR"]["key"].source == ifr1.window_toggle(ifr1._part(FAMILIES[key], "autopilot"))
 
 
 @FAMILY
@@ -492,36 +490,19 @@ def test_after_vs_or_flc_engages_the_ap_rings_set_the_reference_for_a_while():
     state.update({"AUTOPILOT FLIGHT LEVEL CHANGE": 0, "AUTOPILOT ALTITUDE LOCK": 1})
     watch(state, "cows-da40")
     assert press(state, DA40["Button_AP_II"]) == [("K:AP_ALT_VAR_INC", None)]
-    state = dict(VS_ENGAGED)                                          # the KAP 140's UP
-    watch(state, "carenado-c182t")
-    rings = PROFILES["carenado-c182t"].DEVICE
-    assert press(dict(state), rings["Button_AP_II"]) == panel_sends("carenado-c182t", "UP", state)
-    assert press({**state, NOW: 1006}, rings["Button_AP_II"]) == panel_sends("carenado-c182t", "ALT_100_UP", {})
+    for key in ("black-square-bonanza", "carenado-c182t"):           # the KAS 297B's rate, the KAP 140's UP
+        state = dict(VS_ENGAGED)
+        watch(state, key)
+        rings = PROFILES[key].DEVICE
+        assert press(dict(state), rings["Button_AP_II"]) == panel_sends(key, "UP", state)
+        assert press({**state, NOW: 1006}, rings["Button_AP_II"]) == panel_sends(key, "ALT_100_UP", {})
 
 
-def test_the_bonanzas_ap_rings_leave_the_rate_window_to_the_kas_297b():
-    # the KAS 297B shows the rate after VS ENG and its knob sets it then, by its own timer: the rings send its knob
-    # in VS too, at once and later alike, and with ⇆ held the KFC 150's rocker (the rate in VS); no window is kept
-    # (nothing watched ahead of the AP Master light, no tap of the push)
-    rings, state = BONANZA.DEVICE, {**VS_ENGAGED, f"L:{ifr1.AP_WINDOW}": 1005}   # an open window changes nothing
-    for state[NOW] in (1000, 1004, 1030):
-        assert press(dict(state), rings["Button_AP_II"]) == panel_sends("black-square-bonanza", "ALT_100_UP", {})
-        assert press(dict(state), rings["Button_AP_OD"]) == panel_sends("black-square-bonanza", "ALT_1000_DN", {})
-    press(state, rings["Button_AP_TOG"])
-    assert press(state, rings["Button_AP_II"]) == panel_sends("black-square-bonanza", "UP", state)
-    assert press(state, rings["Button_AP_OI"]) == panel_sends("black-square-bonanza", "UP", state) * ifr1.AP_COARSE
-    assert BONANZA.LEDS["AP Master"] == ifr1.LEDS["kfc150"]["AP Master"]
-    assert not any(ifr1.AP_WINDOW in str(e) or ifr1.AP_PUSH in str(e) for e in BONANZA.DEVICE.values())
-    assert "KAS 297B sets the rate" in said("black-square-bonanza")["AP"][1]
-    assert ifr1.light_name(BONANZA, "AP Master") == "AP Master light: AUTOPILOT MASTER"
-    assert ifr1.light_name(PROFILES["cows-da40"], "AP Master").endswith("; AP rings' window")
-
-
-@pytest.mark.parametrize("key", ["carenado-c182t", "cows-da40"])
+@pytest.mark.parametrize("key", ["black-square-bonanza", "carenado-c182t", "cows-da40"])
 def test_a_vs_flag_with_neither_the_autopilot_nor_the_flight_director_opens_no_window(key):
-    # with both off, a VS flag left on opens nothing; VS on the flight director alone opens it, so engaging the
-    # autopilot after it changes nothing. The KAP 140 has no flight director: the sim's FD flag (the C182T's
-    # G1000's) opens nothing there
+    # with both off, a VS flag left on opens nothing; VS on the flight director alone (the KFC 150's VS ENG with the
+    # autopilot off) opens it, so engaging the autopilot after it changes nothing. The KAP 140 has no flight
+    # director: the sim's FD flag (the C182T's G1000's) opens nothing there
     off = {**VS_ENGAGED, "AUTOPILOT MASTER": 0}
     state = dict(off)
     watch(state, key)
@@ -542,7 +523,7 @@ def tap(state, key, button="Button_AP_CRSR"):
     return out
 
 
-@pytest.mark.parametrize("key", ["cows-da40", "carenado-c182t"])
+@pytest.mark.parametrize("key", ["cows-da40", "carenado-c182t", "black-square-bonanza"])
 def test_the_ap_knob_push_opens_and_closes_the_window_in_vs(key):
     # in VS long after it engaged (the window closed): a tap of the push opens it, another closes it, each sending
     # nothing but its flag, which the AP Master light's code takes
@@ -951,7 +932,7 @@ def test_each_profile_has_its_autopilots_lights(key, autopilot):
         want = read
         if follow and light in ifr1.FOLLOW:
             want = f"{follow[ifr1.FOLLOW.index(light)]} {ifr1.blink(read) if light == 'AP VS' else read}"
-        if light == "AP Master" and ifr1.has_window(FAMILIES[key]):  # the AP rings' window watched ahead of it
+        if light == "AP Master":                                     # the AP rings' window watched ahead of it
             want = f"{ifr1.window_watch(autopilot)} {want}"
         assert code == want, (key, light)
 
@@ -1150,7 +1131,8 @@ def test_the_cells_say_what_the_controls_do():
     assert "FMS2 CDI: tap: GNS 430 CDI: GPS or VLOC; hold: fuel boost pump: off → low → high → off" in bonanza["B_AP"]
     assert not any("course of the CDI" in row for rows in bonanza.values() for row in rows)
     assert "⇆: only held while turning a ring" in bonanza["AP"]
-    assert bonanza["AP"][1].endswith("the KAS 297B sets the rate with these rings while it shows it, as after VS ENG")
+    assert bonanza["AP"][1].endswith("for 5 s after VS engages or a tap of the knob push in it, each turn restarting "
+                                     "it, the other way round: the rate without ⇆")
     assert "Knob" in bonanza["KNOB"][0] and "XPDR to MODE" in bonanza["KNOB"][1] and bonanza["DCT"][0] == "D→"
     c182t = said("carenado-c182t")
     assert any("only held while turning a ring" in row for rows in c182t.values() for row in rows)
