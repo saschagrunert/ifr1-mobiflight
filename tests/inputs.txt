@@ -251,6 +251,7 @@ L:AvionicsPanel_Standby_Baro_KeptAt
 L:AvPanel_VNV
 L:AvPanel_VNV_Next
 L:AvPanel_VNV_Rate
+L:AvPanel_VNV_Settled
 
 # TDS's GTNXi manual (Reading specific TDS GTNXi Data)
 L:TDSGTNXI_NextWaypointDistanceNM

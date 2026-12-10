@@ -103,6 +103,11 @@ AP knob's push alike.
 - VNV's recalculation: the AP VS light blinks once a second while VNV follows in VS, and the rate changes every
   30 s. If the light stays steady or dark, watch in developer mode `L:AvPanel_VNV` (1 while VNV follows) and the
   sim's clock `E:SIMULATION TIME`, which the blinking and the 30 s timer read.
+- Bonanza: VNV pressed in ALT hold enters VS and flies VNV's rate within a second, with no second press: the
+  AP VS light keeps blinking, and the KAS 297B still captures the selected altitude at the end (VS ENG arms
+  it only where its own rate led there, and the rate set again presses no VS ENG). The AP HDG light's code
+  sets the rate again a second after the press where VS holds another; if VNV still stops after 5 s, watch
+  `L:AvPanel_VNV_Rate` and the sim's `AUTOPILOT VERTICAL HOLD VAR:1` in developer mode.
 - Bonanza: APR held starts the KFC 150's go-around with TDS's GTN 750 (AUTO_THROTTLE_TO_GA), and the GTN
   sequences into the missed approach.
 - Bonanza: the oxygen valve from FMS2's MSG held.

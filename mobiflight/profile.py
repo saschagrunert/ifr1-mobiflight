@@ -78,7 +78,7 @@ def actions(entry):
 
 # what VNV keeps for its recalculation (parts.follow()): bookkeeping no pilot reads, left out of a code's name, as
 # is when a setting was kept (parts.keep())
-UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT)
+UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED)
 
 
 def label(code):

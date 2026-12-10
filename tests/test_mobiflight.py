@@ -129,7 +129,7 @@ def unit(variable):
         return "seconds"                                 # the sim's clock, VNV's recalculation (parts.follow)
     if variable == "AUTOPILOT VERTICAL HOLD VAR":
         return "feet per minute"
-    if variable.endswith(("AvPanel_VNV_Rate", "AvPanel_VNV_Next", parts.KEPT_AT)):
+    if variable.endswith(("AvPanel_VNV_Rate", "AvPanel_VNV_Next", parts.VNV_SETTLED, parts.KEPT_AT)):
         return "number"                                  # and the sim's time a setting was kept at (parts.keep)
     if variable == "GPS WP DISTANCE":
         return "nmiles"
@@ -1277,6 +1277,30 @@ def test_a_codes_name_leaves_out_vnvs_bookkeeping():
     # Bonanza's card spill onto a second page
     assert profile.label(FAMILIES[BONANZA].DEVICE[1]["VNV"]) == "AP_VS_VAR_SET_ENGLISH, kas297b_VsButton"
     assert not any(name in profile.label(parts.follow()[1]) for name in profile.UNNAMED)
+
+
+def test_vnv_sets_its_rate_once_more_where_vs_engaged_with_another():
+    # from ALT hold, the KAS 297B's VS ENG takes the rate it showed, not VNV's set in the same code: a second after
+    # the press, within its 5 s, with VS engaged at another rate, VNV's is set again, once, as a second press would;
+    # where VS holds VNV's rate, nothing, and done, so a turn of yours after it stays
+    settle = parts.settle()
+    well_formed(settle)
+    every_path(settle)
+    fresh = {**flight(gps=20), **FOLLOWING, f"L:{parts.VNV_SETTLED}": 0}           # a rate set it has not looked at
+    fresh["E:SIMULATION TIME"] = NOW + 1.5                                         # the KAS 297B had its frames
+    other = {**fresh, "AUTOPILOT VERTICAL HOLD VAR:1": 0}
+    assert run(settle, {**other, "E:SIMULATION TIME": NOW + 0.5}) == []            # not in the first second
+    for back in (NOW - 500, NOW - 1):                                              # the clock gone back: nothing
+        assert run(settle, {**other, "E:SIMULATION TIME": back}) == []
+    state = dict(other)
+    assert run(settle, state) == [("K:AP_VS_VAR_SET_ENGLISH", -400), (f"L:{parts.VNV_SETTLED}", NOW + 30)]
+    assert run(settle, {**state, f"L:{parts.VNV_SETTLED}": NOW + 30}) == []        # once: a turn of yours stays
+    assert run(settle, {**other, "AUTOPILOT VERTICAL HOLD": 0}) == []               # not in VS yet: later
+    assert run(settle, fresh) == [(f"L:{parts.VNV_SETTLED}", NOW + 30)]            # VS holds VNV's rate: done
+    late = {**other, "E:SIMULATION TIME": NOW + 6}                                 # the 5 s passed: done
+    assert run(settle, late) == [(f"L:{parts.VNV_SETTLED}", NOW + 30)]
+    assert run(settle, {**other, f"L:{parts.VNV_ACTIVE}": 0}) == []               # not following
+    assert profile.label(settle) == "AP_VS_VAR_SET_ENGLISH"
 
 
 def test_vnvs_recalculation_codes_are_well_formed_and_fit():

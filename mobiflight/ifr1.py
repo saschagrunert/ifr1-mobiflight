@@ -791,6 +791,7 @@ READS = re.compile(r"\(A:([^),]+)")              # the variables a light reads
 # the AP VS light watches the rate and the speed guards, the AP ALT light works the rate out anew. While VNV follows,
 # the AP VS light blinks, half a second on and half off by the sim's clock (blink()), and shows its flag again after.
 FOLLOW = ("AP VS", "AP ALT")
+SETTLE = "AP HDG"           # the light whose code carries VNV's rate set once more as VS engages (parts.settle())
 
 
 def blink(read):
@@ -801,26 +802,30 @@ def blink(read):
 
 def leds(family):
     """{light: code} of a profile (LEDS by its autopilot part), with VNV's recalculation ahead of the two lights of
-    FOLLOW where its VNV is the vertical speed calculator (family.VNV_ARGS), and the AP rings' window watched ahead
-    of the AP Master light (window_watch()): each leaves nothing on the stack, so the light still shows its read, but
-    for the AP VS light's blinking while VNV follows (blink())"""
+    FOLLOW where its VNV is the vertical speed calculator (family.VNV_ARGS), and its rate set once more as VS engages
+    ahead of SETTLE's (parts.settle(): those two lights' codes have no room left), and the AP rings' window watched
+    ahead of the AP Master light (window_watch()): each leaves nothing on the stack, so the light still shows its
+    read, but for the AP VS light's blinking while VNV follows (blink())"""
     autopilot = _part(family, "autopilot")
     out = dict(LEDS[autopilot])
     if family.VNV_ARGS:
         for light, code in zip(FOLLOW, parts.follow(**family.VNV_ARGS), strict=True):
             read = blink(out[light]) if light == "AP VS" else out[light]
             out[light] = f"{code} {read}"
+        out[SETTLE] = f"{parts.settle()} {out[SETTLE]}"
     out["AP Master"] = f"{window_watch(autopilot)} {out['AP Master']}"
     return out
 
 
 def light_name(ifr1_profile, light):
-    """An AP light item's name in MobiFlight's list: the flags it shows, the recalculation where it carries one, and
+    """An AP light item's name in MobiFlight's list: the flags it shows, VNV's codes where it carries one, and
     the AP rings' window on the AP Master light"""
     flags = ", ".join(dict.fromkeys(READS.findall(LEDS[_part(FAMILIES[ifr1_profile.KEY], "autopilot")][light])))
-    follows = light in FOLLOW and FAMILIES[ifr1_profile.KEY].VNV_ARGS
+    vnv = FAMILIES[ifr1_profile.KEY].VNV_ARGS
+    follows = "; VNV recalculation" if vnv and light in FOLLOW else "; VNV's rate as VS engages" if (
+        vnv and light == SETTLE) else ""
     window = "; AP rings' window" if light == "AP Master" else ""
-    return f"{light} light: {flags}{'; VNV recalculation' if follows else ''}{window}"
+    return f"{light} light: {flags}{follows}{window}"
 
 
 # ---------------- a profile ----------------
