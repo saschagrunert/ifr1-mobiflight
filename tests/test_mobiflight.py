@@ -1300,7 +1300,46 @@ def test_vnv_sets_its_rate_once_more_where_vs_engaged_with_another():
     late = {**other, "E:SIMULATION TIME": NOW + 6}                                 # the 5 s passed: done
     assert run(settle, late) == [(f"L:{parts.VNV_SETTLED}", NOW + 30)]
     assert run(settle, {**other, f"L:{parts.VNV_ACTIVE}": 0}) == []               # not following
+    off = {**other, f"L:{parts.VNV_ACTIVE}": 0, f"L:{parts.VNV_SETTLED}": NOW - 20}
+    assert run(settle, off) == [(f"L:{parts.VNV_SETTLED}", 0)]                     # stopped: the next press is one
+    early = {**other, f"L:{parts.VNV_NEXT}": 33, "E:SIMULATION TIME": 4.5}         # pressed in the flight's first 5 s
+    assert run(settle, early) == [(f"L:{parts.VNV_SETTLED}", 33)]                  # (another flight's, just loaded):
     assert profile.label(settle) == "AP_VS_VAR_SET_ENGLISH"
+
+
+def test_settle_looks_after_a_press_not_after_a_recalculation():
+    # a recalculation moves VNV_NEXT on by more than its 30 s, as it runs only once VNV_NEXT passed: settle() takes its
+    # rate as settled, so a turn of yours in the second after it stays (follow() then stops VNV); a press while VNV
+    # follows, of either device's (the panel's code is the same), moves it by less, and settle() looks
+    settle, (_, update) = parts.settle(), parts.follow()
+    state = {**flight(gps=20), **FOLLOWING, f"L:{parts.VNV_SETTLED}": NOW + 30, "E:SIMULATION TIME": NOW + 30.02}
+    sent = run(update, state)
+    assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent                               # it did recalculate
+    state.update(sent)
+    assert run(settle, state) == [(f"L:{parts.VNV_SETTLED}", NOW + 60.02)]         # settled at once, no look
+    state.update({f"L:{parts.VNV_SETTLED}": NOW + 60.02, "AUTOPILOT VERTICAL HOLD VAR:1": -500,
+                  "E:SIMULATION TIME": NOW + 31.5})                                # your turn, a second later
+    assert run(settle, state) == []
+    # VNV pressed again 10 s later, VS at another rate: VNV_NEXT moves on by 10 s only, and settle() looks
+    state.update({f"L:{parts.VNV_NEXT}": NOW + 71.5, "E:SIMULATION TIME": NOW + 43})
+    assert run(settle, state) == [("K:AP_VS_VAR_SET_ENGLISH", -400), (f"L:{parts.VNV_SETTLED}", NOW + 71.5)]
+    assert "1 (>L:AvPanel_VNV)" in parts.descent()                               # the panel's press code, unchanged
+
+
+def test_settle_leaves_a_recalculation_alone_after_a_press_in_a_flights_first_seconds():
+    # a press in a flight's first 5 s is settled without a look, so the recalculation after it is taken as one and a
+    # turn of yours in the second after it stays
+    settle, (_, update) = parts.settle(), parts.follow()
+    state = {**flight(gps=20), **FOLLOWING, f"L:{parts.VNV_NEXT}": 33, f"L:{parts.VNV_SETTLED}": 0,
+             "E:SIMULATION TIME": 3.5}                                             # VNV pressed at 3 s
+    state.update(run(settle, state))
+    state["E:SIMULATION TIME"] = 33.1
+    sent = run(update, state)
+    assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent                               # it did recalculate
+    state.update(sent)
+    state.update(run(settle, state))
+    state.update({"AUTOPILOT VERTICAL HOLD VAR:1": -700, "E:SIMULATION TIME": 34.5})   # your turn
+    assert run(settle, state) == []
 
 
 def test_vnvs_recalculation_codes_are_well_formed_and_fit():

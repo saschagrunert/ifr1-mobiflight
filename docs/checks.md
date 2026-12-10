@@ -1,8 +1,8 @@
 # To check on the device
 
 What the profiles are not yet tried for on the device, and what to look at if one does not work. Only the
-Bonanza's VNV has been flown: one press from ALT hold enters VS at the computed rate down, from VNAV and the
-AP knob's push alike.
+Bonanza's VNV has been flown, from VNAV and the AP knob's push alike: from ALT hold it entered VS at the KAS
+297B's former rate until a second press set its own, which one press now does (below).
 
 - Bonanza with TDS's GTN 750Xi and 650Xi: MENU tapped shows the GTN 750's HOME page in FMS1 and the GTN
   650's in FMS2, and held 2 s its map. The profile sends HOME's key-down on the press and its key-up on the
@@ -46,9 +46,9 @@ AP knob's push alike.
   from off too. The Bonanza's GTX 327 is the sim's own (Asobo's AS330), which keeps its mode in
   `TRANSPONDER STATE:1`, so MODE and VFR set that variable as in the other profiles: check that the GTX 327's
   display follows.
-- TDS's GTN: a key held down in FMS1 (D→, MENU, CLR, ENT) and let go after a change to FMS2 or COM2 sends its
-  key-up to the GTN 750 there, and the other way round, so no key stays down; the knob push held across any
-  change of mode sends its key-up with the change.
+- TDS's GTN: a key held down in FMS1 (D→, and the Bonanza's MENU) and let go after a change to FMS2 or COM2
+  sends its key-up to the GTN 750 there, and the other way round, so no key stays down; the knob push held
+  across any change of mode sends its key-up with the change.
 - KAP 140 (C182T, GNS, GTN): VNV held from ALT hold keeps the rate it set once let go, after the autopilot
   code entered VS a frame late (as the panel's, [VNV without VNAV][vnv]).
 - KAP 140 (C182T, GNS, GTN): the VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS
@@ -107,11 +107,27 @@ AP knob's push alike.
   AP VS light keeps blinking, and the KAS 297B still captures the selected altitude at the end (VS ENG arms
   it only where its own rate led there, and the rate set again presses no VS ENG). The AP HDG light's code
   sets the rate again a second after the press where VS holds another; if VNV still stops after 5 s, watch
-  `L:AvPanel_VNV_Rate` and the sim's `AUTOPILOT VERTICAL HOLD VAR:1` in developer mode.
+  `L:AvPanel_VNV_Rate` and the sim's `AUTOPILOT VERTICAL HOLD VAR:1` in developer mode. A rate you set in
+  the second after a 30 s recalculation stays, and VNV stops; if it is set back, watch `L:AvPanel_VNV_Next`
+  and `L:AvPanel_VNV_Settled`, which the AP HDG light's code sets to it within a frame of a recalculation.
 - Bonanza: APR held starts the KFC 150's go-around with TDS's GTN 750 (AUTO_THROTTLE_TO_GA), and the GTN
   sequences into the missed approach.
 - Bonanza: the oxygen valve from FMS2's MSG held.
-- TDS's GTN takes the tap of ⇆ in FMS1 and FMS2, sent down and up at once, as HOME.
-- Flying the panel and the IFR-1 together, both profiles in one MobiFlight project.
+- TDS's GTN takes the tap of ⇆ in FMS1 and FMS2, and the GTN profile's ENT (the volume knob's push: squelch,
+  or ident with NAV), each sent down and up at once, as HOME. If ENT does nothing, the GTN drops a push of no
+  length, which the panel's tap, sent as two messages, has: ENT should then hold the push again, let go before
+  2 s (121.5).
+- Flying the panel and the IFR-1 together, both profiles in one MobiFlight project: a code or altimeter setting
+  kept by one comes back from the other in the same flight, with a panel project generated from its tables of
+  the same date or later; the panel's VNV from ALT hold flies its rate with one press, from any panel project,
+  as its press's code is the IFR-1's.
+- G1000 NXi, DA40 and C182T: ⇆ tapped in BARO from the PFD's top softkeys shows STD and leaves the softkeys at
+  the top again. It sends two softkeys in one code, PFD Opt then STD Baro: if the PFD opens Tmr/Ref instead, it
+  takes the second before its menu changed.
+- G3X: VNAV and the AP knob's push held send `H:AS1000_VNAV_TOGGLE`, the G1000 NXi's event, taken to be the
+  G3X's AFCS's too (parts.py): with an altitude constraint ahead, VNV shows armed on the AFCS status bar.
+- VNV stops as the waypoint passes ([VNV in the Bonanza](vnv-bonanza.md), step 5) where the distance reads 0
+  then; if the GTN gives the next waypoint's at once, VNV works its rate out to that one instead: watch
+  `L:TDSGTNXI_NextWaypointDistanceNM` as the waypoint is passed.
 
 [vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav

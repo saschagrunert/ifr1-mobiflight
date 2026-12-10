@@ -514,6 +514,25 @@ def test_a_vs_flag_with_neither_the_autopilot_nor_the_flight_director_opens_no_w
         key, want, state if want == "UP" else {})
 
 
+@pytest.mark.parametrize("key", ["cows-da40", "g3x"])
+def test_the_garmin_window_opens_on_vs_or_flc_engaged_only(key):
+    # the GFC 700 and GFC 500 alike: the autopilot or the flight director engaged in ALT hold, pitch or level opens
+    # nothing; VS or FLC with either engaged opens it
+    level = {**VS_ENGAGED, "AUTOPILOT VERTICAL HOLD": 0}
+    for engaged in ({"AUTOPILOT MASTER": 1, FD: 0}, {"AUTOPILOT MASTER": 0, FD: 1}):
+        for lock in (0, 1):
+            state = {**level, **engaged, "AUTOPILOT ALTITUDE LOCK": lock}
+            watch(state, key)
+            assert not state.get("L:AvPanelIFR1_APWindow"), (engaged, lock)
+        for mode in ("AUTOPILOT VERTICAL HOLD", "AUTOPILOT FLIGHT LEVEL CHANGE"):
+            state = {**level, **engaged, mode: 1}
+            watch(state, key)
+            assert state.get("L:AvPanelIFR1_APWindow"), (engaged, mode)
+    state = {**level, "AUTOPILOT MASTER": 0, FD: 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1}
+    watch(state, key)
+    assert not state.get("L:AvPanelIFR1_APWindow")                     # FLC flag with neither engaged
+
+
 def tap(state, key, button="Button_AP_CRSR"):
     """A tap of the AP knob's push, taken by the AP Master light's code on its next run"""
     entry = PROFILES[key].DEVICE[button]
@@ -1147,7 +1166,7 @@ def test_the_words_are_escaped(monkeypatch):
     assert "&lt;b&gt;a &amp; b&lt;/b&gt;" in page and "<b>a & b</b>" not in page
 
 
-@pytest.mark.parametrize(("key", "name"), [("gtn", "DCT"), ("gtn", "ENT"), ("gtn", "CRSR"),
+@pytest.mark.parametrize(("key", "name"), [("gtn", "DCT"), ("gtn", "CRSR"),
                                            ("black-square-bonanza", "DCT"), ("black-square-bonanza", "MENU"),
                                            ("black-square-bonanza", "CRSR")])
 def test_a_gtn_key_sends_its_key_up_only_where_it_went_down(key, name):
@@ -1311,6 +1330,14 @@ def test_bonanza_menu_holds_the_gtns_home_down_as_long_as_it_is_held():
         assert press(state, entry) == [("K:GPS_MENU_BUTTON", 2)], button
         assert press(state, entry, "hold") == [("H:KLN90B_ApprArm_Push", None)], button
         assert press(state, entry, "release") == [("K:GPS_MENU_BUTTON", 4)], button        # the GTN's long press
+    # a tap leaves nothing set: FMS2's MENU, whose release also lets go of FMS1's HOME where it went down, then
+    # sends the GTN 650's key-up alone
+    state = {}
+    press(state, device["Button_FMS1_MENU"])
+    press(state, device["Button_FMS1_MENU"], "release")
+    press(state, device["Button_FMS2_MENU"])
+    assert ("K:GPS_MENU_BUTTON", 4) not in press(state, device["Button_FMS2_MENU"], "release")
+    assert not any(value for name, value in state.items() if name.startswith("L:AvPanelIFR1_FMS"))
     # let go after a change of mode: the key-up still, from a key that shares FMS1's flag, so HOME is not left down
     state = {}
     press(state, device["Button_FMS1_MENU"])
@@ -1790,13 +1817,13 @@ def test_a_plus_that_sends_nothing_is_unmapped_with_the_panels_reason():
 
 
 def test_the_gtn_profile_puts_tds_volume_and_its_push_on_menu_clr_and_ent():
+    # the push a tap, down and up at once, as the panel sends its RANGE push: held 2 s, it would tune 121.5
     device = PROFILES["gtn"].DEVICE
     for mode, value in (("FMS1", 0), ("FMS2", 24)):           # TDS's GTN 750Xi unit 1, GTN 650Xi unit 2
         assert press({}, device[f"Button_{mode}_MENU"]) == [("K:GPS_BUTTON2", value + 4)]
         assert press({}, device[f"Button_{mode}_CLR"]) == [("K:GPS_BUTTON2", value + 2)]
-        state = {}
-        assert press(state, device[f"Button_{mode}_ENT"]) == [("K:GPS_BUTTON1", value + 2)]
-        assert press(state, device[f"Button_{mode}_ENT"], "release") == [("K:GPS_BUTTON1", value + 4)]
+        assert press({}, device[f"Button_{mode}_ENT"]) == [("K:GPS_BUTTON1", value + 2), ("K:GPS_BUTTON1", value + 4)]
+        assert isinstance(device[f"Button_{mode}_ENT"], str)                   # nothing held, nothing on release
 
 
 @FAMILY

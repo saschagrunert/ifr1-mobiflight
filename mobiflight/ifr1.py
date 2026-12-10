@@ -29,8 +29,8 @@ these rules over it:
 - MobiFlight sends a release to the button of the mode the IFR-1 is in by then, and Button_UNSHIFT_SW on every change
   of mode and on leaving shift. That button lets go of every ⇆ and every key with a hold (clear()), so one let go,
   or still held, after a change of mode sends nothing (but the key-up of a GTN key it holds down: a bezel use, as
-  below), and a GTN key sends its key-up only from a button of the key
-  that sent its key-down (the same, or a key on the right that shares its L: variable), so to no other unit.
+  below), and a GTN key let go in any mode sends its key-up to the unit it went down on (its own button, a key
+  on the right that shares its L: variable, or the other FMS key's buttons: build()), so to no other unit.
   Button_SHIFT_SW, on entering shift, lets go of ⇆ in the modes with a shift (clear(shifting=True)), whose release
   reaches the shifted button, so a hold of COM1 or COM2 sends nothing in HDG or BARO.
 - The keys on the right (RIGHT_KEYS) in a mode other than FMS1 and FMS2, which MobiFlight reports from 11.3.1.5 on, do
@@ -366,7 +366,8 @@ FMS_UNITS = {"navigator-g1000": (2, 1)}
 # TDS's GTN in a unit of its own (a navigator part gtn750-tds1 and the like): the outer ring with ⇆ held is its volume
 # knob (the panel's tilt up and down, (↻, ↺)), as the GTN's inner knob is its range; and MENU, CLR and ENT, which it
 # takes only on its touchscreen, its volume up and down and its push (the panel's RANGE tilt and push: squelch with COM
-# selected, ident with NAV). The Bonanza's keys send none of it (bonanza_extra()).
+# selected, ident with NAV), the push a tap, as the panel sends it: held 2 s, it would tune 121.5 (gtn._map()). The
+# Bonanza's keys send none of it (bonanza_extra()).
 TDS_HELD_OUTER = ("PAN_UP", "PAN_DN")
 TDS_KEYS = {"MENU": ("PAN_UP", "up"), "CLR": ("PAN_DN", "down"), "ENT": ("PTR", None)}
 
@@ -473,7 +474,8 @@ def uses(key):
             out[f"Button_{name}_{ifr1_key}"] = amber(unit, button)
         for ifr1_key, (button, way) in TDS_KEYS.items() if gtn else ():
             code = family.DEVICE[1].get(shift + button)
-            out[f"Button_{name}_{ifr1_key}"]["key"] = (Own(f"{gtn} volume {way}", code) if way and code else
+            what = f"volume {way}" if way else "volume push: squelch, or ident with NAV"
+            out[f"Button_{name}_{ifr1_key}"]["key"] = (Own(f"{gtn} {what}", tapped(code)) if code else
                                                        Panel(1, shift + button))
         out[f"Button_{name}_TOG"] = {"tap": Panel(unit, "HOME"), "hold": None}
         if autopilot in ("gfc700", "gfc500"):
@@ -565,12 +567,12 @@ def bonanza_extra():
     """{(IFR-1 button, use): source} over the panel's, for the Black Square Bonanza (EXTRA). FMS1's CLR and ENT are the
     EDM 800's STEP and LEAN FIND, its left and right buttons side by side: tapped, a short press, sent as the key is let
     go; held HOLD_MS, a long press, sent at once, as the panel's SHIFT, UP and SHIFT, DN hold them. TDS's GTN 750 takes
-    neither key from outside (the GNS 530's and PMS50's CLR and ENT give way, and MAP, CLR's amber). FMS1's VNAV is the
-    vertical speed calculator (the panel's VNV, as the AP knob's push held), as the GNS 530's VNAV page is seldom used
-    and TDS's GTN takes no VNAV key; it sends on press. FMS1's MENU also holds TDS's GTN 750's HOME down as long as it
-    is held (a bezel use, entry()), and FMS2's its GTN 650's, as TDS's GTN takes no MENU key (its Menu is on the
-    touchscreen) and names its HOME GPS_MENU_BUTTON: the GTN times the press itself, a tap its HOME page, 2 s its long
-    press, back to the map (its behaviour's SHORT_CLICK_CODE and LONG_CLICK_CODE, TDSGTNXI_750_HOME and
+    neither key from outside (the GNS 530's, PMS50's and the KLN 90B's CLR and ENT give way, and MAP, CLR's amber).
+    FMS1's VNAV is the vertical speed calculator (the panel's VNV, as the AP knob's push held), as the GNS 530's VNAV
+    page is seldom used and TDS's GTN takes no VNAV key; it sends on press. FMS1's MENU also holds TDS's GTN 750's HOME
+    down as long as it is held (a bezel use, entry()), and FMS2's its GTN 650's, as TDS's GTN takes no MENU key (its
+    Menu is on the touchscreen) and names its HOME GPS_MENU_BUTTON: the GTN times the press itself, a tap its HOME page,
+    2 s its long press, back to the map (its behaviour's SHORT_CLICK_CODE and LONG_CLICK_CODE, TDSGTNXI_750_HOME and
     TDSGTNXI_650_HOME); MENU's tap for the GNS, PMS50's GTN and the KLN 90B and FMS1's NRST hold (the MD41's APR ARM)
     stay as they are. The GTN volume keys are gone (seldom used): the volume is the outer ring's with ⇆ held. That ring
     is the GNS's map range, as the inner ring is, and the GTN's volume knob (TDS's and PMS50's, as TDS_HELD_OUTER has it
