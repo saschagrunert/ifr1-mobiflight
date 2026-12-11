@@ -1,34 +1,55 @@
-"""The IFR-1's quick-reference card and cheat sheet of a profile (ifr1.py, README.md): one page of HTML each,
-to print on A4 in landscape, the card as a grid of the IFR-1's modes and controls (ifr1_grid.Grid), the cheat sheet as
-the IFR-1 drawn with a box of words for each control (ifr1_sheet.py, from the same grid with words). Both list why a
-control does nothing below. Both pages are self-contained and depend on the profile alone, so the same tables make the
-same bytes.
+"""The IFR-1's quick-reference card and cheat sheet of a profile (ifr1.py, README.md): one page of HTML each, to print
+in landscape on A4 or Letter at 100 %, the card as a grid of the IFR-1's modes and controls (ifr1_grid.Grid), the
+cheat sheet as the IFR-1 drawn with a box of words for each control (ifr1_sheet.py, from the same grid with words).
+Both list why a control does nothing below. Both pages are self-contained and depend on the profile alone, so the
+same tables make the same bytes.
 """
 import html
+import re
 
 from mobiflight import card, ifr1, ifr1_sheet
 from mobiflight.card import TURN
 from mobiflight.ifr1_grid import Grid, hold_rules
 
-STYLE = card.PAGE_STYLE + """h2 { font-size: 7.5pt; margin: 1mm 0 0.3mm; }
-th, td { text-align: left; vertical-align: top; padding: 0.25mm 0.8mm; border-bottom: 0.25mm solid var(--line);
-  overflow-wrap: anywhere; }
-thead th { font-weight: bold; border-bottom: 0.4mm solid var(--ink); }
-tbody th { font-weight: bold; }
-col.head { width: 16mm; }
-tr { break-inside: avoid; }
-i { color: var(--soft); }
-ol { columns: 2; column-gap: 4mm; margin: 1mm 0 0; padding-left: 3mm; color: var(--soft); }
-figure { margin: 0; }
-figure svg { display: block; width: 100%; height: auto; max-height: 172mm; }
-/* the cheat sheet on screen: as wide as the window, its drawing as high, its words half as large again; printed, A4 */
-@media screen {
-  body.sheet { width: auto; padding: 0 1.5vw; font-size: 9pt; }
-  body.sheet h1 { font-size: 16.5pt; }
-  body.sheet .version { font-size: 10.5pt; }
-  body.sheet figure svg { max-height: 100vh; }
-}
+NAME = "Octavi IFR-1"              # the device, as every page's title and heading name it (cards.index() too)
+# mm: the page's width, which A4 (283 mm in its margins) and Letter (265 mm) in landscape both print at 100 %, and the
+# cheat sheet's drawing's height at most, as A4 is the lower
+PAGE_W, SHEET_H = 265, 172
+STYLE = card.PAGE_STYLE + f"""@page {{ size: landscape; }}
+body {{ width: {PAGE_W}mm; }}
+header p {{ text-align: left; }}
+body.card {{ line-height: 1; }}
+h2 {{ font-size: 7.5pt; margin: 1mm 0 0.3mm; }}
+th, td {{ text-align: left; vertical-align: top; padding: 0.15mm 0.8mm; border-bottom: 0.25mm solid var(--line);
+  overflow-wrap: break-word; }}
+thead th {{ font-weight: bold; border-bottom: 0.4mm solid var(--ink); }}
+tbody th {{ font-weight: bold; }}
+col.head {{ width: 16mm; }}
+tr {{ break-inside: avoid; }}
+i {{ color: var(--soft); }}
+ol {{ columns: 2; column-gap: 4mm; margin: 1mm 0 0; padding-left: 3mm; color: var(--soft); }}
+figure {{ margin: 0; }}
+figure svg {{ display: block; width: 100%; height: auto; max-height: {SHEET_H}mm; }}
+/* on screen: as wide as the window, the words half as large again, the drawing as high as the window; printed, on
+   white */
+@media screen {{
+  body {{ width: auto; max-width: 420mm; padding: 0 1.5vw; font-size: 9pt; }}
+  h1 {{ font-size: 16.5pt; }}
+  h2 {{ font-size: 11.25pt; }}
+  .version {{ font-size: 10.5pt; }}
+  figure svg {{ max-height: 100vh; }}
+}}
+@media print {{ .paper {{ fill: #ffffff; }} }}
 """
+
+
+_UNDERSCORE = re.compile(r"_(?![^<>]*>)")             # an underscore in a text, not in a tag
+
+
+def breakable(rows):
+    """Rows of the card with a line break allowed after each underscore of their text, as in AP_ALT_VAR_INC: an
+    event's name is a word to the browser, too long for its cell"""
+    return _UNDERSCORE.sub("_<wbr>", rows)
 
 
 def page(ifr1_profile, version=None, words=False):
@@ -40,7 +61,7 @@ def page(ifr1_profile, version=None, words=False):
         body = f'<figure>\n{drawing}</figure>\n'
     else:
         grid = Grid(ifr1_profile)
-        modes, keys = grid.modes(), grid.keys()
+        modes, keys = breakable(grid.modes()), breakable(grid.keys())
         body = f"""<h2>Modes</h2>
 <table>
 <colgroup><col class="head"><col><col><col><col></colgroup>
@@ -75,13 +96,13 @@ def page(ifr1_profile, version=None, words=False):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Avionics Panel for the IFR-1: {name}, {what}{title_stamp}</title>
+<title>{NAME}: {name}, {what}{title_stamp}</title>
 <style>
 {STYLE}</style>
 </head>
-<body{' class="sheet"' if words else ''}>
+<body class="{'sheet' if words else 'card'}">
 <header>
-<h1>IFR-1: {name}{stamp}</h1>
+<h1>{NAME}: {name}{stamp}</h1>
 <p>{html.escape(intro)}</p>
 </header>
 {body}{footer}</body>

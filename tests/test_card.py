@@ -1,6 +1,7 @@
 """The cards zip (python3 -m mobiflight --cards, mobiflight/cards.py): each profile's card and cheat sheet for the
-IFR-1 (mobiflight/ifr1_card.py) and their index, the same bytes each time; the command's errors, which leave no file
-half written; and every page printed on one A4 sheet in landscape."""
+IFR-1 (mobiflight/ifr1_card.py) and their index, the same bytes each time; what the card and the index say; the
+command's errors, which leave no file half written; and every page printed on one sheet of A4 or Letter in
+landscape."""
 import html
 import os
 import re
@@ -10,8 +11,8 @@ from html.parser import HTMLParser
 import pytest
 
 from mobiflight import __main__ as cli
-from mobiflight import card, cards, ifr1, ifr1_card, ifr1_sheet, profile
-from mobiflight.families import FAMILIES
+from mobiflight import card, cards, ifr1, ifr1_card, ifr1_grid, ifr1_sheet, profile
+from mobiflight.families import FAMILIES, parts
 
 FAMILY = pytest.mark.parametrize("key", sorted(FAMILIES))
 
@@ -25,7 +26,7 @@ def unstamped(monkeypatch):
 
 class Page(HTMLParser):
     """The tags of a page, checked to close in order, and its text"""
-    VOID = {"meta", "br", "col"}
+    VOID = frozenset({"meta", "br", "col", "wbr"})
 
     def __init__(self):
         super().__init__()
@@ -121,7 +122,7 @@ def test_a_failed_write_leaves_no_cards(tmp_path, monkeypatch):
             raise ValueError("no card")
         return real(one, version, words)
     monkeypatch.setattr(ifr1_card, "page", fail)
-    with pytest.raises(ValueError):                                  # a bug, not a usage error: its traceback
+    with pytest.raises(ValueError, match="no card"):                 # a bug, not a usage error: its traceback
         cli.main(["--cards", str(tmp_path / "cards.zip")])
     assert not os.listdir(tmp_path)
 
@@ -142,23 +143,125 @@ def test_any_failure_leaves_a_file_there_as_it_was(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
                     reason="a read-only file is writable on Windows' terms here, and for root")
-def test_a_read_only_file_there_is_refused_and_kept(tmp_path):
+def test_a_read_only_file_there_is_refused_and_kept(tmp_path, capsys):
     out = tmp_path / "cards.zip"
     out.write_bytes(b"old")
     out.chmod(0o444)
     with pytest.raises(SystemExit):
         cli.main(["--cards", str(out)])
+    assert capsys.readouterr().err.endswith(f"error: Permission denied: {out}\n")      # named as asked
     assert os.listdir(tmp_path) == ["cards.zip"] and out.read_bytes() == b"old"
 
 
 @FAMILY
 def test_every_cheat_sheet_fits_its_height_unscaled(key):
-    # the drawing is as wide as the page (283 mm) and at most 172 mm high (ifr1_card.STYLE): one that is higher is
-    # scaled down, its words smaller, with nothing to say so
+    # the drawing is as wide as the page and at most so high: one that is higher is scaled down, its words smaller,
+    # with nothing to say so
     drawing, _ = ifr1_sheet.svg(ifr1.build(key))
     [(width, height)] = re.findall(r'viewBox="0 0 (\d+) (\d+)"', drawing)
-    assert "max-height: 172mm" in ifr1_card.STYLE and "width: 283mm" in card.PAGE_STYLE
-    assert int(height) * 283 / int(width) <= 172, (key, height)
+    assert int(height) * ifr1_card.PAGE_W / int(width) <= ifr1_card.SHEET_H, (key, height)
+
+
+def test_the_cards_take_the_vfr_code(tmp_path):
+    # --vfr with --cards: the profiles squawk it, and the cheat sheets say so; the default changes nothing
+    out, default, again = tmp_path / "1200.zip", tmp_path / "default.zip", tmp_path / "7000.zip"
+    cli.main(["--cards", str(out), "--vfr", "1200"])
+    cli.main(["--cards", str(default)])
+    cli.main(["--cards", str(again), "--vfr", parts.VFR])
+    assert default.read_bytes() == again.read_bytes()
+    _, sheet_name = cards.files("gns")
+    with zipfile.ZipFile(out) as z:
+        sheet = z.read(sheet_name).decode()
+        index = z.read("index.html").decode()
+    assert sheet == ifr1_card.page(ifr1.build("gns", "1200"), words=True)
+    assert "squawk 1200 and ALT" in sheet and f"squawk {parts.VFR}" not in sheet
+    # the index links the release's projects, which squawk the default: it says so, and where to write another
+    assert index == cards.index(dict(sorted(FAMILIES.items())), vfr="1200")
+    assert f"name the VFR code 1200, but the projects linked here squawk {parts.VFR}" in " ".join(index.split())
+    assert f'href="{cards.REPO}/blob/main/docs/setup.md#the-vfr-code"' in index
+    assert "VFR code" not in cards.index(FAMILIES) and cards.index(FAMILIES) == cards.index(FAMILIES, vfr=parts.VFR)
+
+
+def test_a_pages_file_is_named_as_its_project():
+    for key in FAMILIES:
+        stem = ifr1.filename(key).removesuffix(".mfproj")
+        assert cards.files(key) == (f"{stem}-card.html", f"{stem}-sheet.html")
+
+
+# ---------------- what the card and the index say ----------------
+@pytest.mark.parametrize(("entry", "said"), [
+    ("(>K:AP_MASTER)", "AP_MASTER"),                                           # a code, sent on press
+    ({"press": "(>K:A)", "release": "(>K:B)"}, "A; release: B"),               # what its release undoes, apart
+    ({"press": "(>K:A)", "release": "(>K:A)"}, "A"),                           # the same, once
+    ({"release": "(>K:A)", "long": "(>K:B)"}, "tap: A; hold: B"),              # a tap and a hold apart
+    ({"press": "(>K:P)", "release": "(>K:A)", "long": "(>K:B)"}, "P; tap: A; hold: B"),
+    ({"long": "(>K:B)"}, "hold: B"),                                           # a hold alone
+])
+def test_the_card_says_what_an_entry_sets(entry, said):
+    assert card.describe(entry) == said
+
+
+def test_the_hold_rules_say_the_delays():
+    assert ifr1_grid.hold_rules() == (
+        "⇆ in FMS1, FMS2, AP and XPDR, held while turning a ring (press ⇆ first, then turn): the ring does what "
+        "follows \"⇆ held\", and ⇆ sends nothing; otherwise ⇆ sends its tap when let go, however long it was held "
+        "(in XPDR only within 0.7\u00a0s). A key with a hold sends its tap when let go, and its hold at once when "
+        "held 0.7\u00a0s; ⇆ in COM1 and COM2 its hold when let go after 0.7\u00a0s, and its 2\u00a0s hold at once.")
+
+
+def test_the_keys_on_the_right_share_one_cell_from_dct_down():
+    page = ifr1_card.page(ifr1.build("gns"))
+    rows = re.findall(r"<tr><th>([^<]*)</th>(.*?)</tr>", page)
+    spans = [title for title, cells in rows if "rowspan" in cells]
+    assert spans == ["D→"]
+    assert f'<td rowspan="{len(ifr1.RIGHT_KEYS)}">{html.escape(ifr1_grid.like_text())}</td>' in dict(rows)["D→"]
+
+
+def test_the_index_names_each_link_for_a_screen_reader():
+    page = cards.index(FAMILIES)
+    name = html.escape(FAMILIES["g1000"].NAME)
+    card_name, sheet_name = cards.files("g1000")
+    assert f'<a href="{sheet_name}" aria-label="{name}, cheat sheet">cheat sheet</a>' in page
+    assert f'<a href="{card_name}" aria-label="{name}, card">card</a>' in page
+    assert f'aria-label="{name}, project, download">project</a>' in page
+
+
+def test_the_index_names_the_aircraft_a_profile_was_built_with():
+    page = cards.index(FAMILIES)
+    assert set(cards.BUILT_WITH) <= set(FAMILIES)
+    with open(os.path.join(os.path.dirname(__file__), "..", "README.md"), encoding="utf-8") as f:
+        readme = f.read()
+    for key, aircraft in cards.BUILT_WITH.items():
+        assert f"built with the {html.escape(aircraft)}</span>" in page, key
+        assert f"| {FAMILIES[key].NAME}, built with the {aircraft} |" in readme, key       # as the README says
+    assert ("If you opened this page inside the zip, extract the zip first so that the links work."
+            in " ".join(page.split()))
+
+
+def test_the_pages_fit_a4_and_letter_and_name_the_device():
+    # landscape on either paper at 100 %: the body no wider than Letter's 279.4 mm in 7 mm margins (the print test
+    # prints them)
+    assert ifr1_card.PAGE_W <= 279.4 - 2 * 7
+    for words in (False, True):
+        page = ifr1_card.page(ifr1.build("g3x"), "v", words)
+        assert "<title>Octavi IFR-1: GFC 500 and G3X Touch, " in page and "<h1>Octavi IFR-1: GFC 500" in page
+    assert "<title>Octavi IFR-1: cards" in cards.index(FAMILIES)
+
+
+def test_the_card_breaks_a_name_after_an_underscore():
+    # an event's name is one word to a browser, wider than its cell: the card lets it break after each underscore,
+    # in its text only; the cheat sheet's words keep theirs
+    page = ifr1_card.page(ifr1.build("g1000"))
+    assert "AP_<wbr>MASTER" in page and "AP_MASTER" not in page
+    assert ifr1_card.breakable('<td><span class="a_b">X_Y</span></td>') == '<td><span class="a_b">X_<wbr>Y</span></td>'
+    assert "<wbr>" not in ifr1_card.page(ifr1.build("g1000"), words=True)
+
+
+def test_the_sheets_drawing_has_a_title_and_prints_on_white():
+    drawing, _ = ifr1_sheet.svg(ifr1.build("g3x"))
+    label = "The Octavi IFR-1 with what each control does in the profile GFC 500 and G3X Touch"
+    assert f'role="img" aria-label="{label}"' in drawing and f"<title>{label}</title>" in drawing
+    assert '<rect class="paper"' in drawing and ".paper" in ifr1_card.STYLE          # its grey, white in print
 
 
 # ---------------- printed ----------------
@@ -183,10 +286,16 @@ SPILLS = """() => {
 }"""
 
 
+# the paper in landscape, in pt (the PDF's MediaBox), and its width in mm
+PAPERS = {"A4": ((842, 595), 297), "Letter": ((792, 612), 279.4)}
+MARGIN_MM = 7                    # the page's margin (card.PAGE_STYLE)
+
+
 @pytest.fixture(scope="module")
 def pdf_pages(tmp_path_factory):
-    """The pages a card prints on, A4 landscape by its own @page, in headless Chromium (Playwright), as found and
-    with Arial for its condensed fonts, as on a PC that has none; and the lines of its boxes that spill out"""
+    """The pages a card prints on, A4 or Letter in landscape by its own @page, in headless Chromium (Playwright), as
+    found and with Arial or DejaVu Sans for its fonts, as on a PC that has none of the others (DejaVu Sans, where a
+    browser has no Arial or Liberation Sans); and the lines of its boxes that spill out"""
     try:
         from playwright.sync_api import Error, sync_playwright
     except ImportError:
@@ -200,16 +309,24 @@ def pdf_pages(tmp_path_factory):
     page, folder = browser.new_page(), tmp_path_factory.mktemp("cards")
     page.set_default_timeout(CALL_MS)                    # a hung Chromium fails the test, not the suite
 
-    def pages(name, text, font=None):
+    def pages(name, text, paper, font=None):
         path = folder / name
         path.write_text(text, encoding="utf-8")
         page.goto(path.as_uri())
         if font:                                         # the drawing's own font-family attribute too
             page.add_style_tag(content=f"body, svg {{ font-family: {font} !important; }}")
         # 5 mm to spare at the bottom, for fonts that set a little wider than these (another browser's, hinting)
-        page.add_style_tag(content=f"@page {{ margin: 7mm 7mm {7 + SPARE_MM}mm; }}")
-        count = len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(prefer_css_page_size=True)))
-        return count, page.evaluate(SPILLS)
+        page.add_style_tag(content=f"@page {{ margin: {MARGIN_MM}mm {MARGIN_MM}mm {MARGIN_MM + SPARE_MM}mm; }}")
+        page.emulate_media(media="print")
+        # as wide as the paper takes it, which Chromium would shrink to fit, unseen, but at 100 %
+        body_mm = page.evaluate("() => document.body.getBoundingClientRect().width") * 25.4 / 96
+        page.emulate_media(media="null")                 # as page.pdf() takes it: print
+        (box, paper_mm) = PAPERS[paper]
+        assert body_mm <= paper_mm - 2 * MARGIN_MM, (name, paper, body_mm)
+        pdf = page.pdf(format=paper, prefer_css_page_size=True)
+        [media] = {tuple(float(n) for n in m) for m in re.findall(rb"/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)", pdf)}
+        assert all(abs(a - b) < 2 for a, b in zip(media, box, strict=True)), (name, paper, media)   # in landscape
+        return len(re.findall(rb"/Type\s*/Page[^s]", pdf)), page.evaluate(SPILLS)
     yield pages
     browser.close()
     playwright.stop()
@@ -224,12 +341,14 @@ def missing(why):
 
 @FAMILY
 def test_every_card_prints_on_one_page(pdf_pages, key):
-    # the card and the cheat sheet, in their condensed fonts and in Arial: a long label or a profile of much text
-    # (the Bonanza's) must not spill onto a second page, nor a line of the cheat sheet out of its box
+    # the card and the cheat sheet, on A4 and Letter, in their own fonts, in Arial and in DejaVu Sans, which a browser
+    # without Arial and Liberation Sans takes: a long label or a profile of much
+    # text (the Bonanza's) must not spill onto a second page, nor a line of the cheat sheet out of its box
     card_name, sheet_name = cards.files(key)
     one = ifr1.build(key)
     for name, text in ((card_name, ifr1_card.page(one, "v")), (sheet_name, ifr1_card.page(one, "v", words=True))):
-        for font in (None, "Arial"):
-            count, spills = pdf_pages(name, text, font)
-            assert count == 1, (name, font)
-            assert not spills, (name, font, spills)
+        for paper in PAPERS:
+            for font in (None, "Arial", "DejaVu Sans"):
+                count, spills = pdf_pages(name, text, paper, font)
+                assert count == 1, (name, paper, font)
+                assert not spills, (name, paper, font, spills)

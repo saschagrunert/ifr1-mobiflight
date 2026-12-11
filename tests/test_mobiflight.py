@@ -1562,7 +1562,7 @@ def test_the_command_line_lists_the_profiles(tmp_path, monkeypatch, capsys):
     (["--ifr1", "g1000", "--vfr", "7008"], "not a squawk code"),
     (["--ifr1", "g1000", "--vfr"], "--vfr: expected one argument"),
     (["--ifr1", "g1000", "--tag", "v1"], "--tag is for --cards alone"),
-    (["--cards", "x.zip", "--vfr", "1200"], "--cards takes no other option"),
+    (["--cards", "x.zip", "--vfr", "7008"], "not a squawk code"),
     (["--cards", "x.zip", "-o", "y.mfproj"], "--cards takes no other option"),
     (["--ifr1", "g1000", "--cards", "x.zip"], "not allowed with argument --ifr1"),
     (["--cards", "x.zip", "--list"], "not allowed with argument --cards"),

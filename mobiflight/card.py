@@ -45,11 +45,11 @@ class Reasons:
 
 
 # condensed fonts first, each where a system has it (Windows: Bahnschrift; Office: Arial Narrow; Linux: Liberation
-# Sans Narrow), Arial last: a card fits A4 in all of them
+# Sans Narrow), Arial last: a card fits its page in all of them
 FONTS = ('"Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", '
          '"Bahnschrift SemiCondensed", Arial, sans-serif')
-# the style of the IFR-1's pages: A4 landscape, condensed type, the header, the tables and
-# the reasons below
+# the style of the IFR-1's pages: condensed type, the header, the tables and the reasons below; the page's size
+# and width here are the panel's, which ifr1_card.STYLE overrides (landscape, A4 or Letter)
 PAGE_STYLE = """@page { size: A4 landscape; margin: 7mm; }
 :root { --ink: #1b1b1b; --soft: #6b6b6b; --line: #c9c9c9; --amber: #a35f00; --paper: #ffffff; }
 * { box-sizing: border-box; }

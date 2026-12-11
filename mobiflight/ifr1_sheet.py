@@ -7,13 +7,15 @@ Where the boxes go: the knob, ⇆ and the left column of mode keys but COM1 (NAV
 NAV2 above; the four keys on the right (D→, MENU, CLR, ENT) with FMS2 and XPDR on the right; the six keys of the bottom
 row below. Inside the device a line runs from its control to the edge in the gaps between the keys and round the knob
 and the blue legends (ROUTES, in mm); outside it goes on straight to its box, the boxes of a side in the order their
-lines leave the device, so no two lines cross. Sheet.boxes and Sheet.leads keep what was drawn, for the tests.
+lines leave the device, so no two lines cross. Sheet.boxes, Sheet.drawn and Sheet.leads keep what was drawn, for the
+tests.
 """
 import html
 from html.parser import HTMLParser
 
 from mobiflight import ifr1, ifr1_grid
-from mobiflight.sheet import width
+from mobiflight.ifr1 import RIGHT_KEYS
+from mobiflight.ifr1_grid import BOTTOM, SHIFTS
 
 # ---------------- the device, in mm from its top left corner (y down), measured on Octavi's top-down photo ----------
 # (octavi.net/ifr-1) with its width taken as 110: the device is 112 x 74 mm, so the drawing is 2 % small throughout
@@ -30,11 +32,7 @@ LED = (63.3, 27.3, 1.7)
 DIVIDER = (84.4, 6.6, 48.7)                       # the groove left of the keys on the right: x, from y, to y
 GLOSS = ((0, 46.6), (37.5, 46.6), (45.5, 54.0), (110, 54.0))   # the glossy band's upper edge, left to right
 MODE_GRID = (("COM1", "COM2"), ("NAV1", "NAV2"), ("FMS1", "FMS2"), ("AP", "XPDR"))
-RIGHT_KEYS = ("DCT", "MENU", "CLR", "ENT")
-LEGENDS = {"DCT": "-D→", "MENU": "MENU", "CLR": "CLR", "ENT": "ENT"}   # as the device prints them
-TITLES = {**LEGENDS, "DCT": "D→"}                                         # their boxes, as the guide names them
-BLUE_OVER = {"COM1": "HDG", "COM2": "BARO", "NAV1": "CRS1", "NAV2": "CRS2", "XPDR": "MODE"}
-BOTTOM = (("AP", "CDI"), ("HDG", "OBS"), ("NAV", "MSG"), ("APR", "FPL"), ("ALT", "VNAV"), ("VS", "PROC"))
+LEGENDS = {"DCT": "-D→"}                          # the keys on the right as the device prints them, but for their names
 
 
 def _mode_key(mode):
@@ -77,23 +75,60 @@ def routes():
 
 
 ROUTES = routes()
-SIDES = {side: [c for c, (s, _) in ROUTES.items() if s == side] for side in ("left", "top", "right", "bottom")}
-# a side's boxes in the order their lines leave the device: down the left and right, along the top and bottom
-for _side, _axis in (("left", 1), ("right", 1), ("top", 0), ("bottom", 0)):
-    SIDES[_side].sort(key=lambda c, a=_axis: ROUTES[c][1][-1][a])
+# each side's boxes in the order their lines leave the device: down the left and right, along the top and bottom
+SIDES = {side: sorted((c for c, (s, _) in ROUTES.items() if s == side), key=lambda c, a=axis: ROUTES[c][1][-1][a])
+         for side, axis in (("left", 1), ("top", 0), ("right", 1), ("bottom", 0))}
 
 
-# ---------------- the page, in SVG units (px): A4 landscape, 297 mm wide ----------------
+# ---------------- the page, in SVG units (px), as wide as the page's body (ifr1_card.STYLE) ----------------
 W = 1600
 S = 5.2                              # px per mm on the device
 FONT = "Arial, 'Liberation Sans', Helvetica, sans-serif"
-INK, MUTED, BLUE, LINE = "#16181b", "#5f646b", "#1d64a0", "#5b6b85"   # small text 4.5:1 or more (WCAG), as sheet.py
+# text on white 4.5:1 or more (WCAG); BLUE and MUTED apart in grey too, as printed in black and white
+INK, MUTED, BLUE, LINE = "#16181b", "#5f646b", "#0b4a80", "#5b6b85"
+LEGEND = "#8fbfe8"                   # the device's blue legends, 4.5:1 or more on its glossy band and its body
 TEXT_PX, TITLE_PX, LINE_H, PAD = 12.5, 13.5, 15, 6
+BASELINE = 10                        # a box's first line's baseline under its padding
 MARGIN, GAP, STUB = 16, 8, 14        # the page's margin, between boxes, a line's first piece outside the device
+BAND = 26                            # between the device's lines' ends and the boxes above and below, and the side
+                                     # boxes' bottom and the row below, where the bottom row's lines cross
+CROSS = 20                           # the bottom row's lines cross the band this far over the row
+SIDE_GAP = 24                        # between a side box and the device, beyond the lines' first pieces
+ELBOW = 10                           # a line from a box above bends this far over its first piece
+INSET = 12                           # a line meets its box this far from a corner, at least
 TOP_BOX = 186                        # a box's width above the device
+HEAD_Y, HEAD_PX = 18, 12             # the legend line's baseline and size
 TITLE_BOTTOM = 30                    # the legend line ends here (the page's header has the title)
-SLACK = 8                            # px a line keeps free in its box, for a font wider than Arial
+SLACK = 4                            # px a line keeps free in its box, for kerning and hinting width() leaves out
 SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+# the text of a run, by style (_Cell): its colour, and its weight or slant where not the line's
+FILLS = {"title": INK, "blue": BLUE, "label": INK, "ink": INK, "muted": MUTED, "off": MUTED}
+# a blue run underlined too: bold blue prints near the bold black labels in grey
+ATTRS = {"label": ' font-weight="bold"', "blue": ' font-weight="bold" text-decoration="underline"',
+         "off": ' font-style="italic"'}
+BOLD = ("title", "label", "blue")
+# a character's rough advance in em (regular, bold), the wider of Arial's and DejaVu Sans's, by kind: the first
+# group that has it, else a capital, a digit, beyond ASCII (as → and ⇆), or the rest (a small letter, mostly)
+EMS = ((" \u00a0", 0.35, 0.35), ("ijl.,;:'|", 0.35, 0.4), ("frt()-/!", 0.43, 0.49), ("#&+<=>^~", 0.84, 0.88),
+       ("mwMW%@", 1.0, 1.1))
+CAPITAL, DIGIT, OTHER, REST = (0.79, 0.85), (0.64, 0.7), (1.0, 1.1), (0.635, 0.716)
+
+
+def _em(ch, bold):
+    """A character's rough advance in em (EMS)"""
+    ems = next(((regular, heavy) for chars, regular, heavy in EMS if ch in chars), None) or (
+        CAPITAL if ch.isupper() else DIGIT if ch.isdigit() else OTHER if not ch.isascii() else REST)
+    return ems[bold]
+
+
+def width(text, px, bold=False):
+    """The rough width of a text at px in Arial or DejaVu Sans, whichever sets it wider (a browser without Arial and
+    Liberation Sans takes DejaVu Sans, about a tenth wider), from the advances of both by kind of character"""
+    return sum(_em(ch, bold) for ch in text) * px
+
+
+def _clamp(value, lo, hi):
+    return min(max(value, lo), hi)
 
 
 class _Cell(HTMLParser):
@@ -117,13 +152,14 @@ class _Cell(HTMLParser):
 
 
 def runs(cell):
+    """A cell's runs of (text, style)"""
     parser = _Cell()
     parser.feed(cell)
     return parser.runs
 
 
 def wrap(row_runs, room):
-    """runs in lines that fit room px wide, each line runs; a word keeps its style"""
+    """Runs in lines that fit room px wide, each line runs; a word keeps its style"""
     words = []
     for text, style in row_runs:
         parts = text.split(" ")
@@ -134,7 +170,7 @@ def wrap(row_runs, room):
                 words.append((part, style))
     lines, line, used = [], [], 0.0
     for word, style in words:
-        w = width(word, TEXT_PX)
+        w = width(word, TEXT_PX, style in BOLD)
         if word == " ":
             if line:
                 line.append((word, style))
@@ -142,7 +178,8 @@ def wrap(row_runs, room):
             continue
         if line and used + w > room:
             while line and line[-1][0] == " ":
-                used -= width(line.pop()[0], TEXT_PX)
+                space, its = line.pop()
+                used -= width(space, TEXT_PX, its in BOLD)
             lines.append(line)
             line, used = [], 0.0
         line.append((word, style))
@@ -154,35 +191,28 @@ def boxes_of(ifr1_profile):
     """{callout: (title, [(label, cell HTML, label colour)])}, and the Grid that numbered the reasons: what each
     box says, from the cheat sheet's cells (ifr1_grid.Grid with words)"""
     grid = ifr1_grid.Grid(ifr1_profile, words=True)
-    family = ifr1.FAMILIES[ifr1_profile.KEY]
-    shifted_titles = dict(ifr1_grid.MODES)
-    shifts = ifr1_grid.listed([f"{m} to {BLUE_OVER[m]}" for m in ifr1.SHIFTED])
+    shifts = ifr1_grid.listed([f"{m} to {SHIFTS[m]}" for m in ifr1.SHIFTED])
     out = {"KNOB": ("Knob", [
-        ("rings, push", f"by the mode: each mode key's box. The push shifts {shifts}, the blue legends over their "
-                        "keys, and back", INK)]),
-        "SWAP": ("⇆", [("", f"by the mode: each mode key's box. {html.escape(ifr1_grid.hold_rules())}", INK)])}
+        ("", (f"Its rings and push do what each mode key's box says. The push shifts {shifts}, the blue legends "
+              "over their keys, and back"), INK)]),
+        "SWAP": ("⇆", [("", f"What each mode key's box says. {html.escape(ifr1_grid.hold_rules())}", INK)])}
 
     def mode_rows(mode, colour):
-        outer = grid.knob([f"Button_{mode}_OI", f"Button_{mode}_OD"])
-        inner = grid.knob([f"Button_{mode}_II", f"Button_{mode}_ID"])
+        outer, inner = grid.rings(mode)
         rows = [("rings", outer, colour)] if outer == inner else [("outer", outer, colour), ("inner", inner, colour)]
         return [*rows, ("push", grid.push(mode), colour), ("⇆", grid.key(f"Button_{mode}_TOG"), colour)]
 
     for row in MODE_GRID:
         for mode in row:
-            title = mode
-            if mode in ("FMS1", "FMS2"):
-                unit = ifr1_profile.UNITS[int(mode[-1]) - 1]
-                title = f"{mode}: {ifr1_grid.unit_name(family, unit)}"
             rows = mode_rows(mode, INK)
             if mode in ifr1.SHIFTED:
-                rows.append((shifted_titles[f"{mode}^"], None, BLUE))
+                rows.append((grid.title(f"{mode}^"), None, BLUE))
                 rows += mode_rows(f"{mode}^", BLUE)
-            out[mode] = (title, rows)
+            out[mode] = (grid.title(mode), rows)
     for key in RIGHT_KEYS:
-        out[key] = (TITLES[key], [("FMS1", grid.key(f"Button_FMS1_{key}"), INK),
-                                   ("FMS2", grid.key(f"Button_FMS2_{key}"), INK),
-                                   ("other modes", html.escape(ifr1_grid.like_text()), INK)])
+        out[key] = (ifr1_grid.TITLES.get(key, key), [("FMS1", grid.key(f"Button_FMS1_{key}"), INK),
+                                                      ("FMS2", grid.key(f"Button_FMS2_{key}"), INK),
+                                                      ("other modes", html.escape(ifr1_grid.like_text()), INK)])
     for white, blue in BOTTOM:
         out[f"B_{white}"] = (f"{white} / {blue}", [
             ("other modes", grid.key(f"Button_AP_{white}"), INK),
@@ -192,15 +222,18 @@ def boxes_of(ifr1_profile):
 
 
 class Sheet:
+    """The cheat sheet's drawing of a profile (svg()); boxes ({callout: (x, y, w, h)}), drawn ({callout: its lines})
+    and leads ({callout: [(x, y)]}) keep what was drawn, for the tests"""
+
     def __init__(self, ifr1_profile):
         self.p = ifr1_profile
         self.texts, self.grid = boxes_of(ifr1_profile)
-        self.out, self.boxes, self.leads = [], {}, {}
+        self.out, self.boxes, self.drawn, self.leads = [], {}, {}, {}
         self.x0 = (W - BODY[0] * S) / 2
         self.y0 = 0.0
 
     def P(self, x, y):
-        """a device point (mm, y down) on the page"""
+        """A device point (mm, y down) on the page"""
         return self.x0 + x * S, self.y0 + y * S
 
     # ---------------- drawing ----------------
@@ -209,24 +242,23 @@ class Sheet:
                         f'text-anchor="{anchor}">{html.escape(s)}</text>')
 
     def lines(self, callout, room):
-        """a box's lines: [(runs, weight, size)]"""
+        """A box's lines, room px wide: [(runs, weight, size)]"""
         title, rows = self.texts[callout]
         out = [([(title, "title")], "bold", TITLE_PX)]
         for label, cell, colour in rows:
             if cell is None:                                   # a shifted mode's title
                 out.append(([(label, "blue")], "bold", TITLE_PX))
                 continue
-            head = [(f"{label}: ", "blue" if colour == BLUE else "label")] if label else []
+            head = [(f"{label}:", "blue" if colour == BLUE else "label"), (" ", "ink")] if label else []
             for line in wrap(head + runs(cell), room - SLACK):
                 out.append((line, "normal", TEXT_PX))
         return out
 
     def box(self, callout, x, top, w, lines):
-        h = len(lines) * LINE_H + 2 * PAD - 2
-        self.boxes[callout] = (x, top, w, h)
+        h = self.height(lines)
+        self.boxes[callout], self.drawn[callout] = (x, top, w, h), lines
         self.out.append(f'<rect x="{x:.1f}" y="{top:.1f}" width="{w:.1f}" height="{h:.1f}" rx="6" fill="#ffffff" '
                         'stroke="#c3c8cf"/>')
-        fills = {"title": INK, "blue": BLUE, "label": INK, "ink": INK, "muted": MUTED, "off": MUTED}
         for i, (line, weight, px) in enumerate(lines):
             merged = []                                        # one span for each run of a style
             for text, style in line:
@@ -234,17 +266,15 @@ class Sheet:
                     merged[-1] = (merged[-1][0] + text, style)
                 else:
                     merged.append((text, style))
-            spans = "".join(
-                f'<tspan fill="{fills[style]}"'
-                f'{" font-weight=" + chr(34) + "bold" + chr(34) if style in ("label",) else ""}'
-                f'{" font-style=" + chr(34) + "italic" + chr(34) if style == "off" else ""}>'
-                f'{html.escape(text)}</tspan>' for text, style in merged)
-            self.out.append(f'<text x="{x + PAD:.1f}" y="{top + PAD + 10 + i * LINE_H:.1f}" font-size="{px}" '
+            spans = "".join(f'<tspan fill="{FILLS[style]}"{ATTRS.get(style, "")}>{html.escape(text)}</tspan>'
+                            for text, style in merged)
+            self.out.append(f'<text x="{x + PAD:.1f}" y="{top + PAD + BASELINE + i * LINE_H:.1f}" font-size="{px}" '
                             f'font-weight="{weight}">{spans}</text>')
         return h
 
     @staticmethod
     def height(lines):
+        """A box's height for its lines"""
         return len(lines) * LINE_H + 2 * PAD - 2
 
     def lead(self, callout, points):
@@ -300,19 +330,19 @@ class Sheet:
         for mode in (m for row in MODE_GRID for m in row):
             cx, cy = _mode_key(mode)
             self.key(cx, cy, *KEY, mode)
-            if mode in BLUE_OVER:
-                self.text(*self.P(cx, cy - KEY[1] / 2 - 1.3), BLUE_OVER[mode], 10.5, "#6fa8dc", "bold", "middle")
+            if mode in SHIFTS:
+                self.text(*self.P(cx, cy - KEY[1] / 2 - 1.3), SHIFTS[mode], 10.5, LEGEND, "bold", "middle")
         for key, cy in zip(RIGHT_KEYS, ROWS, strict=True):
-            self.key(RIGHT_COL, cy, *KEY, LEGENDS[key])
+            self.key(RIGHT_COL, cy, *KEY, LEGENDS.get(key, key))
         for (white, blue), cx in zip(BOTTOM, BOTTOM_COLS, strict=True):
             self.key(cx, BOTTOM_ROW, *BOTTOM_KEY, "", lamp=True)
-            self.text(*self.P(cx, BOTTOM_ROW - BOTTOM_KEY[1] / 2 - 1.3), blue, 10.5, "#6fa8dc", "bold", "middle")
+            self.text(*self.P(cx, BOTTOM_ROW - BOTTOM_KEY[1] / 2 - 1.3), blue, 10.5, LEGEND, "bold", "middle")
             self.text(*self.P(cx, BOTTOM_ROW + BOTTOM_KEY[1] / 2 + 4.6), white, 14, "#ffffff", "bold", "middle")
 
     # ---------------- layout ----------------
     @staticmethod
     def stack(tops, heights, lo, hi):
-        """tops as near the wanted ones as boxes of these heights allow, in order, GAP apart, within lo and hi"""
+        """Tops as near the wanted ones as boxes of these heights allow, in order, GAP apart, within lo and hi"""
         out = []
         for top in tops:
             out.append(max(top, lo, out[-1] + heights[len(out) - 1] + GAP if out else lo))
@@ -323,80 +353,90 @@ class Sheet:
                 out[i] = min(out[i], out[i + 1] - GAP - heights[i])
         return out
 
-    def svg(self):
-        side_w = self.x0 - MARGIN - 2 * STUB - 24
-        top_lines = {c: self.lines(c, TOP_BOX - 2 * PAD) for c in SIDES["top"]}
-        top_h = max(self.height(lines) for lines in top_lines.values())
-        self.y0 = TITLE_BOTTOM + top_h + 2 * STUB + 26
-        bottom_w = (W - 2 * MARGIN - 5 * GAP) / 6
-        bottom_lines = {c: self.lines(c, bottom_w - 2 * PAD) for c in SIDES["bottom"]}
-        bottom_top = self.y0 + BODY[1] * S + 2 * STUB + 26
-        self.device()
-        # above: the boxes side by side over the device, each over its line where the others leave room
-        span = len(SIDES["top"]) * TOP_BOX + (len(SIDES["top"]) - 1) * GAP
-        left = self.P(BODY[0] / 2, 0)[0] - span / 2
-        for i, callout in enumerate(SIDES["top"]):
+    def _top(self, lines, bottom):
+        """The boxes above the device side by side, ending at bottom, each over its line where the others leave
+        room"""
+        calls = SIDES["top"]
+        left = self.P(BODY[0] / 2, 0)[0] - (len(calls) * TOP_BOX + (len(calls) - 1) * GAP) / 2
+        for i, callout in enumerate(calls):
             bx = left + i * (TOP_BOX + GAP)
-            bottom = TITLE_BOTTOM + top_h
-            h = self.height(top_lines[callout])
-            self.box(callout, bx, bottom - h, TOP_BOX, top_lines[callout])
+            self.box(callout, bx, bottom - self.height(lines[callout]), TOP_BOX, lines[callout])
             points = [self.P(*p) for p in ROUTES[callout][1]]
             ex, ey = points[-1]
-            ax = min(max(ex, bx + 12), bx + TOP_BOX - 12)
-            self.lead(callout, [(ax, bottom), (ax, ey - STUB - 10), (ex, ey - STUB), *reversed(points)])
-        # left and right: stacked from the top of the page to the bottom band, each as near its line's height
+            ax = _clamp(ex, bx + INSET, bx + TOP_BOX - INSET)
+            self.lead(callout, [(ax, bottom), (ax, ey - STUB - ELBOW), (ex, ey - STUB), *reversed(points)])
+
+    def _sides(self, side_w, bottom_top):
+        """The boxes left and right of the device, stacked from the top of the page to BAND over the row below,
+        each as near its line's height"""
         for side in ("left", "right"):
             calls = SIDES[side]
             lines = {c: self.lines(c, side_w - 2 * PAD) for c in calls}
             heights = [self.height(lines[c]) for c in calls]
             exits = [self.P(*ROUTES[c][1][-1])[1] for c in calls]
             tops = self.stack([e - h / 2 for e, h in zip(exits, heights, strict=True)], heights, TITLE_BOTTOM,
-                              bottom_top - 26)
+                              bottom_top - BAND)
             bx = MARGIN if side == "left" else W - MARGIN - side_w
             for callout, top, h in zip(calls, tops, heights, strict=True):
                 self.box(callout, bx, top, side_w, lines[callout])
                 points = [self.P(*p) for p in ROUTES[callout][1]]
                 ex, ey = points[-1]
                 sign = -1 if side == "left" else 1
-                ay = min(max(ey, top + 12), top + h - 12)
                 edge = bx + side_w if side == "left" else bx
-                self.lead(callout, [(edge, ay), (ex + sign * STUB, ey), *reversed(points)])
-        # below: a row of boxes across the page, each line straight down from its key into the band under the side
-        # boxes (which end 26 px over the row) and across it to its box, so it passes no other box
-        bottom_h = max(self.height(lines) for lines in bottom_lines.values())
-        band = bottom_top - 20
+                self.lead(callout, [(edge, _clamp(ey, top + INSET, top + h - INSET)), (ex + sign * STUB, ey),
+                                    *reversed(points)])
+
+    def _bottom(self, lines, top, box_w):
+        """The row of boxes below, across the page: each line straight down from its key into the band under the
+        side boxes and across it to its box, so that it passes no other box"""
         for i, callout in enumerate(SIDES["bottom"]):
-            bx = MARGIN + i * (bottom_w + GAP)
-            self.box(callout, bx, bottom_top, bottom_w, bottom_lines[callout])
+            bx = MARGIN + i * (box_w + GAP)
+            self.box(callout, bx, top, box_w, lines[callout])
             points = [self.P(*p) for p in ROUTES[callout][1]]
-            ex, ey = points[-1]
-            ax = min(max(ex, bx + 12), bx + bottom_w - 12)
-            self.lead(callout, [(ax, bottom_top), (ex, band), *reversed(points)])
-        height = bottom_top + bottom_h + MARGIN
-        head = [f'<text x="{W / 2:.1f}" y="18" font-size="12" fill="{MUTED}" text-anchor="middle">'
-                f'{html.escape(INTRO + (NOTHING if self.grid.reasons else ""))}</text>']
+            ex = points[-1][0]
+            ax = _clamp(ex, bx + INSET, bx + box_w - INSET)
+            self.lead(callout, [(ax, top), (ex, top - CROSS), *reversed(points)])
+
+    def svg(self):
+        side_w = self.x0 - MARGIN - 2 * STUB - SIDE_GAP
+        top_lines = {c: self.lines(c, TOP_BOX - 2 * PAD) for c in SIDES["top"]}
+        top_h = max(self.height(lines) for lines in top_lines.values())
+        self.y0 = TITLE_BOTTOM + top_h + 2 * STUB + BAND
+        bottom_w = (W - 2 * MARGIN - (len(SIDES["bottom"]) - 1) * GAP) / len(SIDES["bottom"])
+        bottom_lines = {c: self.lines(c, bottom_w - 2 * PAD) for c in SIDES["bottom"]}
+        bottom_top = self.y0 + BODY[1] * S + 2 * STUB + BAND
+        self.device()
+        self._top(top_lines, TITLE_BOTTOM + top_h)
+        self._sides(side_w, bottom_top)
+        self._bottom(bottom_lines, bottom_top, bottom_w)
+        height = bottom_top + max(self.height(lines) for lines in bottom_lines.values()) + MARGIN
+        head = [(f'<text x="{W / 2:.1f}" y="{HEAD_Y}" font-size="{HEAD_PX}" fill="{MUTED}" text-anchor="middle">'
+                 f'{html.escape(INTRO + (NOTHING if self.grid.reasons else ""))}</text>')]
         body = "\n".join(head + self.out)
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height:.0f}" font-family="{FONT}">\n'
-                f'<rect width="{W}" height="{height:.0f}" fill="#f6f7f9"/>\n{body}\n</svg>\n')
+        label = html.escape(f"The Octavi IFR-1 with what each control does in the profile {self.p.NAME}", quote=True)
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height:.0f}" font-family="{FONT}" '
+                f'role="img" aria-label="{label}">\n<title>{label}</title>\n'
+                f'<rect class="paper" width="{W}" height="{height:.0f}" fill="#f6f7f9"/>\n{body}\n</svg>\n')
 
 
-INTRO = ("Blue: the shifted mode (knob push) and the FMS functions of the bottom row.  A ring: clockwise / "
-         "counter-clockwise where they differ.")
+INTRO = ("Blue and underlined: the shifted mode (knob push), and in FMS1 and FMS2 the bottom row's keys, as the blue "
+         "legends.  A ring: clockwise / counter-clockwise where they differ.")
 NOTHING = "  \"nothing\": the profile sends nothing for it, for the reason below."     # where a reason is below
 
 
 def plain(ifr1_profile):
-    """{callout: [row as plain text]}: what each box says, its title first, a row "label: text" (for the tests)"""
+    """{callout: [row as plain text]}: what each box says, its title first, a row "label: text", a no-break space as
+    a space (for the tests)"""
     texts, _ = boxes_of(ifr1_profile)
     out = {}
     for callout, (title, rows) in texts.items():
-        out[callout] = [title] + [label if cell is None else
-                                  (f"{label}: " if label else "") + "".join(t for t, _ in runs(cell))
-                                  for label, cell, _ in rows]
+        out[callout] = [title] + [(label if cell is None else
+                                   (f"{label}: " if label else "") + "".join(t for t, _ in runs(cell)))
+                                  .replace(ifr1_grid.NBSP, " ") for label, cell, _ in rows]
     return out
 
 
 def svg(ifr1_profile):
-    """the drawing of a profile's cheat sheet, and the Grid that numbered its reasons (for the notes under it)"""
+    """The drawing of a profile's cheat sheet, and the Grid that numbered its reasons (for the notes under it)"""
     sheet = Sheet(ifr1_profile)
     return sheet.svg(), sheet.grid

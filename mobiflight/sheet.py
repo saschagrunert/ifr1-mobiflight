@@ -1,6 +1,6 @@
 """What the IFR-1's pages take from the panel's cheat sheet (sheet.py there): its controls, each by the panel's
 buttons (CONTROLS), which the words of sheet_text.SHEETS name, so the IFR-1's grid says what a panel button does in
-the panel's words (ifr1_grid.words_of()); and the rough width of a text, by which ifr1_sheet.py fits its boxes.
+the panel's words (ifr1_grid.words_of()).
 """
 from mobiflight import profile
 
@@ -59,12 +59,3 @@ def controls():
 
 
 CONTROLS = controls()
-
-
-def width(text, px):
-    """the rough width of a text in Arial at px"""
-    w = 0.0
-    for ch in text:
-        w += (0.28 if ch in " \u00a0" else 0.67 if ch.isupper() else 0.56 if ch.isdigit() else
-              0.3 if ch in ".,;:'!|()-/" else 0.5)
-    return w * px

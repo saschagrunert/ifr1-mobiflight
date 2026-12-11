@@ -1124,11 +1124,11 @@ def test_the_cells_say_what_the_controls_do():
     assert {"push: tap: in VS or FLC: rings on the rate or speed for 5 s, or back to the altitude; hold: VNAV",
             "⇆: only held while turning a ring"} <= set(da40["AP"])
     assert "other modes: tap: VS mode; hold: FLC mode" in da40["B_VS"]
-    assert da40["AP"][2] == ("inner: selected altitude 100 ft; ⇆ held: VS up, IAS faster or pitch up / VS down, IAS "
-                             "slower or pitch down")
-    assert da40["AP"][1] == ("outer: selected altitude 1000 ft; ⇆ held: VS up, IAS faster or pitch up ×5 / VS down, "
-                             "IAS slower or pitch down ×5; for 5 s after VS or FLC engages or a tap of the knob push "
-                             "in it, each turn restarting it, the other way round: the rate or speed without ⇆")
+    assert ("inner: selected altitude 100 ft; ⇆ held: VS up, IAS faster or pitch up / VS down, IAS "
+            "slower or pitch down") in da40["AP"]
+    assert ("outer: selected altitude 1000 ft; ⇆ held: VS up, IAS faster or pitch up ×5 / VS down, "
+            "IAS slower or pitch down ×5; for 5 s after VS or FLC engages or a tap of the knob push "
+            "in it, each turn restarting it, the other way round: the rate or speed without ⇆") in da40["AP"]
     assert said("black-square-bonanza")["AP"][2].startswith("inner: selected altitude 100 ft; ⇆ held: rocker")
     assert {"outer: COM 2 MHz", "inner: COM 2 kHz",
             "⇆: tap: COM 2 flip-flop; hold: listen, on or off; kept if talked on; hold 2 s: "
@@ -1142,10 +1142,10 @@ def test_the_cells_say_what_the_controls_do():
     assert ("outer: selects the squawk digit, 1 to 4 (stops at both ends); ⇆ held: panel lights, 5 % steps"
             in da40["XPDR"])
     assert "inner: steps the squawk digit selected; ⇆ held: glareshield lights, 5 % steps" in da40["XPDR"]
-    assert "its hold at once when held 0.7 s" in ifr1_card.page(PROFILES["cows-da40"], words=True)
-    card = ifr1_card.page(PROFILES["cows-da40"])
+    assert "its hold at once when held 0.7 s" in da40["SWAP"][1]
+    card = ifr1_card.page(PROFILES["cows-da40"]).replace("<wbr>", "")         # the card breaks names at _
     assert ("<td><i>tap:</i> COM1_RADIO_SWAP; <i>hold:</i> COM1_RECEIVE_SELECT; "
-            "<i>hold 2 s:</i> PILOT_TRANSMITTER_SET, COPILOT_TRANSMITTER_SET, COM1_RECEIVE_SELECT</td>") in card
+            "<i>hold 2\u00a0s:</i> PILOT_TRANSMITTER_SET, COPILOT_TRANSMITTER_SET, COM1_RECEIVE_SELECT</td>") in card
     assert "<td><i>tap:</i> AP_APR_HOLD; <i>hold:</i> AP_BC_HOLD</td>" in card
     assert "FMS1: PFD" in ifr1_card.page(PROFILES["g3x"]) and "FMS2: MFD" in ifr1_card.page(PROFILES["g3x"])
     bonanza = said("black-square-bonanza")
@@ -1222,7 +1222,7 @@ def test_the_bonanzas_fms1_and_fms2_keys_send_no_tds_volume():
 
 def test_the_bonanzas_fms1_ent_says_the_edm_800():
     sheet = said("black-square-bonanza")
-    assert sheet["ENT"][1:] == ["FMS1: tap: EDM 800 LEAN FIND; hold: long press",
+    assert sheet["ENT"][1:] == ["FMS1: tap: EDM 800 LEAN FIND; hold: EDM 800 long press",
                                 "FMS2: tap: ENT; hold: KFC 150 self-test, autopilot off only", OTHER_MODES]
 
 
@@ -1381,10 +1381,10 @@ def test_a_bezel_key_goes_only_with_one_hold_or_none():
 
 def test_the_bonanzas_sheet_says_what_the_merged_keys_do():
     sheet = said("black-square-bonanza")
-    assert sheet["MENU"][1:] == ["FMS1: tap: MENU (KLN 90B: ALT); hold: MD41 APR ARM (unit 1); as long as held: "
+    assert sheet["MENU"][1:] == ["FMS1: tap: MENU (KLN 90B: ALT); hold: MD41 APR ARM; as long as held: "
                                  "GTN 750 HOME (held 2 s: the map)",
                                  "FMS2: tap: MENU; as long as held: GTN 650 HOME (held 2 s: the map)", OTHER_MODES]
-    assert sheet["CLR"][1] == "FMS1: tap: EDM 800 STEP; hold: long press"
+    assert sheet["CLR"][1] == "FMS1: tap: EDM 800 STEP; hold: EDM 800 long press"
     assert "FMS1 VNAV: VNV, to waypoint: sets VS, VS ENG" in sheet["B_ALT"]
     assert ("outer: navigator's outer right knob; ⇆ held: KLN 90B left outer knob; GNS 530 map range; GTN 750 volume"
             in sheet["FMS1"])
@@ -1872,14 +1872,14 @@ def test_the_hold_rules_name_the_modes_in_words():
 @FAMILY
 def test_a_cheat_sheet_says_each_rule_once_and_the_reasons_only_where_there_are(key):
     page = ifr1_card.page(PROFILES[key], words=True)
-    assert page.count("A ring") == 1 and page.count(f"only within {ifr1.HOLD_MS / 1000:g} s") == 1
+    assert page.count("A ring") == 1 and page.count(f"only within {ifr1_grid.seconds(ifr1.HOLD_MS)}") == 1
     assert ("for the reason below" in page) == ('<li value="1">' in page)          # the first of the reasons
 
 
 @FAMILY
 def test_the_card_shows_crs2_and_crs1_ten_steps_alike_and_a_hold_without_its_panel_key(key):
-    page, sheet = ifr1_card.page(PROFILES[key]), ifr1_card.page(PROFILES[key], words=True)
-    assert "VOR2_OBI_INC ×10" in page and "VOR2_OBI_DEC ×10" in page            # CRS2's outer ring, as CRS1's
+    page, sheet = ifr1_card.page(PROFILES[key]).replace("<wbr>", ""), ifr1_card.page(PROFILES[key], words=True)
+    assert "VOR2_OBI_INC\u00a0×10" in page and "VOR2_OBI_DEC\u00a0×10" in page  # CRS2's outer ring, as CRS1's
     assert "hold: CLR held" not in html.unescape(re.sub(r"<[^>]+>", "", sheet))  # the panel's amber legend's words
     for button, reason in PROFILES[key].UNMAPPED.items():
         assert button not in PROFILES[key].DEVICE, (button, reason)
