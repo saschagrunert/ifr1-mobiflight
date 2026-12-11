@@ -9,7 +9,7 @@
 #     extra LINE                      lines only the IFR-1's own functions use
 #     panel-only LINE                 lines only the panel's parts use, dropped here
 # PANEL_PATH is given where the panel keeps the file elsewhere.
-pin fd90e6f1665e5ff55f8143de694dd546b0ee10b8
+pin b8ea3333432956ea483d2bff12c7a029a39c52e4
 same mobiflight/buttonmap.py firmware/buttonmap.py 86aa0c946e7670dfc2e3d10b40dcd3475650a3c0acbff968b6e64530e5cfe0fe
 subset mobiflight/families/__init__.py
 same mobiflight/families/aircraft.py ad8a54b8cdc428fc002156465a6611f5d621a4238dfb475aef93e00a845fb451
