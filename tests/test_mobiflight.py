@@ -1707,6 +1707,18 @@ def test_an_output_takes_its_place_only_once_written(tmp_path):
         assert out.stat().st_mode & 0o777 == 0o640
 
 
+def test_a_write_error_names_the_file_asked_for(tmp_path, monkeypatch):
+    # not the new file replacing() writes first, which the user never named: in a folder that is not there, or
+    # where a folder of that name takes the new file's place
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "out.mfproj").mkdir()
+    for path in (os.path.join("missing", "x.mfproj"), "out.mfproj"):
+        with pytest.raises(OSError) as error, cli.replacing(path) as f:
+            f.write("x")
+        assert error.value.filename == path and error.value.filename2 is None, path
+    assert os.listdir(tmp_path) == ["out.mfproj"]
+
+
 @pytest.mark.skipif(os.name == "nt", reason="symbolic links need rights on Windows")
 def test_an_output_through_a_link_replaces_the_file_it_points_to(tmp_path):
     # as a project linked into MobiFlight's folder: the link stays and MobiFlight reads the new project

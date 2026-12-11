@@ -83,7 +83,8 @@ UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED)
 
 def label(code):
     """What a code is named by in MobiFlight's list and on the cards: the events and variables it sets, each once
-    (an item's codes joined: its press, release and long release), without the bookkeeping (UNNAMED)"""
+    (an item's codes joined: its press, release and long release), without the bookkeeping (UNNAMED, and when a
+    setting was kept, parts.keep())"""
     return ", ".join(name for name in dict.fromkeys(WRITES.findall(code))
                      if name not in UNNAMED and not name.endswith(parts.KEPT_AT))
 
@@ -134,11 +135,15 @@ def replacing(path, binary=False):
     an error and is removed after any other end, so nothing half written stays and a file already there is left as
     it was. A file there that may not be written is refused before, as opening it would be. A symbolic link is
     followed, so the file it points to is replaced, and a file there keeps its mode. (The new file needs the right
-    to make files in the folder, which writing over a file there alone did not.)"""
-    path = os.path.realpath(path)
+    to make files in the folder, which writing over a file there alone did not.) An error in making the new file or
+    in putting it in path's place names path as given, not the new file, which the user never asked for."""
+    asked, path = path, os.path.realpath(path)
     if os.path.exists(path) and not os.access(path, os.W_OK):
-        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), path)
-    fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix=f".{os.path.basename(path)}.")
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), asked)
+    try:
+        fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix=f".{os.path.basename(path)}.")
+    except OSError as e:                             # as a folder that is not there
+        raise OSError(e.errno, e.strerror, asked) from e
     try:
         with os.fdopen(fd, "wb") if binary else os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             yield f
@@ -148,7 +153,10 @@ def replacing(path, binary=False):
             mask = os.umask(0o22)
             os.umask(mask)
             os.chmod(new, 0o666 & ~mask)
-        os.replace(new, path)
+        try:
+            os.replace(new, path)
+        except OSError as e:                         # as a folder of that name
+            raise OSError(e.errno, e.strerror, asked) from e
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(new)
