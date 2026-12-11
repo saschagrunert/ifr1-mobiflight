@@ -1,0 +1,46 @@
+name: panel
+# Weekly, and by hand: fails, listing them, when the panel's main changed a file copied here since the commit
+# tests/panel.txt pins, so the change is carried over and the pin moved (docs/development.md, Keeping in step with
+# the panel). A blobless clone of the panel, without credentials, is enough: tests/panel_sync.py compares trees.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  changed:
+    name: panel changes since the pin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saschagrunert/avionics-panel
+          ref: main
+          path: avionics-panel
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: firmware/buttonmap.py
+          sparse-checkout-cone-mode: false
+      # 1: files changed; anything else is an error of the check itself (an unreachable pin, say), on stderr
+      - run: |
+          status=0
+          python3 tests/panel_sync.py --changed HEAD >changed.txt || status=$?
+          if [ "$status" = 1 ]; then
+            sed 's/^/::error::/' changed.txt
+            echo "::error::carry these changes over, then move the pin (docs/development.md)"
+          elif [ "$status" != 0 ]; then
+            echo "::error::the check itself failed (exit status $status): see the log above"
+          fi
+          exit "$status"
+        env:
+          AVIONICS_PANEL: avionics-panel

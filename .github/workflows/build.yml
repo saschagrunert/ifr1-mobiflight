@@ -1,26 +1,28 @@
 name: build
-# Lints and tests the generator, on the newest Python and on 3.10, the oldest it runs on (docs/development.md),
-# the cards' print test in Chromium too; writes every profile's project and the cards zip. Once every check
-# passes, a push to main, or a manual run on main, replaces the files of the latest build (the release on the tag
-# rolling), at the links README.md gives, then publishes the cards on GitHub Pages; a release that is published
-# gets the same files attached (docs/development.md#releases).
+# Lints and tests the generator on every Python it runs on, from 3.10 (docs/development.md) to the newest, the
+# cards' print test in Chromium too, and on Windows, whose projects must be Linux's to the byte; checks the copies
+# of the panel's files (tests/panel.txt); writes every profile's project, the cards zip and their SHA256SUMS, with
+# a provenance attestation. ci-ok passes once every check has. Then a push to main, or a manual run on main,
+# replaces the files of the latest build (the release on the tag rolling), at the links README.md gives, and
+# publishes the cards on GitHub Pages; a tag v* pushed on main gets a release with the same files, published once
+# they are all up (docs/development.md#releases).
 on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
-  release:
-    types:
-      - published
   workflow_dispatch:
-# Pull requests cancel their outdated runs. Every other run (a push to main, a release, a manual run) is a
-# group of its own, so none replaces another pending one.
+# Pull requests cancel their outdated runs. Every other run (a push to main, a tag, a manual run) is a group of
+# its own, so none replaces another pending one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions: {}
 jobs:
-  # -rs lists what skips, with the reason; REQUIRE_BROWSER fails the print test where it would skip
+  # -rs lists what skips, with the reason; REQUIRE_BROWSER fails the print test where it would skip. The suite
+  # takes seconds, so every Python version from the floor to the newest runs it.
   test:
     name: lint and tests (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04
@@ -30,11 +32,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
           - python: "3.15"
             browser: true
-          - python: "3.10"
-            browser: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,13 +43,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install --require-hashes -r .github/requirements-test.txt
-      # Chromium, and the fonts it prints the cards in (.github/fonts.conf), which must all be found
+      # wheels only: a source package would be built with tools pip fetches unpinned
+      - run: |
+          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
+      # Chromium, and the fonts it prints the cards in, kept in the repository (.github/fonts.conf), which must
+      # all be found
       - if: matrix.browser
         run: |
-          python -m pip install --require-hashes -r .github/requirements-print.txt
+          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-print.txt
           python -m playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends fonts-roboto-unhinted fonts-liberation fonts-dejavu-core
           for family in "Roboto Condensed" "Liberation Sans" "DejaVu Sans"; do
             FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf fc-list : family | tr , "\n" | grep -qx "$family" ||
               { echo "::error::no $family in .github/fonts.conf's folders"; exit 1; }
@@ -60,9 +63,11 @@ jobs:
       - run: python -m pytest -v -rs
         env:
           REQUIRE_BROWSER: ${{ matrix.browser && '1' || '' }}
-  # Every profile for the Octavi IFR-1, which MobiFlight binds to the one connected, and a zip with the
-  # quick-reference card and cheat sheet of every profile. Each project's name ends in the commit's date and short
-  # hash: git archive fills in mobiflight/version.py, as in a release's source code.
+  # Every profile for the Octavi IFR-1, which MobiFlight binds to the one connected, a zip with the quick-reference
+  # card and cheat sheet of every profile, and SHA256SUMS, their hashes. Built on Python 3.10, the floor, which the
+  # Windows job compares with the newest. Each project's name ends in the commit's date and short hash: git
+  # archive fills in mobiflight/version.py, as in a release's source code. Kept 90 days, so a re-run of the
+  # latest build's or a release's update finds them.
   profiles:
     name: MobiFlight profiles
     runs-on: ubuntu-24.04
@@ -76,31 +81,175 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      # a release's cards zip links that release's projects and docs, every other run's the latest build's
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      # a v* tag's cards zip links that release's projects and docs, every other run's the latest build's
       - env:
-          TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: |
           git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
           # each profile's key and name, for the latest build's notes
-          python3 -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in sorted(F)]" >profiles.tsv
+          python -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in sorted(F)]" >profiles.tsv
           # the commit's date and short hash, for the latest build's title
-          python3 -c "from mobiflight.version import VERSION; print(VERSION)" >version.txt
+          python -c "from mobiflight.version import VERSION; print(VERSION)" >version.txt
           grep -qx '[0-9-]*, [0-9a-f]\{7\}' version.txt
           while IFS=$'\t' read -r family _; do
-            python3 -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
+            python -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
           done <profiles.tsv
-          python3 -m mobiflight --cards avionics-panel-ifr1-cards.zip ${TAG:+--tag "$TAG"}
+          python -m mobiflight --cards avionics-panel-ifr1-cards.zip ${TAG:+--tag "$TAG"}
           grep -q '"Name": "Avionics Panel for the IFR-1: .* ([0-9-]*, [0-9a-f]\{7\})"' avionics-panel-ifr1-g1000.mfproj
+          sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip >SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ifr1-mobiflight
           path: |
             avionics-panel-ifr1-*.mfproj
             avionics-panel-ifr1-cards.zip
+            SHA256SUMS
             profiles.tsv
             version.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
+  # A provenance attestation of the files to download, which `gh attestation verify` checks
+  # (docs/development.md#releases): in a job of its own, which runs no code of the commit, only for main and v*
+  # tags (the refs the downloads come from), never for a pull request or a fork, so no pull request's code runs
+  # with the right to sign.
+  attest:
+    name: attest the files
+    needs: profiles
+    if: >-
+      github.event_name != 'pull_request' && github.repository == 'saschagrunert/ifr1-mobiflight' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write # sign the attestation
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ifr1-mobiflight
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            avionics-panel-ifr1-*.mfproj
+            avionics-panel-ifr1-cards.zip
+            SHA256SUMS
+  # The tests on Windows, where users run the generator (`py -m mobiflight`), on the floor and the newest Python,
+  # on the commit the Linux tests run on (a pull request's merge commit); then every profile built there from the
+  # profiles job's commit (a pull request's head), version.py and tag must be its project to the byte, and the
+  # cards zip must hold the same files (Windows' Python may compress them otherwise).
+  windows:
+    name: Windows (Python ${{ matrix.python }})
+    needs: profiles
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read # checkout
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.15"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
+      - run: python -m pytest -v -rs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: head
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ifr1-mobiflight
+          path: head/linux
+      - working-directory: head
+        env:
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        run: |
+          git -c core.abbrev=7 archive --format=zip -o version.zip HEAD mobiflight/version.py
+          python -m zipfile -e version.zip .
+          while IFS=$'\t' read -r family _; do
+            python -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
+          done <linux/profiles.tsv
+          python -m mobiflight --cards avionics-panel-ifr1-cards.zip ${TAG:+--tag "$TAG"}
+      - name: the files as built on Linux
+        working-directory: head
+        shell: python
+        run: |
+          import pathlib, zipfile
+          linux, here = pathlib.Path("linux"), pathlib.Path()
+          names = sorted(p.name for p in linux.glob("avionics-panel-ifr1-*.mfproj"))
+          built = sorted(p.name for p in here.glob("avionics-panel-ifr1-*.mfproj"))
+          if not names or names != built:
+              raise SystemExit(f"not the profiles built on Linux: {built} for {names}")
+          differ = [n for n in names if (linux / n).read_bytes() != (here / n).read_bytes()]
+          a, b = (zipfile.ZipFile(p / "avionics-panel-ifr1-cards.zip") for p in (linux, here))
+          if a.namelist() != b.namelist():
+              raise SystemExit(f"not the cards zip's files: {b.namelist()} for {a.namelist()}")
+          differ += [n for n in a.namelist() if a.read(n) != b.read(n)]
+          if differ:
+              raise SystemExit(f"not as built on Linux: {differ}")
+          print(f"{len(names)} projects and {len(a.namelist())} files of the cards zip as on Linux")
+  # The copies of the panel's files against the panel at the commit tests/panel.txt pins (tests/panel_sync.py):
+  # only what those copies are, from a sparse checkout of the panel without credentials.
+  panel:
+    name: in step with the panel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pin
+        run: echo "commit=$(sed -n 's/^pin //p' tests/panel.txt)" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saschagrunert/avionics-panel
+          ref: ${{ steps.pin.outputs.commit }}
+          path: avionics-panel
+          persist-credentials: false
+          sparse-checkout: |
+            mobiflight/
+            firmware/buttonmap.py
+            tests/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - run: |
+          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
+      - run: python -m pytest -v -rs tests/test_panel_sync.py
+        env:
+          AVIONICS_PANEL: avionics-panel
+          REQUIRE_PANEL: "1" # fail, not skip, where the checkout lacks the pin
+  # The one check a ruleset on main requires: it passes when every job above has, and fails when one failed, was
+  # cancelled or skipped, so the matrices above can change without touching the ruleset.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [test, profiles, windows, panel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
   # The cards and cheat sheets on GitHub Pages, at the links README.md gives, with the commit in their titles as
   # the latest build's: the cards zip of the latest build, unpacked without write access, published by
   # pages-deploy, once rolling holds this commit's files, which the index links (so where rolling runs, and skipped
@@ -140,7 +289,7 @@ jobs:
       id-token: write # prove the deployment's origin to Pages
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       # Only the commit whose files the latest build holds (the tag rolling) deploys, so the pages and the
       # projects they link are one commit's, and a build that finishes late does not replace a newer one's pages;
@@ -160,42 +309,137 @@ jobs:
           fi
       - id: deployment
         if: steps.tip.outputs.current == 'true'
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  # Only this job and rolling may write to the releases, this one only to the release that started the run.
+      # a failed deployment, most often Pages' own passing error, gets one more try a minute later
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # A version's release, for a tag v* pushed on main (docs/development.md#releases): only once its commit is on
+  # main and every check passed, made a draft, which nobody else sees, then given every file, then published, so
+  # nobody sees it without them; a draft written by hand for the tag gets them and is published the same way, its
+  # notes kept, and a new one gets GitHub's notes of the changes since the previous version. A tag of a
+  # pre-release (v1.1.0-rc.1) makes a pre-release, and only the highest version becomes GitHub's latest release.
+  # A failed run leaves a draft at most, and a re-run (or a manual run on the tag) finishes it. A release
+  # published before its files gets the ones it lacks, none of its own replaced, and fails where the files it has
+  # are not this build's (its tag moved). One at a time with the latest build's updates (one group), so neither
+  # sets GitHub's latest release from a state the other changes meanwhile.
   release:
-    name: attach to the release
-    needs: [test, profiles]
-    if: github.event_name == 'release'
+    name: publish the release
+    needs: [ci-ok, attest]
+    if: github.repository == 'saschagrunert/ifr1-mobiflight' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    concurrency:
+      group: releases
+      cancel-in-progress: false
+      queue: max
     permissions:
-      contents: write # upload a release asset
+      contents: write # make, fill and publish the release
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ifr1-mobiflight
       - env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release upload "$TAG" avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          status=$(gh api "repos/$GH_REPO/compare/main...$GITHUB_SHA" --jq .status)
+          if [ "$status" != identical ] && [ "$status" != behind ]; then
+            echo "::error::$TAG names $GITHUB_SHA, which is not on main ($status): no release"
+            exit 1
+          fi
+          # the published versions, pre-releases aside, and this one, lowest first: a tag without a published
+          # release (a stray one, or one whose run failed) counts for nothing
+          published=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName \
+            --jq '.[].tagName')
+          versions=$({ grep -E '^v[0-9][^-]*$' <<<"$published" | grep -vxF "$TAG" || true; echo "$TAG"; } | sort -V)
+          # a pre-release is never the latest release, and a version only where none is higher, so a fix of an
+          # older line (v1.0.1 after v1.1.0) leaves the latest release as it is
+          if [[ $TAG == *-* ]]; then
+            kind=(--prerelease --latest=false)
+          elif [ "$(tail -n 1 <<<"$versions")" = "$TAG" ]; then
+            kind=(--prerelease=false --latest)
+          else
+            kind=(--prerelease=false --latest=false)
+          fi
+          names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip SHA256SUMS)
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            # the notes of the changes since the published version below this one; without one GitHub would start
+            # them at its latest release, which can be Latest build, so the first version gets notes of its own
+            previous=$(awk -v t="$TAG" '$0 == t { print p; exit } { p = $0 }' <<<"$versions")
+            if [ -n "$previous" ]; then
+              notes=(--generate-notes --notes-start-tag "$previous")
+            else
+              readme=$GITHUB_SERVER_URL/$GH_REPO/blob/$TAG/README.md
+              notes=(--notes "The first version. Which file you need: $readme#downloads")
+            fi
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" "${notes[@]}"
+          fi
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release upload "$TAG" --clobber "${names[@]}"
+            gh release edit "$TAG" --draft=false "${kind[@]}" >/dev/null
+            exit 0
+          fi
+          # published already: by hand, before its files, or by a run of the tag before it was moved. The files it
+          # has must be this build's (the projects to the byte, the cards zip by its files); it gets the ones it
+          # lacks, and none it has is replaced, as people may have downloaded them. In published/, the files it
+          # will have: its own, and this build's where it lacks them
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          missing=() differ=()
+          mkdir published
+          for name in "${names[@]}"; do
+            [ "$name" != SHA256SUMS ] || continue
+            if ! grep -qxF "$name" <<<"$assets"; then
+              missing+=("$name")
+              cp "$name" published/
+              continue
+            fi
+            gh release download "$TAG" -p "$name" -D published
+            if [[ $name == *.zip ]]; then
+              python3 -c 'import sys, zipfile; a, b = (zipfile.ZipFile(p) for p in sys.argv[1:])
+          sys.exit(a.namelist() != b.namelist() or any(a.read(n) != b.read(n) for n in a.namelist()))' \
+                "$name" "published/$name" || differ+=("$name")
+            else
+              cmp -s "$name" "published/$name" || differ+=("$name")
+            fi
+          done
+          if [ ${#differ[@]} != 0 ]; then
+            echo "::error::$TAG is published with files of another build (was the tag moved?): ${differ[*]}"
+            exit 1
+          fi
+          # its SHA256SUMS, where it lacks one, of the files it has (a cards zip of the same files can differ in
+          # its bytes)
+          if ! grep -qxF SHA256SUMS <<<"$assets"; then
+            missing+=(SHA256SUMS)
+            (cd published && sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip >SHA256SUMS)
+          fi
+          if [ ${#missing[@]} != 0 ]; then
+            echo "::warning::$TAG was published before its files: adding ${missing[*]}"
+            gh release upload "$TAG" "${missing[@]/#/published/}"
+          fi
   # Keeps the files of the newest commit on main that passed at releases/download/rolling/<file>. The first run
   # makes the release "Latest build" and its tag rolling; each run replaces the files, then moves the tag to its
   # commit, so the tag, and the release's source code, name the commit the files were built from, and the title
   # its date and short hash, as the projects' names do. Needs immutable releases off. Updates run one at a time,
   # and every one waits its turn (queue: max), so the next one to queue, which can be an older commit's, cancels
-  # none of them: the tip's always runs, and only it replaces the files. A re-run repairs a failed update.
+  # none of them; and only a commit at or ahead of the tag's replaces the files, so a newer build is never
+  # replaced by an older one, and a commit that passes after a newer one failed still updates them. A re-run
+  # repairs a failed update (within the 90 days the files are kept; later a manual run on main). In one group with
+  # the versions' releases, so whether one is published cannot change while this sets GitHub's latest release.
   rolling:
     name: update the latest build
-    needs: [test, profiles]
+    needs: [ci-ok, attest]
     if: >-
       github.repository == 'saschagrunert/ifr1-mobiflight' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: rolling-release
+      group: releases
       cancel-in-progress: false
       queue: max
     permissions:
@@ -208,10 +452,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tip=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
-          if [ "$tip" != "$GITHUB_SHA" ]; then
-            echo "::notice::main moved on to $tip: leaving the latest build as it is"
-            exit 0
+          # the latest build's commit, if there is one yet: this commit replaces it only from at or ahead of it (or
+          # as main's tip, where main's history was rewritten)
+          rolling=$(gh api "repos/$GH_REPO/git/matching-refs/tags/rolling" \
+            --jq '.[] | select(.ref == "refs/tags/rolling") | .object.sha')
+          if [ -n "$rolling" ]; then
+            status=$(gh api "repos/$GH_REPO/compare/$rolling...$GITHUB_SHA" --jq .status)
+            if [ "$status" = diverged ]; then
+              main=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+              [ "$main" != "$GITHUB_SHA" ] || status=ahead
+            fi
+            if [ "$status" != ahead ] && [ "$status" != identical ]; then
+              echo "::notice::the latest build is $rolling, newer than $GITHUB_SHA ($status): leaving it as it is"
+              exit 0
+            fi
           fi
           title="Latest build ($(<version.txt))"
           readme=$GITHUB_SERVER_URL/$GH_REPO/blob/main/README.md
@@ -231,26 +485,52 @@ jobs:
           notes+=" card (\`avionics-panel-ifr1-<profile>-card.html\`, what every control sends) and a cheat sheet"
           notes+=" (\`-sheet.html\`, the IFR-1 with what every control does); \`index.html\` lists them all"
           notes+=" ([Downloads]($readme#downloads)), also to read on [GitHub Pages](https://saschagrunert.de/ifr1-mobiflight/)."
+          notes+=$'\n\n'"\`SHA256SUMS\` holds the files' hashes (\`sha256sum -c SHA256SUMS\`), and"
+          notes+=" \`gh attestation verify <file> -R $GH_REPO --source-ref refs/heads/main\` shows that a file was"
+          notes+=" built here, from main."
           # GitHub's latest release is this one only until a version is published (docs/development.md#releases)
           versions=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName \
             --jq '[.[] | select(.tagName != "rolling")] | length')
           if [ "$versions" = 0 ]; then latest=true; else latest=false; fi
           gh release view rolling >/dev/null 2>&1 ||
             gh release create rolling --latest="$latest" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
-          # every file to download, built in this workflow, goes up in this one call, under its own name
-          names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip)
-          gh release upload rolling --clobber "${names[@]}"
-          # then a file this run did not build goes, such as a profile that was removed (the names are
-          # letters, digits, dots and hyphens, which GitHub keeps as they are)
-          assets=$(gh release view rolling --json assets --jq '.assets[].name')
-          while IFS= read -r name; do
-            [[ -z $name || " ${names[*]} " == *" $name "* ]] || gh release delete-asset rolling "$name" --yes </dev/null
-          done <<<"$assets"
-          # the tag goes last, once every file is up, so it never names a commit whose files are not all there (a
-          # failed upload leaves it on the commit before, and a re-run repairs it). It names this commit even when
-          # main moved on during the upload, as the files are this commit's: a newer commit's run waits for this one
-          # and moves it again, and one that fails leaves the tag on the files' commit. A ref this token moves starts
-          # no workflow
+          id=$(gh api "repos/$GH_REPO/releases/tags/rolling" --jq .id)
+          assets() {
+            gh api --paginate "repos/$GH_REPO/releases/$id/assets?per_page=100" --jq '.[] | "\(.id)\t\(.name)"'
+          }
+          # every file to download, built in this workflow, goes up first under a name of its own, next.<file>,
+          # while the old files stay where the links point; a failed upload replaces none of them. A staged file
+          # a failed run left goes before.
+          list=$(assets)
+          while IFS=$'\t' read -r asset name; do
+            [[ $name != next.* ]] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$asset" </dev/null
+          done <<<"$list"
+          names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip SHA256SUMS)
+          mkdir next
+          for name in "${names[@]}"; do cp "$name" "next/next.$name"; done
+          gh release upload rolling next/*
+          # then each takes its file's name: the old file goes and the new one is renamed, so a link finds no file
+          # only for that moment (the names are letters, digits, dots and hyphens, which GitHub keeps as they are)
+          list=$(assets)
+          for name in "${names[@]}"; do
+            new=$(awk -F'\t' -v n="next.$name" '$2 == n { print $1 }' <<<"$list")
+            old=$(awk -F'\t' -v n="$name" '$2 == n { print $1 }' <<<"$list")
+            [ -n "$new" ] || { echo "::error::next.$name was not uploaded"; exit 1; }
+            [ -z "$old" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$old" </dev/null
+            gh api -X PATCH "repos/$GH_REPO/releases/assets/$new" -f name="$name" >/dev/null </dev/null
+          done
+          # then a file this run did not build goes, such as a profile that was removed, or a staged file left over;
+          # the files just renamed are this run's, and stay
+          list=$(assets)
+          while IFS=$'\t' read -r asset name; do
+            [[ -z $name || " ${names[*]} " == *" $name "* ]] ||
+              gh api -X DELETE "repos/$GH_REPO/releases/assets/$asset" </dev/null
+          done <<<"$list"
+          # the tag goes last, once every file is in place, so it never names a commit whose files are not all
+          # there (a failed update leaves it on the commit before, and a re-run repairs it). It names this commit
+          # even when main moved on during the update, as the files are this commit's: a newer commit's run waits
+          # for this one and moves it again, and one that fails leaves the tag on the files' commit. A ref this
+          # token moves starts no workflow
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/rolling" -f sha="$GITHUB_SHA" -F force=true >/dev/null
           gh release edit rolling --title "$title" --prerelease=false --latest="$latest" --target "$GITHUB_SHA" \
             --notes "$notes" >/dev/null

@@ -1,0 +1,93 @@
+# The Avionics Panel's commit whose files the copies here follow (pin), and the rule of each copy against the
+# panel's file at that commit (docs/development.md#keeping-in-step-with-the-panel); tests/test_panel_sync.py checks
+# them. For a new pin, AVIONICS_PANEL=<a checkout of the panel> python3 tests/panel_sync.py --pin REV writes the
+# hashes and lists again, keeping only the comments above the pin line; review the diff.
+#   same PATH [PANEL_PATH] SHA256   the panel's file, byte for byte (SHA256 is the panel file's)
+#   subset PATH [PANEL_PATH]        every top-level definition here is the panel's, docstrings and imports aside,
+#     allow NAME                      but these
+#   lines PATH [PANEL_PATH]         the panel's list, comments aside, but
+#     extra LINE                      lines only the IFR-1's own functions use
+#     panel-only LINE                 lines only the panel's parts use, dropped here
+# PANEL_PATH is given where the panel keeps the file elsewhere.
+pin ac23454a00743d28a252a5696d059fea2068edee
+same mobiflight/buttonmap.py firmware/buttonmap.py 86aa0c946e7670dfc2e3d10b40dcd3475650a3c0acbff968b6e64530e5cfe0fe
+subset mobiflight/families/__init__.py
+same mobiflight/families/aircraft.py ad8a54b8cdc428fc002156465a6611f5d621a4238dfb475aef93e00a845fb451
+same mobiflight/families/black_square_bonanza.py fa03cf36c317fc617247ef8a18a62ac06d23f0379830bdfdc03290bbd3d8abe6
+same mobiflight/families/g1000.py 90a6986319a221ff7db2442f44bb9aef778b565d67415654ab96de0b62654748
+same mobiflight/families/g3x.py 83a9fb7b8f24852743ed4cdfc6d2d1c6e5520fb555a8e16e0591c0d54e72ecd9
+same mobiflight/families/gns.py 56077330bfc2cd1df1b1e373abab72f16ea750ba50a854ca21816d4aeaab5424
+same mobiflight/families/gtn.py 6b15b1f7c9f9564ce9fbd4336a460f79f7d6229ee2e8383f67967b377d83a3fb
+subset mobiflight/families/part.py
+same mobiflight/families/parts.py 7e2b773fc274618eeb85658b780f8825d5af968d22a71829805f3c17a6888bb6
+same mobiflight/families/rpn.py 585db884c92f241e9e945a18865395c0f0d9aaf2dbe5dd176c917d52e7614787
+subset mobiflight/profile.py
+  allow DEFAULT_HOLD_MS
+  allow BM
+  allow VERSION_PY
+  allow button_config
+subset mobiflight/card.py
+subset mobiflight/sheet.py
+  allow _NO_KEY
+  allow controls
+subset mobiflight/sheet_text.py
+subset tests/rpn.py
+subset tests/test_mobiflight.py
+  allow BM
+  allow TABLES
+  allow KEY_DOWN
+  allow unit
+  allow test_every_key_event_is_one_the_sdk_lists
+  allow SOURCES
+  allow test_every_other_input_is_one_its_source_names
+  allow test_the_vfr_key_sets_the_squawk_asked_for
+  allow test_a_vfr_code_replaces_the_squawk_of_the_table
+  allow VNV
+  allow test_the_kfc150s_vnv_sends_on_press_alone
+  allow test_vnv_reads_the_distances_of_the_navigators_it_is_composed_with
+  allow test_the_c182t_vnv_takes_the_g1000_nxis_required_rate_first
+  allow test_shift_vnv_is_vnv
+  allow test_the_command_line_stamps_with_the_commit_of_version_py
+  allow test_a_project_is_named_as_its_download
+  allow test_the_command_line_lists_the_profiles
+  allow test_command_line_errors
+  allow test_compose_refuses_a_keyword_it_does_not_know
+  allow test_joined_navigators_send_every_ones_codes
+  allow test_a_tds_navigator_part_sends_its_tds_units_value
+lines tests/key_events.txt
+  extra AUTO_THROTTLE_TO_GA
+  extra MARKER_SOUND_TOGGLE
+  extra PITOT_HEAT_TOGGLE
+lines tests/inputs.txt
+  extra A:AUTOPILOT APPROACH HOLD
+  extra A:AUTOPILOT BACKCOURSE HOLD
+  extra A:AUTOPILOT FLIGHT DIRECTOR ACTIVE
+  extra A:AUTOPILOT HEADING LOCK
+  extra A:AUTOPILOT NAV1 LOCK
+  extra A:AUTOPILOT VERTICAL HOLD VAR:1
+  extra B:DEICE_Propeller_1_Toggle
+  extra B:FUEL_PUMP_1
+  extra B:FUEL_PUMP_1_Set
+  extra L:AvPanel_VNV_Settled
+  extra L:TipTankTransferSwitch_L
+  extra L:TipTankTransferSwitch_R
+  extra L:var_AirConditionerSwitch
+  extra L:var_FUEL_Switch_Pump_1
+  extra L:var_airConditioningBlowerSwitch
+  extra L:var_oxygenOn
+  extra L:XFER_SWITCH
+  panel-only H:GTN750_2_BACK
+  panel-only H:GTN750_2_DirectToPush
+  panel-only H:GTN750_2_ENTER
+  panel-only H:GTN750_2_GoToPage-HOME-PageProcs
+  panel-only H:GTN750_2_HomePush
+  panel-only H:GTN750_2_KnobLargeDec
+  panel-only H:GTN750_2_KnobLargeInc
+  panel-only H:GTN750_2_KnobPush
+  panel-only H:GTN750_2_KnobSmallDec
+  panel-only H:GTN750_2_KnobSmallInc
+  panel-only H:GTN750_2_MENU
+  panel-only H:GTN750_2_MSG
+  panel-only H:GTN750_2_VolDec
+  panel-only H:GTN750_2_VolInc
+  panel-only H:GTN750_2_VolPush
