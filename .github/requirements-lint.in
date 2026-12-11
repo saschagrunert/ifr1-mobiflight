@@ -1,6 +1,7 @@
-# the lint workflow's tools but markdownlint-cli2 (markdownlint/package.json), compiled with hashes into
-# requirements-lint.txt: uv pip compile --universal --python-version 3.15 --generate-hashes requirements-lint.in
-# -o requirements-lint.txt (in .github); Dependabot proposes updates (dependabot.yml)
+# the lint workflow's tools but markdownlint-cli2 (markdownlint/package.json) and actionlint (lint.yml downloads
+# its release and checks its hash: actionlint-py is a source package, which pip builds with tools it does not pin),
+# compiled with hashes into requirements-lint.txt: uv pip compile --universal --python-version 3.15
+# --generate-hashes requirements-lint.in -o requirements-lint.txt (in .github); Dependabot proposes updates
+# (dependabot.yml)
 typos==1.53.0
-actionlint-py==1.7.12.25
 zizmor==1.33.1

@@ -1,11 +1,23 @@
 # Python lint for every Python file of the repository (`ruff check .`, in CI), for Python 3.10, the oldest the
-# generator runs on (docs/development.md), as in the panel's repository.
+# generator runs on (docs/development.md), as in the panel's repository, and a few more rules: ISC catches a
+# missing comma that joins two strings of a part table, RUF and PT the common slips of Python and pytest.
 line-length = 120
 target-version = "py310"
 
 [lint]
-select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4"]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "ISC", "RUF", "PT"]
 ignore = [
     "E702",   # short statements share a line on purpose, as in the panel's code
     "C408",   # dict(key=value) reads better for the part tables
+    "RUF001", "RUF002", "RUF003",  # the cards' text and the comments use × and − on purpose
+    "PT018",  # an assert of several conditions reads as one fact, with one message
 ]
+
+# TODO: the hits of these rules in files other pull requests change; drop each entry once its file's are fixed
+[lint.per-file-ignores]
+"mobiflight/families/black_square_bonanza.py" = ["RUF100"]
+"mobiflight/families/parts.py" = ["RUF100"]
+"mobiflight/ifr1_sheet.py" = ["ISC004"]
+"tests/test_card.py" = ["PT011", "RUF012"]
+"tests/test_ifr1.py" = ["ISC004", "PT007", "PT011", "RUF007", "RUF021"]
+"tests/test_mobiflight.py" = ["PT006", "PT011", "PT012", "RUF012", "RUF021"]

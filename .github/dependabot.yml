@@ -1,6 +1,7 @@
 # Keeps the workflow actions, the pinned Python tools of build.yml and lint.yml (.github/requirements-*.in, compiled
 # with their hashes into requirements-*.txt) and lint.yml's markdownlint-cli2 (.github/markdownlint) current. The
-# workflows' Python versions are moved by hand.
+# workflows' Python versions, actionlint's release (lint.yml) and the fonts of the print test (.github/fonts) are
+# moved by hand. docs/development.md#dependencies says what to do with a pull request that fails.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -13,15 +14,28 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: pip
+  # The uv ecosystem, not pip: it compiles each requirements-*.txt again with the uv pip compile command at its
+  # top (its Python version and hashes), where pip's would only edit the pins. One group per tool, with what it
+  # pulls in, so a tool whose new version cannot be compiled (one that drops Python 3.10, the floor
+  # requirements-test.txt is compiled for) holds back only its own pull request.
+  - package-ecosystem: uv
     directory: /.github
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
     groups:
-      python-tools:
-        patterns: ["*"]
+      pytest:
+        patterns: ["pytest", "colorama", "exceptiongroup", "iniconfig", "packaging", "pluggy", "pygments", "tomli",
+                   "typing-extensions"]
+      ruff:
+        patterns: ["ruff"]
+      playwright:
+        patterns: ["playwright", "greenlet"]
+      typos:
+        patterns: ["typos"]
+      zizmor:
+        patterns: ["zizmor"]
   - package-ecosystem: npm
     directory: /.github/markdownlint
     schedule:
