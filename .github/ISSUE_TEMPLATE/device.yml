@@ -12,15 +12,15 @@ body:
     attributes:
       label: Profile
       description: >-
-        The project's name as MobiFlight shows it, which ends in its build (as Avionics Panel for the IFR-1:
-        G1000 NXi (2026-12-05, 1a2b3c4)), and the aircraft you flew it in.
+        The project's name as MobiFlight shows it, which ends in its build, as in "Avionics Panel for the
+        IFR-1: G1000 NXi (2026-12-05, 1a2b3c4)"; and the aircraft you flew it in.
     validations:
       required: true
   - type: input
     id: versions
     attributes:
       label: Versions
-      description: MobiFlight's version, and the IFR-1's firmware if you know it.
+      description: MobiFlight's version (Help, About), and the IFR-1's firmware if you know it.
       placeholder: MobiFlight 11.3.1.5, IFR-1 firmware 1.1
     validations:
       required: true
@@ -30,7 +30,9 @@ body:
       label: What works and what does not
       description: >-
         Mode, control and what happened, by the item of To check on the device where there is one. For a
-        control that does nothing or the wrong thing, what MobiFlight's log shows for it helps.
+        control that does nothing or the wrong thing, MobiFlight's log helps: in Extras, Settings, General,
+        turn on Show Log Panel and set Log Level to Debug, try the control again, then choose Extras, Copy logs
+        to clipboard and paste the log here.
     validations:
       required: true
   - type: textarea

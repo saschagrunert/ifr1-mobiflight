@@ -1,5 +1,5 @@
 """py -m mobiflight --ifr1 g1000 [--vfr 1200]   (python3 -m mobiflight ... on Linux and macOS)
-py -m mobiflight --cards ifr1-cards.zip
+py -m mobiflight --cards ifr1-cards.zip [--vfr 1200]
 py -m mobiflight --list
 
 Writes the MobiFlight project of a profile for the Octavi IFR-1 (ifr1.py), which MobiFlight binds to the one IFR-1
@@ -50,8 +50,8 @@ def main(argv=None):
     what.add_argument("--list", action="store_true", help="list the profiles, and write nothing")
     parser.add_argument("--vfr", metavar="CODE",
                         help=f"the squawk a tap of the swap key sets in XPDR and MODE (default: {parts.VFR} as in "
-                             "EASA's airspace; 1200 in the US)")
-    parser.add_argument("-o", "--output", metavar="OUT.mfproj", help="default: avionics-panel-ifr1-PROFILE.mfproj")
+                             "EASA's airspace; 1200 in the US), and with --cards the one the cheat sheets name")
+    parser.add_argument("-o", "--output", metavar="OUT.mfproj", help=f"default: {ifr1.filename('PROFILE')}")
     parser.add_argument("--stamp", metavar="TEXT", default=profile.VERSION,
                         help="the text in brackets after the project's, the card's or the sheet's name, as the date "
                              f"and short hash of the commit (default: {profile.VERSION or 'none'}, from "
@@ -68,8 +68,8 @@ def main(argv=None):
             parser.error("--list lists the profiles: it takes no other option")
         print(listing())
         return
-    if args.cards is not None and others("cards", "stamp", "tag"):
-        parser.error("--cards takes no other option but --stamp and --tag")
+    if args.cards is not None and others("cards", "stamp", "tag", "vfr"):
+        parser.error("--cards takes no other option but --stamp, --tag and --vfr")
     if args.tag is not None and args.cards is None:
         parser.error("--tag is for --cards alone")
     for option, value in (("--cards", args.cards), ("--output", args.output)):
@@ -79,13 +79,19 @@ def main(argv=None):
     try:
         if args.cards:
             from mobiflight import ifr1_card
+            if args.vfr is not None:
+                try:
+                    parts.vfr(args.vfr)                     # the VFR code, checked once
+                except ValueError as e:
+                    parser.error(str(e))
             with replacing(args.cards, binary=True) as f, zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
                 for key in sorted(FAMILIES):
                     one_card, one_sheet = cards.files(key)
-                    one = ifr1.build(key)
+                    one = ifr1.build(key, args.vfr)
                     z.writestr(entry(one_card), ifr1_card.page(one, args.stamp))
                     z.writestr(entry(one_sheet), ifr1_card.page(one, args.stamp, words=True))
-                z.writestr(entry("index.html"), cards.index(dict(sorted(FAMILIES.items())), args.stamp, args.tag))
+                z.writestr(entry("index.html"), cards.index(dict(sorted(FAMILIES.items())), args.stamp, args.tag,
+                                                             args.vfr))
             print(f"wrote {args.cards}: {len(FAMILIES)} cards and cheat sheets, and their index", file=sys.stderr)
             return
         try:
