@@ -345,7 +345,7 @@ _SELECTED = "(A:AUTOPILOT ALTITUDE LOCK VAR:1, feet)"
 # times the stall speed, clean), 5 is 1 for a descent too fast (at 95 % of Vne, the airspeed indicator's barber pole,
 # or faster; register 7 holds that speed). A speed the aircraft does not give (0) guards nothing: a barber pole of 0
 # must not stop every descent
-_GUARDS = ("(A:AIRSPEED INDICATED, knots) sp5 l5 (A:DESIGN SPEED VS1, knots) 1.3 * < sp6 "
+_GUARDS = ("(A:AIRSPEED INDICATED, knots) s5 (A:DESIGN SPEED VS1, knots) 1.3 * < sp6 "
            "(A:AIRSPEED BARBER POLE, knots) 0.95 * sp7 l5 l7 < ! l7 0 > and sp5")
 # what VNV keeps for the recalculation (follow()): that it follows, the rate it set last (ft/min, signed) and when it
 # next works the rate out (seconds of the sim's clock)
@@ -362,13 +362,15 @@ def _rate(distances, required):
     """The vertical speed to the selected altitude at the active waypoint, by registers 0 (Δ, ft), 1 (the distance,
     nm), 2 (the ground speed, kt) and 3 (the rate, ft/min, signed: below 0 a descent), then register 4: the rate
     rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 2000 ft/min up; and the speed guards in 5 and 6
-    (_GUARDS). The required rate (a descent) goes first in a descent of 300 ft/min or more. Leaves nothing on the
+    (_GUARDS). The required rate (a descent) goes first in a descent of 300 ft/min or more; without one the rate is
+    worked out alone, the test that would give way to it left out, so the code stays short. Leaves nothing on the
     stack."""
     first, *rest = distances
+    worked_out = "0 sp3 l1 0 > l2 30 > and if{ l0 l2 * l1 60 * / sp3 }"
     return " ".join([
         f"{first} sp1", *(f"l1 0 > ! if{{ {d} sp1 }}" for d in rest),
         f"{_SELECTED} (A:INDICATED ALTITUDE, feet) - sp0 (A:GROUND VELOCITY, knots) sp2",
-        f"{required or 0} sp3 l3 neg 300 < l0 0 > or if{{ 0 sp3 l1 0 > l2 30 > and if{{ l0 l2 * l1 60 * / sp3 }} }}",
+        f"{required} sp3 l3 neg 300 < l0 0 > or if{{ {worked_out} }}" if required else worked_out,
         "l3 abs 100 / near 100 * 300 max l3 0 > if{ 2000 } els{ 1500 } min l3 0 < if{ neg } sp4", _GUARDS,
     ])
 
@@ -428,8 +430,9 @@ def follow(distances=(GPS_DISTANCE,), required=None):
     hand), and with a speed guard: a climb too slow levels off (0 ft/min), a descent too fast eases to 300 ft/min
     (_GUARDS). update, every VNV_INTERVAL seconds while the sim's VS flag is on (a stale VNV_ACTIVE, left by another
     flight or by the panel's project alone, sends nothing before watch stops it): the rate worked out anew and set;
-    where it may not be flown (100 ft or less to go, no distance, a speed guard) it eases a descent to 300 ft/min or
-    levels a climb off, and stops. Each leaves nothing on the stack."""
+    where it may not be flown (100 ft or less to go, no distance, a speed guard) it eases toward the selected
+    altitude at 300 ft/min, up or down, but levels a climb too slow off (0 ft/min), and stops. Each leaves nothing
+    on the stack."""
     rate = f"(L:{VNV_RATE}, Number)"
     held = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) {rate} - abs 50 <"
     watch = " ".join([
@@ -439,10 +442,10 @@ def follow(distances=(GPS_DISTANCE,), required=None):
         f"els{{ {rate} 0 > l6 and if{{ 0 {_SET_VS} {_STOP} }}",
         f"els{{ {rate} 0 < l5 and if{{ 300 neg {_SET_VS} {_STOP} }} }} }} }}",
     ])
-    # where the rate may not be flown: 300 ft/min down toward a selected altitude below, level (0) toward one above, as
-    # a climb that may not be flown may be one too slow; in the rate's place, and stop (one set for both, as the code
-    # must fit MobiFlight's message)
-    ease = f"l0 0 < 300 * neg sp4 {_STOP}"
+    # where the rate may not be flown: 300 ft/min toward the selected altitude, down to one below, up to one above
+    # but level (0) in a climb too slow (register 6, _GUARDS), as (climb not too slow) − (descent) is 1, -1 or 0; in
+    # the rate's place, and stop (one set for all, as the code must fit MobiFlight's message)
+    ease = f"l0 0 > l6 ! and l0 0 < - 300 * sp4 {_STOP}"
     update = (f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) > and (A:AUTOPILOT VERTICAL HOLD, Bool) and "
               f"if{{ {_rate(distances, required)} {_FLYABLE} ! if{{ {ease} }} {_fly(start=False)} }}")
     return watch, update
@@ -460,7 +463,7 @@ def follow(distances=(GPS_DISTANCE,), required=None):
 KAP140_VS = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) and if{ 0 (>K:AP_PANEL_VS_ON) }"
 
 
-def KAP140_VNV(**kwargs):    # noqa: N802 (named as the other autopilots' VNV)
+def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
     """VNV's entry, of the distances and required rate (part.compose): VS and the rate pressed, the rate again let go"""
     return {"press": descent(before=KAP140_VS, **kwargs), "release": descent(**kwargs)}
 

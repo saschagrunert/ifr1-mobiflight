@@ -15,9 +15,10 @@ from mobiflight import __main__ as cli
 from mobiflight import cards, ifr1
 from mobiflight.families import FAMILIES, parts
 
-PAGES = sorted(os.path.relpath(p, ROOT) for p in [os.path.join(ROOT, "README.md"),
-                                                  *glob.glob(os.path.join(ROOT, "docs", "*.md"))])
-TEMPLATES = sorted(os.path.relpath(p, ROOT)
+# the pages by their paths from the repository's folder with "/", as the docs link them, on Windows too
+PAGES = sorted(os.path.relpath(p, ROOT).replace(os.sep, "/")
+               for p in [os.path.join(ROOT, "README.md"), *glob.glob(os.path.join(ROOT, "docs", "*.md"))])
+TEMPLATES = sorted(os.path.relpath(p, ROOT).replace(os.sep, "/")
                    for p in glob.glob(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "*.yml")))
 LINK = re.compile(r"\]\(([^)\s]+)\)")            # [text](target)
 REFERENCE = re.compile(r"\]\[([^\]]+)\]")         # [text][label]
@@ -102,9 +103,14 @@ def test_the_docs_name_one_version_of_mobiflight():
     assert len(set.union(*versions.values())) == 1, versions
 
 
+# a placeholder of the docs' command lines, and a value of it the command takes
+PLACEHOLDERS = {"CODE": "1200", "JS-GUID": "JS-00000000-0000-0000-0000-000000000000"}
+
+
 def commands():
-    """(page, arguments) of each command line the docs give, an option in brackets as given"""
-    return [(page, shlex.split(line.replace("[", "").replace("]", "")))
+    """(page, arguments) of each command line the docs give, an option in brackets as given, a placeholder as
+    PLACEHOLDERS has it"""
+    return [(page, [PLACEHOLDERS.get(arg, arg) for arg in shlex.split(line.replace("[", "").replace("]", ""))])
             for page in PAGES for line in re.findall(r"(?:python3|py) -m mobiflight([^`\n]*)", raw(page))]
 
 

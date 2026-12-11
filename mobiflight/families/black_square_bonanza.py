@@ -68,7 +68,7 @@ _VS_ENG = (f"(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT VERTICAL HOLD, Bool) ! and 
 _RNAV_DISTANCE = "(L:var_rnavDrivesHsi, Bool) (L:var_RNAV_DME, Number) *"
 
 
-def KFC150_VNV(**kwargs):    # noqa: N802 (named as the other autopilots' VNV)
+def KFC150_VNV(**kwargs):    # named as the other autopilots' VNV
     """VNV's code, of the distances and required rate (part.compose): the rate, then VS ENG, on press alone, as the
     panel sent it when VNV worked in flight. Not the KAP 140's second step (parts.KAP140_VNV): the IFR-1's VNV, which
     set the rate again on release, AP_VS_VAR_SET_ENGLISH sent to the KAS 297B just after VS ENG (the guide: it keeps
@@ -250,13 +250,17 @@ _SET_BOTH_BARO = "16 * near sp0 l0 (>K:KOHLSMAN_SET) 2 l0 (>K:2:KOHLSMAN_SET)"
 _STD_BOTH_BARO = "1 (>K:BAROMETRIC_STD_PRESSURE) 2 (>K:BAROMETRIC_STD_PRESSURE)"
 
 
-def _baro_step(operator):
-    return f"{parts.BARO} 0.3386389 / near 1 {operator} 0.3386389 * {_SET_BOTH_BARO} {parts.FORGET_BARO}"
+def _baro_step(operator, steps):
+    return f"{parts.BARO} 0.3386389 / near {steps} {operator} 0.3386389 * {_SET_BOTH_BARO} {parts.FORGET_BARO}"
+
+
+def baro_steps(steps=1):
+    """BARO_UP and BARO_DN, so many steps at once (the IFR-1's BARO outer ring takes ten)"""
+    return {"BARO_UP": _baro_step("+", steps), "BARO_DN": _baro_step("-", steps)}
 
 
 _BOTH_ALTIMETERS = {
-    "BARO_UP": _baro_step("+"),
-    "BARO_DN": _baro_step("-"),
+    **baro_steps(),
     # on STD with none kept, STD on both again (the right-hand one may have been set apart)
     "BARO_STD": parts.std_toggle(parts.KEPT_BARO, parts.BARO, _STD_BOTH_BARO, _SET_BOTH_BARO, _STD_BOTH_BARO),
 }

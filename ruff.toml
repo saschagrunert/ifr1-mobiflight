@@ -12,12 +12,3 @@ ignore = [
     "RUF001", "RUF002", "RUF003",  # the cards' text and the comments use × and − on purpose
     "PT018",  # an assert of several conditions reads as one fact, with one message
 ]
-
-# TODO: the hits of these rules in files other pull requests change; drop each entry once its file's are fixed
-[lint.per-file-ignores]
-"mobiflight/families/black_square_bonanza.py" = ["RUF100"]
-"mobiflight/families/parts.py" = ["RUF100"]
-"mobiflight/ifr1_sheet.py" = ["ISC004"]
-"tests/test_card.py" = ["PT011", "RUF012"]
-"tests/test_ifr1.py" = ["ISC004", "PT007", "PT011", "RUF007", "RUF021"]
-"tests/test_mobiflight.py" = ["PT006", "PT011", "PT012", "RUF012", "RUF021"]
