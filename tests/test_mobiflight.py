@@ -1,8 +1,12 @@
 """The profiles' tables (mobiflight/families/), as in the panel's repository: the tables against the panel's button
 map, their codes run (tests/rpn.py), the parts they are joined from, and the command line's own parts."""
+import importlib
 import json
 import os
 import re
+import subprocess
+import sys
+import zipfile
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +16,9 @@ from mobiflight import ifr1, profile
 from mobiflight.families import FAMILIES, UNIT_NAVIGATORS, g1000, gtn, navigators, part, parts
 from mobiflight.families import black_square_bonanza as bksq
 from mobiflight.families.rpn import h, k
+from tests import rpn
 from tests.rpn import NUMBER, READ, REGISTER, TOKEN, every_path, run, sets, well_formed
+from tests.rpn import unit as unit_of
 
 BM = profile.BM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +69,26 @@ def test_every_button_is_mapped_or_listed_as_unmapped(key):
         assert all(reason for reason in family.UNMAPPED[device].values())
 
 
+def test_every_profile_is_joined_from_parts():
+    # one shape: compose()'s, with the parts it is made of
+    for key, family in FAMILIES.items():
+        kinds = [p.split("-")[0] for p in family.PARTS]
+        assert sorted(set(kinds)) == ["autopilot", "cockpit", "navigator"] and len(kinds) >= 3, key
+    assert FAMILIES[BONANZA].PARTS == ("autopilot-kfc150", "cockpit-bendix-king",
+                                       "navigator-black-square-bonanza-unit1", "navigator-black-square-bonanza-unit2")
+
+
+def test_one_navigator_named_by_unit_goes_in_both_units():
+    # PMS50 names its GTN by the COM it is on (GTN750_, GTN750_2_): a GTN 750 in each unit works one each, where two
+    # of any other navigator would share every code
+    def every_code(one):
+        return {code for table in one.DEVICE.values() for entry in table.values()
+                for code in profile.actions(entry).values()}
+    for unit in sorted(UNIT_NAVIGATORS):
+        assert bool(every_code(UNIT_NAVIGATORS[unit](1)) & every_code(UNIT_NAVIGATORS[unit](2))) == \
+            ("pms50" not in unit), unit
+
+
 def uses(code):
     """The numbers and signs a code holds and what it sets, in the code's order: 10,+,K:HEADING_BUG_SET (a space
     in a variable's name as _). What a code reads and decides by is for the tests that run it."""
@@ -94,56 +120,12 @@ def test_every_path_finds_a_branch_that_leaves_the_stack_unbalanced():
             every_path(code)
 
 
-# the L: variables a key on the right goes down on, once (ifr1._shared() is linear in the buttons)
-KEY_DOWN = frozenset(f"L:{ifr1._key_down(b)}" for b in ifr1.BUTTONS if ifr1._shared(b))
-
-
-def unit(variable):
-    """The unit a variable is read in: degrees for a heading or course, millibars for the altimeter's setting, inHg
-    for the one the COWS DA40's standby is set from, feet for an altitude, knots for the ground speed, nmiles for
-    the GPS's distance, number for an index, the G1000's CDI source, a dimmer, a selector, a valve, a pump's switch
-    or an L: variable's distance, feet per minute for a rate, enum for a state, bool for a flag (an autopilot's
-    mode, as AUTOPILOT HEADING LOCK, which the IFR-1's lights read, or the IFR-1's own state, as a key that is
-    down, but its squawk digit, its AP rings' window and the keys on the right's shared flags, numbers)"""
-    if variable.startswith("AUTOPILOT ") and variable.endswith((" LOCK", " HOLD")):
-        return "bool"
-    if variable == f"L:{ifr1.SQUAWK_DIGIT}":
-        return "number"                                  # the IFR-1's squawk digit selected, 0 to 3
-    if variable in (f"L:{ifr1.AP_WINDOW}", f"L:{ifr1.AP_MODE}"):
-        return "number"                                  # the sim's time the AP rings' window closes at; a mode
-    if variable in KEY_DOWN:
-        return "number"                                  # the button a key on the right went down on (ifr1._key_mark)
-    if ifr1.STATE in variable:
-        return "bool"
-    if re.search(r"HEADING|OBS|RADIAL|NAV LOCALIZER", variable):
-        return "degrees"
-    if variable.startswith("KOHLSMAN SETTING MB"):
-        return "millibars"
-    if variable.startswith("KOHLSMAN SETTING HG"):
-        return "inhg"                                    # the PFD's, which the DA40's standby takes (aircraft.py)
-    if variable in ("INDICATED ALTITUDE", "AUTOPILOT ALTITUDE LOCK VAR"):
-        return "feet"
-    if variable in ("GROUND VELOCITY", "AIRSPEED INDICATED", "AIRSPEED BARBER POLE", "DESIGN SPEED VS1"):
-        return "knots"
-    if variable in ("E:SIMULATION TIME", "E:ABSOLUTE TIME"):
-        return "seconds"                                 # the sim's clock, VNV's recalculation (parts.follow)
-    if variable == "AUTOPILOT VERTICAL HOLD VAR":
-        return "feet per minute"
-    if variable.endswith(("AvPanel_VNV_Rate", "AvPanel_VNV_Next", parts.VNV_SETTLED, parts.KEPT_AT)):
-        return "number"                                  # and the sim's time a setting was kept at (parts.keep)
-    if variable == "GPS WP DISTANCE":
-        return "nmiles"
-    if variable == "TRANSPONDER CODE":
-        return "number"                                  # its digits (parts.CODE)
-    if variable.endswith("AvionicsPanel_Squawk"):
-        return "number"                                  # the code VFR kept, as its digits (parts.vfr)
-    if variable.endswith("Required_VS"):
-        return "feet per minute"
-    if variable.endswith(("SELECTED", "PFD_CDI_Source", "LightingKnob", "dmeMode", "RadarTilt", "DistanceNM",
-                          "RNAV_DME", "AvionicsPanel_Baro", "AvionicsPanel_Standby_Baro", "KOHLSMAN SETTING HG:2",
-                          "oxygenOn", "Switch_Pump_1")):
-        return "number"
-    return "enum" if variable.endswith("STATE") else "bool"
+def test_every_path_refuses_a_code_of_too_many_branches():
+    # 2 ** its if{ blocks runs: one past the cap fails at once, before the tests grow slow; the cap is the limit
+    branch = "(A:AUTOPILOT MASTER, Bool) if{ 1 (>L:x) }"
+    every_path(" ".join([branch] * rpn.MAX_IFS))
+    with pytest.raises(AssertionError, match=f"{rpn.MAX_IFS + 1} if{{ blocks take"):
+        every_path(" ".join([branch] * (rpn.MAX_IFS + 1)))
 
 
 @TABLE
@@ -155,7 +137,7 @@ def test_reads_use_the_unit_of_their_kind(key):
                 if read[3]:                              # a B: input event's value, read without a unit
                     continue
                 variable = read[1].split(":")[0] if read[1] else read[2] or read[4]
-                assert token.rsplit(", ", 1)[1][:-1].lower() == unit(variable), (button, token)
+                assert token.rsplit(", ", 1)[1][:-1].lower() == unit_of(variable), (button, token)
 
 
 # the H: events of each device by their prefixes, in their exact case (and no TDS GTN by Black Square's L: variables,
@@ -431,7 +413,7 @@ def test_units_share_only_the_adf_and_one_cdi(key):
     for button in set(device[1]) & set(device[2]):
         if device[1][button] == device[2][button]:
             assert button.startswith("ADF_") or button in ("CDI", "OBS") \
-                or key in G1000 and not button.startswith(("COM_", "NAV_")), button
+                or (key in G1000 and not button.startswith(("COM_", "NAV_"))), button
 
 
 @FAMILY
@@ -574,9 +556,9 @@ SETS = {
         RANGE_CW=H:AS530_RNG_Dezoom S_DN=H:KAP140_Push_DN S_ENT=H:AS530_ENT_Push S_ENT@2=H:AS430_ENT_Push
         S_PAN_DN=K:COM2_VOLUME_DEC S_PAN_UP=K:COM2_VOLUME_INC S_RANGE_CCW=H:AS430_RNG_Zoom S_RANGE_CW=H:AS430_RNG_Dezoom
         S_UP=H:KAP140_Push_UP
-        S_VNV=-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         UP=H:KAP140_Push_UP VNAV=H:AS530_VNAV_Push
-        VNV=-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
     "gtn": """
@@ -603,9 +585,9 @@ SETS = {
         RANGE_CW=0,K:GPS_PAGE_KNOB_DEC S_DN=H:KAP140_Push_DN S_PAN_DN=26,K:GPS_BUTTON2 S_PAN_UP=28,K:GPS_BUTTON2
         S_PTR=26,K:GPS_BUTTON1/28,K:GPS_BUTTON1 S_RANGE_CCW=24,K:GPS_PAGE_KNOB_INC S_RANGE_CW=24,K:GPS_PAGE_KNOB_DEC
         S_UP=H:KAP140_Push_UP
-        S_VNV=0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         UP=H:KAP140_Push_UP
-        VNV=0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
     BONANZA: """
@@ -667,7 +649,7 @@ SETS = {
         TEST=20,L:var_AutopilotStartupCounter,1,L:var_md41Test/0,L:var_md41Test
         UP=100,K:AP_ALT_VAR_INC,K:AP_VS_VAR_INC,K:AP_PITCH_REF_INC_UP
         VNAV=H:AS530_VNAV_Push
-        VNV=0,0,-,0,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,H:kas297b_VsButton,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=0,0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,H:kas297b_VsButton,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         VS=H:kas297b_VsButton XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1 YD=K:YAW_DAMPER_TOGGLE
     """,
     "cows-da40": """
@@ -831,10 +813,7 @@ def test_a_vfr_code_replaces_the_squawk_of_the_table():
     # a table's VFR toggle keeps its code unless one is asked for, 1200 included, and its way to select ALT; a VFR
     # key that sets no squawk, or a squawk without the toggle, takes no code
     def command(entry, vfr):
-        class Family:
-            NAME = "test"
-            DEVICE = {1: {"VFR": entry}, 2: {}}
-        return profile.tables(Family, vfr)[1]["VFR"]
+        return profile.tables(SimpleNamespace(NAME="test", DEVICE={1: {"VFR": entry}, 2: {}}), vfr)[1]["VFR"]
 
     ident, alt = k("XPNDR_IDENT_ON"), h("TransponderALT")
     assert command(parts.vfr(), None) == parts.vfr()
@@ -1401,6 +1380,20 @@ def test_vnvs_recalculation_works_the_rate_out_every_30_seconds():
     assert updated(**{"E:SIMULATION TIME": due, "AUTOPILOT VERTICAL HOLD": 0}) == []
 
 
+def test_vnvs_recalculation_eases_toward_the_selected_altitude_either_way():
+    # within 100 ft of it: 300 ft/min up to one above, down to one below, but level (0) in a climb too slow (below 1.3
+    # times the stall speed, 78 kt here), then stop
+    _, update = parts.follow()
+    due, stop = NOW + 31, (f"L:{parts.VNV_ACTIVE}", 0)
+    for case, eased in ((flight(4920, 5000, gps=10, ias=120), 300), (flight(4920, 5000, gps=10, ias=70), 0),
+                        (flight(5080, 5000, gps=10, ias=120), -300), (flight(5080, 5000, gps=10, ias=70), -300),
+                        (flight(8000, 4000, 30, gps=20), -300),           # 30 kt or less over the ground
+                        (flight(3000, 7500, 25, gps=20), 300)):
+        assert run(update, {**case, **FOLLOWING, "E:SIMULATION TIME": due}) == [
+            stop, ("K:AP_VS_VAR_SET_ENGLISH", eased), (f"L:{parts.VNV_RATE}", eased),
+            (f"L:{parts.VNV_NEXT}", due + parts.VNV_INTERVAL)], case
+
+
 def test_the_c182t_vnv_takes_the_g1000_nxis_required_rate_first():
     # the NXi's VSR, rounded and clamped, when it descends at 300 ft/min or more; else the calculation, also for a
     # climb, where a VSR (a descent) does not apply
@@ -1514,7 +1507,7 @@ def test_actions_take_a_press_a_release_or_both():
     assert profile.actions({"release": "b", "long": "c"}) == {"onRelease": "b", "onLongRelease": "c"}
     assert profile.actions({"hold": "a"}) == {"onHold": "a"}
     for bad in ({}, {"repeat": "a"}):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="not a table entry"):
             profile.actions(bad)
 
 
@@ -1523,9 +1516,9 @@ def test_the_command_line_stamps_with_the_commit_of_version_py(tmp_path, monkeyp
     # a release's files (git archive) name their commit in mobiflight/version.py; a git checkout keeps the
     # placeholder, and a project made there has no stamp unless --stamp gives one
     path = tmp_path / "version.py"
-    path.write_text('VERSION = "$Format:%cs, %h$"\n')
+    path.write_text('VERSION = "$Format:%cs, %h$"\n', encoding="utf-8")
     assert profile.version(path) is None and profile.version(tmp_path / "missing.py") is None
-    path.write_text('VERSION = "2026-11-14, 5d1c305"\n')
+    path.write_text('VERSION = "2026-11-14, 5d1c305"\n', encoding="utf-8")
     assert profile.version(path) == "2026-11-14, 5d1c305"
     monkeypatch.setattr(profile, "VERSION", profile.version(path))
     out = tmp_path / "out.mfproj"
@@ -1547,34 +1540,79 @@ def test_the_command_line_lists_the_profiles(tmp_path, monkeypatch, capsys):
     cli.main(["--list"])
     assert capsys.readouterr().out.splitlines() == [f"--ifr1: {' '.join(sorted(FAMILIES))}"]
     assert not os.listdir(tmp_path)
-    for other in (["--ifr1", "g1000"], ["-o", "x.mfproj"], ["--stamp", "x"], ["--vfr", "1200"]):
+    for other, error in ((["--ifr1", "g1000"], "argument --ifr1: not allowed with argument --list"),
+                         (["-o", "x.mfproj"], "--list lists the profiles: it takes no other option"),
+                         (["--stamp", "x"], "--list lists the profiles: it takes no other option"),
+                         (["--vfr", "1200"], "--list lists the profiles: it takes no other option"),
+                         (["--serial", "JS-62031ff0-e44e-11f1-8001-444553540000"], "it takes no other option")):
         with pytest.raises(SystemExit):
             cli.main(["--list", *other])
+        assert error in capsys.readouterr().err, other
 
 
-@pytest.mark.parametrize("args, error", [
-    (["--ifr1", "g3000"], "invalid choice: 'g3000'"),
+def test_python_runs_the_command_line():
+    # python -m mobiflight, as the README has it, from the repository's folder
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    done = subprocess.run([sys.executable, "-m", "mobiflight", "--list"], cwd=root, capture_output=True,
+                          encoding="utf-8", check=True)
+    assert done.stdout == f"--ifr1: {' '.join(sorted(FAMILIES))}\n" and done.stderr == ""
+
+
+def test_an_older_python_is_told_what_it_needs(monkeypatch):
+    # before any module whose syntax it cannot read
+    import mobiflight
+    monkeypatch.setattr(sys, "version_info", (3, 9, 18))
+    with pytest.raises(SystemExit, match=r"mobiflight needs Python 3\.10 or newer"):
+        importlib.reload(mobiflight)
+    monkeypatch.undo()
+    importlib.reload(mobiflight)
+
+
+@pytest.mark.parametrize(("args", "error"), [
+    (["--ifr1", "g3000"], "argument --ifr1: invalid choice: 'g3000'"),
     (["--ifr1", "g1000", "-o", os.path.join("missing-folder", "out.mfproj")],   # as asked, not the temporary file
      f"No such file or directory: {os.path.join('missing-folder', 'out.mfproj')}"),
     (["--ifr1", "g1000", "-o", ""], "--output names no file"),
     (["--cards", ""], "--cards names no file"),
     (["--ifr1", "g1000", "--tag", ""], "--tag is for --cards alone"),
     (["--ifr1", "g1000", "--vfr", "7008"], "not a squawk code"),
-    (["--ifr1", "g1000", "--vfr"], "--vfr: expected one argument"),
+    (["--ifr1", "g1000", "--vfr"], "argument --vfr: expected one argument"),
     (["--ifr1", "g1000", "--tag", "v1"], "--tag is for --cards alone"),
     (["--cards", "x.zip", "--vfr", "7008"], "not a squawk code"),
     (["--cards", "x.zip", "-o", "y.mfproj"], "--cards takes no other option"),
-    (["--ifr1", "g1000", "--cards", "x.zip"], "not allowed with argument --ifr1"),
-    (["--cards", "x.zip", "--list"], "not allowed with argument --cards"),
+    (["--ifr1", "g1000", "--cards", "x.zip"], "argument --cards: not allowed with argument --ifr1"),
+    (["--cards", "x.zip", "--list"], "argument --list: not allowed with argument --cards"),
     (["--cards", os.path.join("missing", "x.zip")], f"No such file or directory: {os.path.join('missing', 'x.zip')}"),
     ([], "one of the arguments --ifr1 --cards --list is required"),
+    (["--ifr1", "g1000", "-o", "-"], "--output writes a file, not to standard output: name one"),
+    (["--cards", "-"], "--cards writes a file, not to standard output: name one"),
+    (["--cards", "x.zip", "--tag", ""], "--tag names no release"),
+    (["--ifr1", "g1000", "-o", "x.json"], "--output names a .mfproj file: x.json"),
+    (["--ifr1", "g1000", "-o", "x"], "--output names a .mfproj file: x"),
+    (["--cards", "x.html"], "--cards names a .zip file: x.html"),
+    (["--ifr1", "g1000", "--stamp", "a\nb"], "--stamp has a character that does not print, as a newline"),
+    (["--ifr1", "g1000", "--stamp", "a\udcff"], "--stamp is no text"),           # a byte no encoding reads
+    (["--ifr1", "g1000", "--serial", "62031ff0"],
+     "--serial: not a joystick serial (JS- and the DirectInput instance GUID)"),
+    (["--cards", "x.zip", "--serial", "JS-62031ff0-e44e-11f1-8001-444553540000"], "--cards takes no other option"),
+    (["--list", "--ifr", "g1000"], "unrecognized arguments: --ifr g1000"),        # no abbreviation
+    (["--ifr1", "g1000", "-o", ".mfproj"], "--output names no file, only its extension: .mfproj"),
+    (["--ifr1", "g1000", "-o", os.path.join("x", ".MFPROJ")], "--output names no file, only its extension"),
+    (["--cards", ".zip"], "--cards names no file, only its extension: .zip"),
+    (["--cards", "x.zip", "--tag", "v\udcff"], "--tag is no text"),
+    (["--cards", "x.zip", "--tag", "a\nb"], "--tag has a character that does not print, as a newline"),
+    (["--cards", "x.zip", "--tag", "v 1"], "--tag names a git tag, which has no space: 'v 1'"),
 ])
 def test_command_line_errors(tmp_path, monkeypatch, capsys, args, error):
-    # each for its own reason, and no file written
+    # each for its own reason, as "mobiflight: error: ...", and no file written; the usage only where an option was
+    # wrong, not a file that could not be written (exit status 1, not 2)
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exit_:
         cli.main(args)
-    assert error in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"mobiflight: error: {error}" in err
+    written = "No such file or directory" in error
+    assert ("usage:" in err) != written and exit_.value.code == (1 if written else 2), err
     assert not os.listdir(tmp_path)
 
 
@@ -1689,16 +1727,19 @@ def test_an_output_takes_its_place_only_once_written(tmp_path):
     # through a new file in the same folder: the old one stays until the new one is whole, and the new one has the
     # mode open() would give it, or the old one's
     out = tmp_path / "x.mfproj"
-    out.write_text("old")
-    with pytest.raises(RuntimeError), cli.replacing(str(out)) as f:
-        f.write("half")
-        raise RuntimeError
-    assert os.listdir(tmp_path) == ["x.mfproj"] and out.read_text() == "old"
+    out.write_text("old", encoding="utf-8")
+    def half_written():
+        with cli.replacing(str(out)) as f:
+            f.write("half")
+            raise RuntimeError
+    with pytest.raises(RuntimeError):
+        half_written()
+    assert os.listdir(tmp_path) == ["x.mfproj"] and out.read_text(encoding="utf-8") == "old"
     with cli.replacing(str(out)) as f:
         f.write("new")
     mask = os.umask(0)
     os.umask(mask)
-    assert os.listdir(tmp_path) == ["x.mfproj"] and out.read_text() == "new"
+    assert os.listdir(tmp_path) == ["x.mfproj"] and out.read_text(encoding="utf-8") == "new"
     if os.name != "nt":
         assert out.stat().st_mode & 0o777 == 0o666 & ~mask
         out.chmod(0o640)
@@ -1707,13 +1748,59 @@ def test_an_output_takes_its_place_only_once_written(tmp_path):
         assert out.stat().st_mode & 0o777 == 0o640
 
 
+@pytest.mark.skipif(os.name == "nt", reason="no umask on Windows")
+def test_a_new_output_takes_the_mode_of_the_umask(tmp_path):
+    # as open() would make it, whatever the umask: not mkstemp()'s rw-------; the new file in the folder until then
+    # is a hidden .mobiflight-*.tmp
+    mask = os.umask(0o027)
+    try:
+        with cli.replacing(str(tmp_path / "x.mfproj")) as f:
+            (new,) = os.listdir(tmp_path)
+            assert new.startswith(".mobiflight-") and new.endswith(".tmp")
+            f.write("x\r\n")
+    finally:
+        os.umask(mask)
+    assert (tmp_path / "x.mfproj").stat().st_mode & 0o777 == 0o640
+    assert (tmp_path / "x.mfproj").read_bytes() == b"x\r\n"                 # its newlines as written
+
+
+def test_the_zips_entries_are_made_on_unix_with_one_mode_and_time():
+    # so unzip reads their mode (rw-r--r--) on any system, and their names, times and modes are the same anywhere
+    info = cli.entry("x.html")
+    assert (info.create_system, info.external_attr >> 16, info.date_time, info.compress_type) == (
+        3, 0o644, cli.STAMP, zipfile.ZIP_DEFLATED)
+
+
+def test_a_file_open_elsewhere_on_windows_is_replaced_once_let_go(monkeypatch):
+    # Windows refuses to replace a file another program has open; replacing() tries again RETRIES times, elsewhere not
+    tried, refusals = [], [2]
+
+    def replace(new, path):
+        tried.append((new, path))
+        if len(tried) <= refusals[0]:
+            raise PermissionError(13, "in use", path)
+    monkeypatch.setattr(os, "replace", replace)
+    monkeypatch.setattr(profile.time, "sleep", lambda seconds: None)
+    for name, refused, raised, tries in (("nt", 2, False, 3), ("nt", 99, True, profile.RETRIES),
+                                         ("posix", 2, True, 1)):
+        tried.clear()
+        refusals[0] = refused
+        monkeypatch.setattr(os, "name", name)
+        if raised:
+            with pytest.raises(PermissionError, match="in use"):
+                profile._replace("new", "x.mfproj")
+        else:
+            profile._replace("new", "x.mfproj")
+        assert tried == [("new", "x.mfproj")] * tries, (name, refused)
+
+
 def test_a_write_error_names_the_file_asked_for(tmp_path, monkeypatch):
     # not the new file replacing() writes first, which the user never named: in a folder that is not there, or
     # where a folder of that name takes the new file's place
     monkeypatch.chdir(tmp_path)
     (tmp_path / "out.mfproj").mkdir()
     for path in (os.path.join("missing", "x.mfproj"), "out.mfproj"):
-        with pytest.raises(OSError) as error, cli.replacing(path) as f:
+        with pytest.raises(OSError, match=r"x\.mfproj|out\.mfproj") as error, cli.replacing(path) as f:
             f.write("x")
         assert error.value.filename == path and error.value.filename2 is None, path
     assert os.listdir(tmp_path) == ["out.mfproj"]
@@ -1724,9 +1811,9 @@ def test_an_output_through_a_link_replaces_the_file_it_points_to(tmp_path):
     # as a project linked into MobiFlight's folder: the link stays and MobiFlight reads the new project
     (tmp_path / "mobiflight").mkdir()
     real, link = tmp_path / "mobiflight" / "g1000.mfproj", tmp_path / "g1000.mfproj"
-    real.write_text("old")
+    real.write_text("old", encoding="utf-8")
     link.symlink_to(real)
     with cli.replacing(str(link)) as f:
         f.write("new")
-    assert link.is_symlink() and real.read_text() == "new"
+    assert link.is_symlink() and real.read_text(encoding="utf-8") == "new"
     assert sorted(os.listdir(tmp_path / "mobiflight")) == ["g1000.mfproj"]

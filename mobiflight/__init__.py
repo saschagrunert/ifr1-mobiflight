@@ -11,3 +11,7 @@ Panel's (github.com/saschagrunert/avionics-panel), whose tables this package kee
   cards and cheat sheets, with what they share with the panel's (card.py, sheet.py, sheet_text.py's words); cards.py
   the index of them all.
 """
+import sys
+
+if sys.version_info < (3, 10):  # noqa: UP036 (before any module whose syntax an older Python cannot read)
+    sys.exit("mobiflight needs Python 3.10 or newer")

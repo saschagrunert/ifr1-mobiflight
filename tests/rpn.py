@@ -1,8 +1,11 @@
 """The simulator's RPN for the tests (tests/test_mobiflight.py, tests/test_ifr1.py): a code's tokens, what it sets, a
-run of it on given variables, and the checks every generated code passes: well_formed() and every_path()."""
+run of it on given variables, the checks every generated code passes: well_formed() and every_path(), and the unit
+each variable is read in (unit())."""
 import itertools
 import math
 import re
+
+from mobiflight.families import parts
 
 # a code's tokens: a variable, read as (A:NAME:INDEX, unit), (L:NAME, unit), (E:NAME, unit) (an environment variable,
 # as the sim's clock) or (B:NAME) (an input event's value), or set as (>X:NAME) or (>A:NAME:INDEX, unit), a number or
@@ -14,6 +17,7 @@ READ = re.compile(r"\((?:(?:A:([A-Z0-9 ]+(?::[1-9])?)|(" + L_NAME + r")), [A-Za-
                   r"(E:[A-Z ]+), [A-Za-z][A-Za-z0-9 ]*)\)")
 WRITE = re.compile(r"\(>(?:(K:(?:2:)?[A-Z0-9_]+|H:[A-Za-z0-9_-]+|" + L_NAME + r"|B:[A-Za-z0-9_]+_(?:Set|Toggle))|"
                    r"(A:[A-Z ]+:[1-9]), Enum)\)")
+MAX_IFS = 12                # every_path() runs a code 2 ** its if{ blocks times
 REGISTER = re.compile(r"(sp|s|l)([0-9])")         # a register: store and pop, store, load
 NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?|0x[0-9A-F]+")
 VALUE = re.compile(NUMBER.pattern + r"|[-+!<>%*/]|==|and|or|neg|abs|min|max|dnor|near|flr|if\{|els\{|\}|" +
@@ -117,10 +121,51 @@ def every_path(code):
     no register that no store on it set: a branch no other test runs is checked too. A path that divides by 0 there
     cannot be told apart from one a real value never takes, and is passed over. Each if{ goes either way on its own,
     so a code that tests one condition twice fails on a path no value takes (a register stored under the first test
-    and loaded under the second, say): write it so each path that loads a register stores it."""
+    and loaded under the second, say): write it so each path that loads a register stores it. The runs double with
+    each if{: a code of more than MAX_IFS fails at once, before the tests grow slow."""
     ifs = TOKEN.findall(code).count("if{")
+    assert ifs <= MAX_IFS, f"{ifs} if{{ blocks take {2 ** ifs} runs: split the code, or raise MAX_IFS: {code}"
     for way in itertools.product((True, False), repeat=ifs):
         try:
             run(code, branches=iter(way), default=1)
         except ZeroDivisionError:
             continue
+
+
+def unit(variable):
+    """The unit a variable is read in: degrees for a heading or course, millibars for the altimeter's setting, inHg
+    for the one the COWS DA40's standby is set from, feet for an altitude, knots for the ground speed, nmiles for
+    the GPS's distance, number for an index, the G1000's CDI source, a dimmer, a selector, a valve, a pump's switch
+    or an L: variable's distance, feet per minute for a rate, enum for a state, bool for a flag (an autopilot's
+    mode, as AUTOPILOT HEADING LOCK)"""
+    if variable.startswith("AUTOPILOT ") and variable.endswith((" LOCK", " HOLD")):
+        return "bool"
+    if re.search(r"HEADING|OBS|RADIAL|NAV LOCALIZER", variable):
+        return "degrees"
+    if variable.startswith("KOHLSMAN SETTING MB"):
+        return "millibars"
+    if variable.startswith("KOHLSMAN SETTING HG"):
+        return "inhg"                                    # the PFD's, which the DA40's standby takes (aircraft.py)
+    if variable in ("INDICATED ALTITUDE", "AUTOPILOT ALTITUDE LOCK VAR"):
+        return "feet"
+    if variable in ("GROUND VELOCITY", "AIRSPEED INDICATED", "AIRSPEED BARBER POLE", "DESIGN SPEED VS1"):
+        return "knots"
+    if variable in ("E:SIMULATION TIME", "E:ABSOLUTE TIME"):
+        return "seconds"                                 # the sim's clock, VNV's recalculation (parts.follow)
+    if variable == "AUTOPILOT VERTICAL HOLD VAR":
+        return "feet per minute"
+    if variable.endswith((parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED, parts.KEPT_AT)):
+        return "number"                                  # and the sim's time a setting was kept at (parts.keep)
+    if variable == "GPS WP DISTANCE":
+        return "nmiles"
+    if variable == "TRANSPONDER CODE":
+        return "number"                                  # its digits (parts.CODE)
+    if variable.endswith("AvionicsPanel_Squawk"):
+        return "number"                                  # the code VFR kept, as its digits (parts.vfr)
+    if variable.endswith("Required_VS"):
+        return "feet per minute"
+    if variable.endswith(("SELECTED", "PFD_CDI_Source", "LightingKnob", "dmeMode", "RadarTilt", "DistanceNM",
+                          "RNAV_DME", "AvionicsPanel_Baro", "AvionicsPanel_Standby_Baro", "KOHLSMAN SETTING HG:2",
+                          "oxygenOn", "Switch_Pump_1")):
+        return "number"
+    return "enum" if variable.endswith("STATE") else "bool"
