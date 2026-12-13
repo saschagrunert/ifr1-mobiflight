@@ -1085,7 +1085,9 @@ def _with_hold(button, used, plain, hold, longer, bezel):
         if _shared(button):
             return f"{mine} if{{ {' '.join(filter(None, (code, lset(down, 0))))} }}"
         return end(code)
-    two = used["hold"].entry if "hold" in used else None
+    # only VNV's hold has two steps: another entry of a press and a release (a KAP 140 key, parts.kap140_key()) goes
+    # at once, as holds() taps it
+    two = used["hold"].entry if "hold" in used and used["hold"].source == Panel(1, "VNV") else None
     if longer is None and isinstance(two, dict) and set(two) == {"press", "release"}:
         if bezel is not None:
             raise ValueError(f"{button}: a bezel key goes only with a hold of one step: {bezel!r}")

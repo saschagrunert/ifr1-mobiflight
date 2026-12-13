@@ -9,7 +9,7 @@
 #     extra LINE                      lines only the IFR-1's own functions use
 #     panel-only LINE                 lines only the panel's parts use, dropped here
 # PANEL_PATH is given where the panel keeps the file elsewhere.
-pin b8ea3333432956ea483d2bff12c7a029a39c52e4
+pin 47f9158a087e267ea198cfc0b2ca5aa7412cdcf1
 same mobiflight/buttonmap.py firmware/buttonmap.py 86aa0c946e7670dfc2e3d10b40dcd3475650a3c0acbff968b6e64530e5cfe0fe
 subset mobiflight/families/__init__.py
 same mobiflight/families/aircraft.py ad8a54b8cdc428fc002156465a6611f5d621a4238dfb475aef93e00a845fb451
@@ -19,7 +19,7 @@ same mobiflight/families/g3x.py 83a9fb7b8f24852743ed4cdfc6d2d1c6e5520fb555a8e16e
 same mobiflight/families/gns.py 56077330bfc2cd1df1b1e373abab72f16ea750ba50a854ca21816d4aeaab5424
 same mobiflight/families/gtn.py 6b15b1f7c9f9564ce9fbd4336a460f79f7d6229ee2e8383f67967b377d83a3fb
 subset mobiflight/families/part.py
-same mobiflight/families/parts.py a8fe87214ce14592acd231fed5d1494cab707661c80993af4ef23c37d4d11e41
+same mobiflight/families/parts.py e8f4b90e242e46b83706ee464bd6cddd5ec73ce7cac1f5aabb5fde9cd1476183
 same mobiflight/families/rpn.py 585db884c92f241e9e945a18865395c0f0d9aaf2dbe5dd176c917d52e7614787
 subset mobiflight/profile.py
   allow BM
