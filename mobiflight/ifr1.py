@@ -801,8 +801,11 @@ def da40_extra():
 def c182t_extra():
     """{(IFR-1 button, use): source} over the panel's, for Carenado's C182T (EXTRA): CDI held in FMS1 and FMS2 alike,
     which the G1000 NXi leaves free, the electric fuel pump, as the project the C182T is flown with switches it and as
-    in the DA40 (da40_extra()); CDI then sends its tap on release, its hold at once (HOLD_MS)"""
-    return {(f"Button_{fms}_CDI", "hold"): _ELECTRIC_PUMP for fms in ("FMS1", "FMS2")}
+    in the DA40 (da40_extra()); CDI then sends its tap on release, its hold at once (HOLD_MS). FMS1's VNAV is the
+    vertical speed calculator (the panel's VNV, as the AP knob's push held), as in the Bonanza (bonanza_extra()), as
+    the KAP 140 has no VNAV; FMS2's stays the MFD's Detail softkey."""
+    return {**{(f"Button_{fms}_CDI", "hold"): _ELECTRIC_PUMP for fms in ("FMS1", "FMS2")},
+            ("Button_FMS1_VNAV", "key"): Panel(1, "VNV")}
 
 
 # per profile: the IFR-1's uses over the panel's, as a function of no arguments (uses())
