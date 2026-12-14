@@ -153,7 +153,9 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
 - VS leaves ALT hold for VS and has no hold. The AP rings' 5 s start when VS engages.
 - Held: APR the KAP 140's REV (back course), MENU the PFD's Nearest window, CLR the MFD's charts, PROC the MFD's
   Checklist softkey, CDI the electric fuel pump (FMS1 and FMS2 alike).
-- XPDR's inner ring with ⇆ held dims the two cabin lights.
+- XPDR's inner ring with ⇆ held dims the two cabin lights. The G1000's displays stay at full brightness: the
+  profile keeps the avionics dimmer full while MobiFlight runs, and XPDR's outer ring with ⇆ held dims the
+  other panel lights.
 
 ### GFC 500 and G3X Touch
 

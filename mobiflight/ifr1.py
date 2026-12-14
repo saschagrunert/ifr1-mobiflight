@@ -228,6 +228,9 @@ BARO_COARSE = "altimeter setting ×10"
 # over, sets the standby to the PFD's setting, to 0.01 inHg, while it runs (standby_follow()), once the NXi has set it,
 # in either unit. It overwrites a standby set apart with its own knob.
 STANDBY_FOLLOWS = {"cows-da40": "AP HDG"}
+# Carenado's C182T: its avionics dimmer full, so the G1000's displays are never dimmed (aircraft.C182T_DISPLAYS), by
+# the code of the light of DISPLAYS_FULL, which MobiFlight runs over and over, and not only on a step of the dimmers
+DISPLAYS_FULL = {"carenado-c182t": "AP NAV"}
 STANDBY_FOLLOW = f"{STATE}StandbyFollow"
 STANDBY_FOLLOW_S = 2
 
@@ -923,7 +926,8 @@ def leds(family, key=None):
     FOLLOW where its VNV is the vertical speed calculator (family.VNV_ARGS), and its rate set once more as VS engages
     ahead of SETTLE's (parts.settle(): those two lights' codes have no room left), the AP rings' window watched
     ahead of the AP Master light (window_watch()), and in the profile of key the standby following the PFD ahead of
-    its light of STANDBY_FOLLOWS (standby_follow()): each leaves nothing on the stack, so the light still shows its
+    its light of STANDBY_FOLLOWS (standby_follow()) and the displays kept full ahead of its light of DISPLAYS_FULL
+    (aircraft.C182T_DISPLAYS): each leaves nothing on the stack, so the light still shows its
     read, but for the AP VS light's blinking while VNV follows (blink())"""
     autopilot = part(family, "autopilot")
     out = dict(AUTOPILOTS[autopilot].leds)
@@ -936,6 +940,9 @@ def leds(family, key=None):
     if key in STANDBY_FOLLOWS:
         light = STANDBY_FOLLOWS[key]
         out[light] = f"{standby_follow()} {out[light]}"
+    if key in DISPLAYS_FULL:
+        light = DISPLAYS_FULL[key]
+        out[light] = f"{aircraft.C182T_DISPLAYS} {out[light]}"
     return out
 
 
@@ -948,7 +955,8 @@ def light_name(ifr1_profile, light):
         vnv and light == SETTLE) else ""
     window = "; AP rings' window" if light == "AP Master" else ""
     standby = "; standby altimeter follows the PFD" if STANDBY_FOLLOWS.get(ifr1_profile.KEY) == light else ""
-    return f"{light} light: {flags}{follows}{window}{standby}"
+    displays = "; G1000 displays kept full" if DISPLAYS_FULL.get(ifr1_profile.KEY) == light else ""
+    return f"{light} light: {flags}{follows}{window}{standby}{displays}"
 
 
 # ---------------- a profile ----------------
