@@ -2,9 +2,9 @@
 
 Ready MobiFlight projects that turn the Octavi IFR-1, a desktop knob and key box with eight modes, into the
 controls of several aircraft and avionics in MSFS 2024. All you need is the IFR-1 and MobiFlight 11.3.1.5 or
-newer on Windows. The profiles are translated from those of the [Avionics Panel][panel], a separate home-built
-panel, whose name stays in the files' and projects' names: you do not need one. Only the Bonanza's VNV has
-been flown on the device yet: what to try first is in [To check on the device](docs/checks.md), and a
+newer on Windows. The profiles began as translations of those of the [Avionics Panel][panel], a separate
+home-built panel, whose name stays in the files' and projects' names: you do not need one. Only the Bonanza's
+VNV has been flown on the device yet: what to try first is in [To check on the device](docs/checks.md), and a
 [report][report] of what works and what does not is welcome.
 
 ## Downloads
@@ -42,7 +42,7 @@ For another VFR code than 7000 and what to do when nothing happens: [Setting up]
 - [VNV in the Bonanza](docs/vnv-bonanza.md): the vertical speed calculator; for the KAP 140's in the C182T,
   GNS and GTN profiles, [VNV with the KAP 140](docs/controls.md#vnv-with-the-kap-140)
 - [To check on the device](docs/checks.md): what to try first on a real IFR-1
-- [Development](docs/development.md): building the profiles, keeping in step with the panel, releases
+- [Development](docs/development.md): building the profiles, the panel's tables, releases
 
 Not affiliated with Octavi, MobiFlight, Microsoft, Garmin or the makers of the aircraft and avionics named
 here. Licensed under the [Apache License 2.0](LICENSE).

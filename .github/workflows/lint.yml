@@ -1,9 +1,8 @@
 name: lint
 # Markdown (.markdownlint-cli2.yaml), spelling (.typos.toml), the workflows (actionlint, .github/actionlint.yaml,
-# with the runner's shellcheck for their run: steps) and their security (zizmor), as the panel's lint workflow
-# does, without nix: each tool and its dependencies pinned with their hashes (.github/requirements-lint.txt,
-# .github/markdownlint/package-lock.json, actionlint's release by the hash below). Python is linted by ruff in the
-# build workflow.
+# with the runner's shellcheck for their run: steps) and their security (zizmor), without nix: each tool and its
+# dependencies pinned with their hashes (.github/requirements-lint.txt, .github/markdownlint/package-lock.json,
+# actionlint's release by the hash below). Python is linted by ruff in the build workflow.
 on:
   push:
     branches:

@@ -1,5 +1,5 @@
-# a profile for another aircraft starts as the panel's: the IFR-1's are made from its tables
+# a profile for another aircraft is asked for here: the IFR-1's tables are this repository's own
 contact_links:
   - name: Profile for another aircraft or avionics
-    url: https://github.com/saschagrunert/avionics-panel/issues/new?template=aircraft.yml
-    about: The IFR-1's profiles are made from the Avionics Panel's; ask for a new one there.
+    url: https://github.com/saschagrunert/ifr1-mobiflight/issues/new
+    about: Ask for a new one in a blank issue, naming the aircraft and its avionics.

@@ -1,8 +1,9 @@
 """The avionics parts a profile is made of, and the buttons each kind of part covers.
 
 A part maps the buttons of its kind and lists the rest of them as unmapped, with the reason; parts of different
-kinds cover different buttons, so they stack: as tabs of one MobiFlight project (the parts zip) or merged into one
-project (compose(), the generator's --autopilot, --cockpit and --navigator or --unit1 and --unit2).
+kinds cover different buttons, so they stack: as tabs of one MobiFlight project (the panel's parts zip) or merged
+into one project (compose(); the panel's generator also takes --autopilot, --cockpit and --navigator or --unit1 and
+--unit2).
 
 - autopilot: the autopilot keys and their SHIFT copies, UP and DN, and the ALT/HDG knob's altitude and heading
   (with its push, the heading bug's sync);

@@ -45,4 +45,4 @@ be its own flight plan's rather than the navigator's. With another navigator fit
 developer mode that `L:TDSGTNXI_NextWaypointDistanceNM` reads 0 ([checks](checks.md)); while it holds a
 distance, VNV takes it.
 
-[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#vnv-without-vnav

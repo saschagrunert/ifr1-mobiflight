@@ -1,11 +1,10 @@
 name: build
 # Lints and tests the generator on every Python it runs on, from 3.10 (docs/development.md) to the newest, the
-# cards' print test in Chromium too, and on Windows, whose projects must be Linux's to the byte; checks the copies
-# of the panel's files (tests/panel.txt); writes every profile's project, the cards zip and their SHA256SUMS, with
-# a provenance attestation. ci-ok passes once every check has. Then a push to main, or a manual run on main,
-# replaces the files of the latest build (the release on the tag rolling), at the links README.md gives, and
-# publishes the cards on GitHub Pages; a tag v* pushed on main gets a release with the same files, published once
-# they are all up (docs/development.md#releases).
+# cards' print test in Chromium too, and on Windows, whose projects must be Linux's to the byte; writes every
+# profile's project, the cards zip and their SHA256SUMS, with a provenance attestation. ci-ok passes once every
+# check has. Then a push to main, or a manual run on main, replaces the files of the latest build (the release on
+# the tag rolling), at the links README.md gives, and publishes the cards on GitHub Pages; a tag v* pushed on main
+# gets a release with the same files, published once they are all up (docs/development.md#releases).
 on:
   push:
     branches:
@@ -201,46 +200,12 @@ jobs:
           if differ:
               raise SystemExit(f"not as built on Linux: {differ}")
           print(f"{len(names)} projects and {len(a.namelist())} files of the cards zip as on Linux")
-  # The copies of the panel's files against the panel at the commit tests/panel.txt pins (tests/panel_sync.py):
-  # only what those copies are, from a sparse checkout of the panel without credentials.
-  panel:
-    name: in step with the panel
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read # checkout
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: pin
-        run: echo "commit=$(sed -n 's/^pin //p' tests/panel.txt)" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: saschagrunert/avionics-panel
-          ref: ${{ steps.pin.outputs.commit }}
-          path: avionics-panel
-          persist-credentials: false
-          sparse-checkout: |
-            mobiflight/
-            firmware/buttonmap.py
-            tests/
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-      - run: |
-          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
-      - run: python -m pytest -v -rs tests/test_panel_sync.py
-        env:
-          AVIONICS_PANEL: avionics-panel
-          REQUIRE_PANEL: "1" # fail, not skip, where the checkout lacks the pin
   # The one check a ruleset on main requires: it passes when every job above has, and fails when one failed, was
   # cancelled or skipped, so the matrices above can change without touching the ruleset.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [test, profiles, windows, panel]
+    needs: [test, profiles, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

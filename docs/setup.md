@@ -69,8 +69,11 @@ that does nothing, is to be made again.
 MobiFlight runs one project at a time, and a project holds several profiles, each on a tab of its own. To fly
 both, add the IFR-1's profile to the panel's project as a tab: the + beside the tabs, From existing project
 (the panel's [Generated profiles][panel-profiles]). To update it later, remove that tab (its menu, Remove), add
-the new project's profile the same way, and save the project.
+the new project's profile the same way, and save the project. The two are no longer kept in step
+([Development](development.md#the-panels-tables)): a panel project built from a later commit than the panel's
+47f9158, as its latest build may be, may set its variables otherwise, so a squawk or altimeter setting kept by
+one may not come back from the other.
 
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [report]: https://github.com/saschagrunert/ifr1-mobiflight/issues/new/choose
-[panel-profiles]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#generated-profiles
+[panel-profiles]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#generated-profiles

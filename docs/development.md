@@ -28,7 +28,7 @@ floor, to the newest, with ruff and the print test on the newest; and on Windows
 generator, on 3.10 and the newest, on the same commit as on Linux (a pull request's merge commit). The Windows
 job then builds every profile and the cards zip again from the commit the downloads are built from (a pull
 request's head): each project must be the one built on Linux to the byte, and the zip must hold the same files.
-The `panel` job checks the copies of the panel's files (next section). `ci-ok` passes once all of them have.
+`ci-ok` passes once all of them have.
 
 A ruleset on main requires `ci-ok` and the lint workflow's `all tools`, so a pull request merges only once the
 build's checks and the lint pass; a new Python version or job needs no change of the ruleset. The latest build
@@ -55,56 +55,17 @@ cannot be updated holds back only its own. When one of its pull requests fails:
 Moved by hand, as Dependabot does not follow them: the workflows' Python versions, actionlint's release (its
 version and sha256 in `lint.yml`, the sha256 from the release's checksums file) and the fonts in `.github/fonts`.
 
-## Keeping in step with the panel
+## The panel's tables
 
-The IFR-1's profiles are translations of the panel's: each IFR-1 control names the panel button whose codes it
-sends (`mobiflight/ifr1.py`). So these files are copies of the [Avionics Panel][panel]'s, at the same paths
-there, with what the IFR-1 has no use for (the panel's joysticks, its projects and parts, its own card and cheat
-sheet) left out:
-
-- `mobiflight/families/`, the profiles' tables and the parts they are joined from;
-- `mobiflight/buttonmap.py`, the panel's `firmware/buttonmap.py`, by whose button names the tables go;
-- `mobiflight/profile.py`, `card.py`, `sheet.py` and `sheet_text.py`, the parts of the panel's project, card and
-  cheat sheet the IFR-1's take (`sheet.controls()` is the IFR-1's own, from `BM.MATRIX`, not a copy);
-- `tests/rpn.py`, `tests/key_events.txt`, `tests/inputs.txt` and the tests of the tables in
-  `tests/test_mobiflight.py`.
-
-`tests/panel.txt` pins the panel's commit the copies follow and gives each copy its rule against the panel's
-file there (`tests/panel_sync.py`):
-
-- `same`: the panel's file to the byte, by its sha256 (most of `mobiflight/families/`, `buttonmap.py`). This
-  check needs no panel, so a change made here alone fails the tests: make it in the panel too.
-- `subset`: every top-level definition is the panel's, docstrings and imports aside, but the ones `allow`
-  names: the IFR-1's own (its defaults, `sheet.controls()`, the tests of its profiles) and the ones it
-  changes. What only the panel has is left out.
-- `lines`: the panel's list (`tests/key_events.txt`, `tests/inputs.txt`), comments aside, with the `extra`
-  lines only the IFR-1's own functions use (its go-around, marker sound and pitot heat keys, the AP lights'
-  states, the Bonanza's and DA40's cockpit keys, the Bonanza's VNV) and without the `panel-only` ones only the
-  panel's parts use (the second GTN 750's events of its parts zip).
-
-To copy a change of the panel: take the panel's lists and tables over, keep the IFR-1's extras (the `extra`
-lines, and in the tests `unit()` and `SOURCES`, which name the IFR-1's own events and variables too), drop what
-only the panel's parts use, then move the pin to the panel's commit:
-
-```sh
-AVIONICS_PANEL=../avionics-panel python3 tests/panel_sync.py --pin REV
-AVIONICS_PANEL=../avionics-panel python3 -m pytest tests/test_panel_sync.py
-```
-
-The first writes `tests/panel.txt` again for REV: each `same` hash, `allow` list and `extra` and `panel-only`
-lines as they now are, and names each `same` copy that is not the panel's file; review its diff, as it takes
-every difference for intended; it keeps only the comments above the pin line. The second checks every rule
-against the panel (only the hashes without `AVIONICS_PANEL` or where its checkout lacks the pin).
-
-A change made here first, to a copy, goes the other way round: the `same` hashes (and, against the pinned
-panel, the `subset` and `lines` rules) fail until the panel has it. Port the change to the panel in a pull
-request there; once that is merged, move the pin here to the panel's main with the commands above, in the pull
-request that made the change or right after it. The build
-workflow's `panel` job checks every rule against a checkout of the panel at the pin, and the `panel` workflow
-fails weekly, listing them, while the panel's main has changed a copied file since the pin
-(`tests/panel_sync.py --changed REV` lists them locally). A change to a profile's tables goes into both
-repositories; the IFR-1's tests check that every IFR-1 control still sends its panel source's code, and that
-every event and variable is in those two lists.
+The profiles began as translations of the [Avionics Panel][panel]'s, and are still built that way: each IFR-1
+control names the panel button whose codes it sends (`mobiflight/ifr1.py`), from the tables in
+`mobiflight/families/`, by the button names of `mobiflight/buttonmap.py` (the panel's `firmware/buttonmap.py`).
+Those files, along with `mobiflight/profile.py`, `card.py`, `sheet.py` and `sheet_text.py`, `tests/rpn.py`,
+`tests/key_events.txt`, `tests/inputs.txt` and the tables' tests in `tests/test_mobiflight.py`, came from the
+panel, last as of its commit [47f9158][split] (2026-12-14). Since then they are this repository's own: a change
+goes here alone, and the panel's are not carried over. The IFR-1's tests check that every IFR-1 control still
+sends its panel source's code, and that every event and variable is in `tests/key_events.txt` and
+`tests/inputs.txt`.
 
 ## Releases
 
@@ -147,5 +108,6 @@ request and the status checks `ci-ok` and `all tools` (both from GitHub Actions)
 builds and tests, but updates no Latest build and no Pages, and makes no release.
 
 [panel]: https://github.com/saschagrunert/avionics-panel
+[split]: https://github.com/saschagrunert/avionics-panel/commit/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [pages]: https://saschagrunert.de/ifr1-mobiflight/
