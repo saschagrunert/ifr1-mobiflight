@@ -15,8 +15,8 @@ TOKEN = re.compile(r"\([^()]*\)|[^\s()]+")
 L_NAME = r"L:[A-Za-z0-9_]+|L:KOHLSMAN SETTING HG:2"
 READ = re.compile(r"\((?:(?:A:([A-Z0-9 ]+(?::[1-9])?)|(" + L_NAME + r")), [A-Za-z][A-Za-z0-9 ]*|(B:[A-Z0-9_]+)|"
                   r"(E:[A-Z ]+), [A-Za-z][A-Za-z0-9 ]*)\)")
-WRITE = re.compile(r"\(>(?:(K:(?:2:)?[A-Z0-9_]+|H:[A-Za-z0-9_-]+|" + L_NAME + r"|B:[A-Za-z0-9_]+_(?:Set|Toggle))|"
-                   r"(A:[A-Z ]+:[1-9]), Enum)\)")
+WRITE = re.compile(r"\(>(?:(K:(?:2:)?[A-Z0-9_]+|H:[A-Za-z0-9_-]+|" + L_NAME +
+                   r"|B:[A-Za-z0-9_]+_(?:Set|Toggle|Inc|Dec))|(A:[A-Z ]+:[1-9]), Enum)\)")
 MAX_IFS = 12                # every_path() runs a code 2 ** its if{ blocks times
 REGISTER = re.compile(r"(sp|s|l)([0-9])")         # a register: store and pop, store, load
 NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?|0x[0-9A-F]+")

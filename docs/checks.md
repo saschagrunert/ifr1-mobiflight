@@ -35,9 +35,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   goes out while the key is still down, and nothing when it comes up.
 - The lights go out when the sim closes or MobiFlight stops.
 - The AP outer ring with ⇆ held: five steps of UP or DN sent at once take five steps, on the Garmin autopilots
-  and the KFC 150 (the sim's increment events) and on both KAP 140s, KAP140.js handling each push and the
-  newer KAP 140 (the C182T's) each press and release, all five pairs in one code: if one sets the rate from
-  the sim's value plus 100, five pushes in one go read the same value and take one step.
+  and the KFC 150 (the sim's increment events), on both KAP 140s of the GNS and GTN, KAP140.js handling each
+  push and the newer KAP 140 each press and release, all five pairs in one code, and on the C182T's, five of
+  its input event in one code: if one sets the rate from the sim's value plus 100, five pushes in one go read
+  the same value and take one step.
 - A bounce of the knob push (shift on and off at once, reported with MobiFlight) lets go of a ⇆ or key with a
   hold held meanwhile in COM1, COM2, NAV1, NAV2 or XPDR or their shifted modes: MobiFlight sends the same
   button for leaving shift as for a change of mode.
@@ -175,15 +176,20 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 
 ## KAP 140 (C182T, GNS, GTN)
 
-- Each key and detent sends both KAP 140s' events (KAP140.js's `H:KAP140_Push_AP` and the newer one's
-  `H:KAP140_AP_PRESS` and `H:KAP140_AP_RELEASE`, the C182T's): a detent of the AP rings steps the altitude
-  once, UP and DN step once, and every key works. A KAP 140 that takes both kinds steps twice and turns a mode
-  on and off again, so that a mode key does nothing; one that takes neither does nothing either.
-- HDG and APR, which have a hold, send their press and release at once on the key's release, as APR held
-  sends REV: the newer KAP 140 takes them. If it does not, it may want time between the two, which the panel's
-  keys give it and these do not.
-- AP, NAV and ALT, which have no hold, send the press on press and the release on release; held across a
-  change of mode, their release goes with the change, and the next press of the key works.
+- GNS and GTN: each key and detent sends both KAP 140s' events (KAP140.js's `H:KAP140_Push_AP` and the newer
+  one's `H:KAP140_AP_PRESS` and `H:KAP140_AP_RELEASE`): a detent of the AP rings steps the altitude once, UP
+  and DN step once, and every key works. A KAP 140 that takes both kinds steps twice and turns a mode on and
+  off again, so that a mode key does nothing; one that takes neither does nothing either.
+  - HDG and APR, which have a hold, send their press and release at once on the key's release, as APR held
+    sends REV: the newer KAP 140 takes them. If it does not, it may want time between the two, which the
+    panel's keys give it and these do not.
+  - AP, NAV and ALT, which have no hold, send the press on press and the release on release; held across a
+    change of mode, their release goes with the change, and the next press of the key works.
+- C182T: Carenado's KAP 140 takes none of those, but its own input events, as its mouse code sends them (the
+  sim's Behaviors window): a key `B:AS1000_PFD_1_AP_1_Toggle` and the like, the inner ring
+  `L:KASVsAltWheelUP` or `DN` and `B:INSTRUMENT_INNER_Knob_Inc` or `_Dec`, the outer ring
+  `B:AS1000_ControlPad_1_Altitude_1000_Inc` or `_Dec`. AP's click toggles its event; UP, DN, NAV, APR, REV
+  and ALT are taken to toggle theirs too: check that each works once a press.
 - The AP lights: NAV and APR armed or captured.
 - Engaging the autopilot enters VS, and the AP rings stay on the altitude; VS pressed in ALT hold or on the
   glideslope sets them on the rate for 5 s (the cheat sheet: "with the autopilot already on"). The profile

@@ -718,16 +718,19 @@ def test_the_ap_master_lights_code_shows_its_flag_whatever_the_window_does(key):
 
 
 def test_the_ap_outer_ring_with_the_modifier_held_steps_the_reference_five_times():
-    # the mode's test once, each event five times: 5 kt in FLC (counter-clockwise slows it), the KAP 140's DN five
-    # times, each press of the newer KAP 140 let go before the next (parts.kap140_key())
+    # the mode's test once, each event five times: 5 kt in FLC (counter-clockwise slows it), the C182T's KAP 140's DN
+    # five times (its input event, aircraft.C182T_AUTOPILOT), the GNS's KAP 140's five times, each press of the newer
+    # KAP 140 let go before the next (parts.kap140_key())
     state = {"AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1, FD: 0, NOW: 1000}
     press(state, DA40["Button_AP_TOG"])
     assert press(state, DA40["Button_AP_OD"]) == [("K:AP_SPD_VAR_DEC", None)] * 5
-    c182t = PROFILES["carenado-c182t"].DEVICE
-    state = {"AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT MASTER": 1, FD: 0, NOW: 1000}
-    press(state, c182t["Button_AP_TOG"])
-    assert press(state, c182t["Button_AP_OD"]) == [
-        ("H:KAP140_DN_PRESS", None), ("H:KAP140_Push_DN", None), ("H:KAP140_DN_RELEASE", None)] * 5
+    for key, want in (("carenado-c182t", [("B:AS1000_PFD_1_VS_DN_Toggle", None)]),
+                      ("gns", [("H:KAP140_DN_PRESS", None), ("H:KAP140_Push_DN", None),
+                               ("H:KAP140_DN_RELEASE", None)])):
+        device = PROFILES[key].DEVICE
+        state = {"AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT MASTER": 1, FD: 0, NOW: 1000}
+        press(state, device["Button_AP_TOG"])
+        assert press(state, device["Button_AP_OD"]) == want * 5, key
 
 
 def test_only_a_code_of_events_repeats():
@@ -735,6 +738,7 @@ def test_only_a_code_of_events_repeats():
         "(A:X, Bool) if{ 100 (>K:A) 100 (>K:A) } els{ (>H:B) (>H:B) }")
     assert ifr1.repeated("(>H:A_Push) 1 (>K:B)", 2) == "(>H:A_Push) 1 (>K:B) (>H:A_Push) 1 (>K:B)"   # in order
     assert ifr1.repeated("100  (>K:A)", 2) == "100 (>K:A) 100 (>K:A)"                      # spacing kept apart
+    assert ifr1.repeated("1 (>B:A_Inc) (>B:B_Toggle)", 2) == "1 (>B:A_Inc) (>B:B_Toggle) 1 (>B:A_Inc) (>B:B_Toggle)"
     for code in ("1 (>L:X)", "(A:X, Number) 1 + (>K:A)", "(L:X, Number) (>K:A)", "(A:X, Number) (>K:A)",
                  "0 1 (>K:2:A)", "(A:X, Bool) if{ 5 } els{ 6 } (>K:A)", "(A:X, Number) (A:Y, Bool) if{ (>K:A) }",
                  "(A:X, Number) 5 (>K:A) (>K:B)", "1 (>H:A)"):

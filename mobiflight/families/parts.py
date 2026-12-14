@@ -471,9 +471,9 @@ def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
 # The KAP 140 comes in two kinds, each deaf to the other's H: events. The sim's KAP140.js takes a key as
 # KAP140_Push_<KEY> and the knob as KAP140_Knob_Inner_INC and the like. The newer one, as in WB Sim's Cessna 172
 # Classic, takes a key as KAP140_<KEY>_PRESS as it goes down and KAP140_<KEY>_RELEASE as it comes up, as its own buttons
-# send them, and the knob as KAP140_KNOB_INNER_INC and the like (HubHop's presets list both). Carenado's C182T in MSFS
-# 2024 takes none of KAP140.js's keys, and is taken to be of the newer kind. A key and a detent send both kinds, so
-# either KAP 140 takes them once (to check in the sim: docs/checks.md, KAP 140).
+# send them, and the knob as KAP140_KNOB_INNER_INC and the like (HubHop's presets list both). A key and a detent send
+# both kinds, so either KAP 140 takes them once (to check in the sim: docs/checks.md, KAP 140). Carenado's C182T takes
+# neither: its own keys and knob are in aircraft.py.
 def kap140_key(key):
     """A KAP 140 key (AP, ALT, HDG, NAV, APR, REV, UP or DN) for both KAP 140s: pressed and let go"""
     return {"press": f"{h(f'KAP140_{key}_PRESS')} {h(f'KAP140_Push_{key}')}", "release": h(f"KAP140_{key}_RELEASE")}

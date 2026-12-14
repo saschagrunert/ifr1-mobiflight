@@ -346,3 +346,19 @@ L:XFER_SWITCH
 
 # the COWS DA40's standby altimeter (its knob's code in the aircraft)
 L:KOHLSMAN SETTING HG:2
+
+# Carenado's C182T (its KAP 140's mouse code in the sim's Behaviors window)
+B:AS1000_ControlPad_1_Altitude_1000_Dec
+B:AS1000_ControlPad_1_Altitude_1000_Inc
+B:AS1000_PFD_1_ALTITUDE_BUTTON_Toggle
+B:AS1000_PFD_1_APPROACH_BUTTON_Toggle
+B:AS1000_PFD_1_AP_1_Toggle
+B:AS1000_PFD_1_BACKCOURSE_BUTTON_Toggle
+B:AS1000_PFD_1_HEADING_MODE_Toggle
+B:AS1000_PFD_1_NAV_MODE_Toggle
+B:AS1000_PFD_1_VS_DN_Toggle
+B:AS1000_PFD_1_VS_UP_Toggle
+B:INSTRUMENT_INNER_Knob_Dec
+B:INSTRUMENT_INNER_Knob_Inc
+L:KASVsAltWheelDN
+L:KASVsAltWheelUP
