@@ -40,5 +40,5 @@ FAMILIES = {
     "cows-da40": compose("COWS DA40", g1000.AUTOPILOT, g1000.COCKPIT, g1000.NAVIGATOR,
                          rows={1: {**aircraft.DA40_LIGHTS, **aircraft.DA40_STANDBY}}),
     "carenado-c182t": compose("Carenado C182T", parts.KAP140_AUTOPILOT, g1000.COCKPIT, g1000.NAVIGATOR,
-                              rows={1: aircraft.C182T_LIGHTS}),
+                              rows={1: {**aircraft.C182T_LIGHTS, **aircraft.C182T_AUTOPILOT}}),
 }

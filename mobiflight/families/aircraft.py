@@ -1,7 +1,7 @@
 """The rows of single aircraft that their profiles lay over their parts' (families/__init__.py): the lighting of the
 COWS DA40 and of Carenado's C182T, as the projects these aircraft are flown with set it, by the simulator's input
 events (B:, MSFS 2024), whose value runs from 0 to 100 for a dimmer, or is 0 or 1 for a switch as the DA40's cabin
-lights, and which a _Set event sets; and the DA40's standby altimeter, set with the PFD's."""
+lights, and which a _Set event sets; the C182T's KAP 140; and the DA40's standby altimeter, set with the PFD's."""
 from mobiflight.families import g1000, parts
 from mobiflight.families.rpn import lset
 
@@ -27,6 +27,34 @@ C182T_LIGHTS = {
     "FLOOD_LT_UP": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 5),
     "FLOOD_LT_DN": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, -5),
     "CABIN_LT": parts.toggle("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 100),
+}
+
+# Carenado C182T: its KAP 140 takes none of the sim's KAP 140 events (parts.KAP140), but its own, as its mouse code
+# sends them (the sim's Behaviors window): a key toggles its input event, the inner ring pulses the KAP 140's altitude
+# wheel and turns the knob, and the outer ring steps the G1000's control pad's selected altitude 1000 ft
+def _c182t_key(name):
+    return f"(>B:AS1000_PFD_1_{name}_Toggle)"
+
+
+def _c182t_inner(way, wheel):
+    return f"1 (>L:KASVsAltWheel{wheel}) 1 (>B:INSTRUMENT_INNER_Knob_{way})"
+
+
+C182T_AUTOPILOT = {
+    "AP": _c182t_key("AP_1"),
+    "ALT": _c182t_key("ALTITUDE_BUTTON"),
+    "HDG": _c182t_key("HEADING_MODE"),
+    "NAV": _c182t_key("NAV_MODE"),
+    "UP": _c182t_key("VS_UP"),
+    "APR": _c182t_key("APPROACH_BUTTON"),
+    "DN": _c182t_key("VS_DN"),
+    "S_UP": _c182t_key("VS_UP"),
+    "BC": _c182t_key("BACKCOURSE_BUTTON"),
+    "S_DN": _c182t_key("VS_DN"),
+    "ALT_100_UP": _c182t_inner("Inc", "UP"),
+    "ALT_100_DN": _c182t_inner("Dec", "DN"),
+    "ALT_1000_UP": "1 (>B:AS1000_ControlPad_1_Altitude_1000_Inc)",
+    "ALT_1000_DN": "1 (>B:AS1000_ControlPad_1_Altitude_1000_Dec)",
 }
 
 # COWS DA40: the standby altimeter, set with the PFD's BARO knob and STD as the NXi sets its own (g1000.COCKPIT). It

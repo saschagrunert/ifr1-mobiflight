@@ -993,7 +993,7 @@ def resolve(table, family, source):
 
 
 _TOKEN = re.compile(r"\([^)]*\)|\S+")                     # a code's tokens: a variable read or set, or a word
-_REPEATABLE = re.compile(r"\(>[KH]:[^\d)][^)]*\)")         # an event of one value or none (not K:2:)
+_REPEATABLE = re.compile(r"\(>[KHB]:[^\d)][^)]*\)")        # an event of one value or none (not K:2:)
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -1001,14 +1001,14 @@ def repeated(code, count):
     """A code that sends each run of its events count times where it sends it once, a run whole, so a press and its
     release stay in order: its tests (the autopilot's mode) run once, and it stays short enough for MobiFlight's
     message, where the whole code count times would not. Only for a code of the UP and DN keys' shape: events, each of
-    no value or (a K: event) a number just before it, in blocks of if{, els{ and }, each if{ after one read, its test.
-    Anything else could set a variable once for count events or leave an event's computed value to its first send alone,
-    so it raises ValueError."""
+    no value or (a K: event or B: input event) a number just before it, in blocks of if{, els{ and }, each if{ after
+    one read, its test. Anything else could set a variable once for count events or leave an event's computed value to
+    its first send alone, so it raises ValueError."""
     tokens = _TOKEN.findall(code)
     out, run = [], []
     for token, after in zip(tokens, [*tokens[1:], None], strict=True):
         if _REPEATABLE.fullmatch(token) or (_NUMBER.fullmatch(token) and after and _REPEATABLE.fullmatch(after)
-                                            and after.startswith("(>K:")):
+                                            and after.startswith(("(>K:", "(>B:"))):
             run.append(token)
             continue
         if not (token in ("if{", "els{", "}") or (token.startswith("(") and token[1] != ">" and after == "if{")):
