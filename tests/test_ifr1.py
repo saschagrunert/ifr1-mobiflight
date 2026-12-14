@@ -1932,8 +1932,9 @@ def test_the_da40_holds_fpl_for_the_ngs_fuel_transfer_pump_and_obs_for_pitot_hea
     assert f"{fms} OBS: tap: GPS OBS mode; hold: pitot heat on or off" in said("cows-da40")["B_HDG"]
 
 
-def test_the_c182t_holds_only_cdi():
-    assert set(EXTRA["carenado-c182t"]) == {("Button_FMS1_CDI", "hold"), ("Button_FMS2_CDI", "hold")}
+def test_the_c182t_holds_only_cdi_and_fms1s_vnav_is_vnv():
+    assert set(EXTRA["carenado-c182t"]) == {("Button_FMS1_CDI", "hold"), ("Button_FMS2_CDI", "hold"),
+                                            ("Button_FMS1_VNAV", "key")}
 
 
 @FAMILY
@@ -2115,7 +2116,20 @@ def test_the_kap_140s_vnv_held_sets_its_rate_again_as_it_is_let_go(key):
     press(state, entry)
     assert press(state, entry, "release") == [] and state[f"L:{ifr1.AP_PUSH}"] == 1   # a tap: the window, no VNV
     assert PROFILES["cows-da40"].USES["Button_FMS1_VNAV"]["key"].source == ifr1.Panel(1, "VNV")
-    assert PROFILES["carenado-c182t"].USES["Button_FMS1_VNAV"]["key"].source != ifr1.Panel(1, "VNV")
+    assert PROFILES["carenado-c182t"].USES["Button_FMS1_VNAV"]["key"].source == ifr1.Panel(1, "VNV")
+
+
+def test_the_c182ts_fms1_vnav_is_vnv_and_fms2s_the_mfds_detail():
+    # FMS1's VNAV key: VS and the rate as it goes down, the rate again as it comes up, as the panel's VNV (the KAP
+    # 140 may enter VS a moment later at the present rate); FMS2's stays the MFD's Detail softkey
+    c182t = PROFILES["carenado-c182t"].DEVICE
+    state = {"INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000, "GROUND VELOCITY": 120,
+             "GPS WP DISTANCE": 20, "L:WTAP_VNAV_Required_VS": 0, "AUTOPILOT MASTER": 1, "AUTOPILOT ALTITUDE LOCK": 1,
+             **SPEEDS}
+    down = events(press(state, c182t["Button_FMS1_VNAV"]))
+    assert ("K:AP_PANEL_VS_ON", 0) in down and down[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)   # 4000 ft, 10 min
+    assert events(press(state, c182t["Button_FMS1_VNAV"], "release")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
+    assert c182t["Button_FMS2_VNAV"] == "(>H:AS1000_MFD_SOFTKEYS_10)"
 
 
 def test_a_detent_after_the_ap_pushs_hold_lets_go_of_its_second_step():
