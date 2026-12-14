@@ -1,5 +1,5 @@
-"""The profiles' tables (mobiflight/families/), as in the panel's repository: the tables against the panel's button
-map, their codes run (tests/rpn.py), the parts they are joined from, and the command line's own parts."""
+"""The profiles' tables (mobiflight/families/), taken over from the panel's repository: the tables against the
+panel's button map, their codes run (tests/rpn.py), the parts they are joined from, and the command line's own parts."""
 import importlib
 import json
 import os
@@ -23,7 +23,7 @@ from tests.rpn import unit as unit_of
 BM = profile.BM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = pytest.mark.parametrize("key", sorted(FAMILIES))
-TABLES = FAMILIES                                     # the panel's repository adds every part alone
+TABLES = FAMILIES                                     # the panel's repository added every part alone
 TABLE = pytest.mark.parametrize("key", sorted(TABLES))
 BONANZA = "black-square-bonanza"
 

@@ -60,8 +60,8 @@ def receive(com):
 # VFR toggles the VFR code: from another code it keeps that code in L:AvionicsPanel_Squawk (its digits), squawks the
 # VFR code and selects ALT (alt: the code that selects it); on the VFR code it squawks the code kept, once, as a GTX
 # 327's VFR key does, and leaves the mode as it is. The VFR code goes to register 0 at the start, so it stands in the
-# code once (docs/using/mapping.md: change it there; the IFR-1's docs/setup.md). L:AvionicsPanel_Squawk_Kept says a
-# code is kept (0000 is a code too), in this flight (kept()).
+# code once (docs/setup.md, The VFR code). L:AvionicsPanel_Squawk_Kept says a code is kept (0000 is a code too), in
+# this flight (kept()).
 ALT = "4 (>A:TRANSPONDER STATE:1, Enum)"         # the simulator's mode ALT (XPDR_MODE below)
 CODE = "(A:TRANSPONDER CODE:1, number)"          # the squawk's digits, 1200 for 1200
 _KEPT, _KEEPS = "AvionicsPanel_Squawk", "AvionicsPanel_Squawk_Kept"
@@ -459,7 +459,7 @@ def follow(distances=(GPS_DISTANCE,), required=None):
 # G1000 NXi or GNS, their autopilot state manager takes AP_PANEL_VS_ON and enters VS a frame later, its VS director
 # then writing the present vertical speed over the rate (GarminAPStateManager.ts, APVSDirector.ts in
 # microsoft/msfs-avionics-mirror): VNV sets the rate again as the key is let go (to check in the sim:
-# docs/using/mapping.md).
+# docs/checks.md, KAP 140).
 KAP140_VS = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) and if{ 0 (>K:AP_PANEL_VS_ON) }"
 
 
@@ -473,7 +473,7 @@ def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
 # Classic, takes a key as KAP140_<KEY>_PRESS as it goes down and KAP140_<KEY>_RELEASE as it comes up, as its own buttons
 # send them, and the knob as KAP140_KNOB_INNER_INC and the like (HubHop's presets list both). Carenado's C182T in MSFS
 # 2024 takes none of KAP140.js's keys, and is taken to be of the newer kind. A key and a detent send both kinds, so
-# either KAP 140 takes them once (to check in the sim: docs/using/mapping.md).
+# either KAP 140 takes them once (to check in the sim: docs/checks.md, KAP 140).
 def kap140_key(key):
     """A KAP 140 key (AP, ALT, HDG, NAV, APR, REV, UP or DN) for both KAP 140s: pressed and let go"""
     return {"press": f"{h(f'KAP140_{key}_PRESS')} {h(f'KAP140_Push_{key}')}", "release": h(f"KAP140_{key}_RELEASE")}

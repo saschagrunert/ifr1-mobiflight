@@ -14,8 +14,11 @@ several navigators at once, joins them in each unit (part.joined, black_square_b
 source of its events; codes beyond a plain key or H: event say theirs where they are written.
 
 A navigator of one unit is an entry in UNIT_NAVIGATORS (a function of the unit it goes in, as gns.NAVIGATORS and
-gtn.NAVIGATORS give them); a new profile one more line in FAMILIES. The panel's repository also makes a project of
+gtn.NAVIGATORS give them); a new profile one more line in FAMILIES. The panel's repository also made a project of
 each part alone (its AUTOPILOTS, COCKPITS, NAVIGATORS and every_part()), which the IFR-1 has no use for.
+
+The docs/using/ and firmware/ files these modules name are the Avionics Panel's, as of its commit 47f9158, from which
+the tables were taken over (docs/development.md, The panel's tables).
 """
 from mobiflight.families import aircraft, black_square_bonanza, g3x, g1000, gns, gtn, parts
 from mobiflight.families.part import compose, empty

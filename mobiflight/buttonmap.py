@@ -1,7 +1,7 @@
 """Button map of the Avionics Panel rev 1: names -> joystick button numbers on the two USB devices.
 
-Plain Python (runs in CircuitPython and on the PC). `python3 make_buttons.py > BUTTONS.md` (PC only) writes
-the table for setting up MobiFlight. Numbers here are 0-based; Windows and MobiFlight show them +1.
+Plain Python (runs in CircuitPython and on the PC). In the panel's repository, `python3 make_buttons.py > BUTTONS.md`
+(PC only) writes the table for setting up MobiFlight. Numbers here are 0-based; Windows and MobiFlight show them +1.
 
 Device 1 carries everything that is not tied to a unit, plus unit 1. Device 2 carries the unit 2
 copies of the unit controls (FMS keys and knob, CDI / OBS, flip-flops, frequency knob).

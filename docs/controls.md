@@ -247,4 +247,4 @@ CRSR, the KR 87's keys and the weather radar; the GFC 700's and GFC 500's FD and
 profiles the MFD's Detail softkey. The cheat sheets mark every control that does nothing in a profile, with
 the reason.
 
-[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#vnv-without-vnav

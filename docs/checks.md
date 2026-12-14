@@ -91,10 +91,6 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   recalculation.
   - Watch the distances VNV reads (`L:TDSGTNXI_NextWaypointDistanceNM` for TDS's GTN, then
     `GPS WP DISTANCE`) as the waypoint is passed.
-- Flying the panel and the IFR-1 together, both profiles in one MobiFlight project: a code or altimeter
-  setting kept by one comes back from the other in the same flight, with a panel project generated from its
-  tables of the same date or later; the panel's VNV from ALT hold flies its rate with one press, from any
-  panel project, as its press's code is the IFR-1's.
 - GNS: with ⇆ held in FMS1, the outer ring turns COM 1's volume, the GNS 530's volume knob; in FMS2 COM 2's,
   the GNS 430's. Check that the GNS's volume shows the change.
 - G3X: ⇆ held in HDG is the GFC 500's LVL (wings and pitch level, `AP_WING_LEVELER_ON` and
@@ -211,4 +207,4 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   - If ENT does nothing, the GTN drops a push of no length, which the panel's tap, sent as two messages, has:
     ENT should then hold the push again, let go before 2 s (121.5).
 
-[vnv]: https://github.com/saschagrunert/avionics-panel/blob/main/docs/using/mapping.md#vnv-without-vnav
+[vnv]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#vnv-without-vnav
