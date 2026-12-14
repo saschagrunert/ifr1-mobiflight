@@ -38,7 +38,7 @@ profile has holds of its own on other keys:
 | Profile | Bottom row held, outside FMS1 and FMS2 | Held in FMS1 | Held in FMS2 |
 | --- | --- | --- | --- |
 | Black Square Bonanza | HDG, NAV, APR, ALT, VS | MENU, CLR, ENT, CDI, OBS, MSG, FPL, PROC | CLR, ENT, CDI, OBS, MSG, FPL, VNAV |
-| Carenado C182T | HDG, APR | MENU, CLR, CDI, PROC | MENU, CLR, CDI, PROC |
+| Carenado C182T | HDG, APR | MENU, CLR, CDI, VNAV, PROC | MENU, CLR, CDI, VNAV, PROC |
 | COWS DA40 | HDG, APR, ALT, VS | MENU, CLR, CDI, OBS, FPL, PROC | MENU, CLR, CDI, OBS, FPL, PROC |
 | G1000 NXi | HDG, APR, ALT, VS | MENU, CLR, PROC | MENU, CLR, PROC |
 | GFC 500 and G3X Touch | HDG, VS | MENU | MENU |
@@ -113,12 +113,13 @@ Passing the waypoint does not stop VNV by itself. Where the navigator reads 0 nm
 distance); where it gives the next waypoint's distance at once, VNV works the rate out to that waypoint
 instead, at its next 30 s recalculation.
 
-In the C182T, FMS1's VNAV key is VNV too, at once as it goes down and the rate again as it comes up (FMS2's is
-the MFD's Detail softkey); in the GNS FMS1's VNAV is the GNS 530's VNAV, in the GTN it does nothing. With the
-autopilot off VNV only sets the rate; press it again after engaging the autopilot. If the mode changes while
-the push is still down, VNV does not set the rate again: hold the push once more. A detent within 0.7 s of the
-press cancels VNV; a detent after 0.7 s, with the rate set once already, cancels only its setting again as you
-let go. The Bonanza's VNV, on the KFC 150, is in [VNV in the Bonanza](vnv-bonanza.md).
+In the C182T, VNAV tapped in FMS1 and FMS2 is VNV too, VS and the rate as the key is let go, the rate set once
+more as VS engages (VNAV held is the MFD's Detail softkey); in the GNS FMS1's VNAV is the GNS 530's VNAV, in
+the GTN it does nothing. With the autopilot off VNV only sets the rate; press it again after engaging the
+autopilot. If the mode changes while the push is still down, VNV does not set the rate again: hold the push
+once more. A detent within 0.7 s of the press cancels VNV; a detent after 0.7 s, with the rate set once
+already, cancels only its setting again as you let go. The Bonanza's VNV, on the KFC 150, is in [VNV in the
+Bonanza](vnv-bonanza.md).
 
 ## By profile
 
@@ -148,8 +149,8 @@ As the G1000 NXi, and:
 The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MFD, CRS1, BARO) with the KAP
 140:
 
-- VNV is the knob push held in AP ([VNV with the KAP 140](#vnv-with-the-kap-140)), and FMS1's VNAV key; FMS2's
-  VNAV is the MFD's Detail softkey.
+- VNV is VNAV tapped in FMS1 and FMS2, and the knob push held in AP ([VNV with the KAP
+  140](#vnv-with-the-kap-140)); VNAV held is the MFD's Detail softkey.
 - VS leaves ALT hold for VS and has no hold. The AP rings' 5 s start when VS engages.
 - Held: APR the KAP 140's REV (back course), MENU the PFD's Nearest window, CLR the MFD's charts, PROC the MFD's
   Checklist softkey, CDI the electric fuel pump (FMS1 and FMS2 alike).
