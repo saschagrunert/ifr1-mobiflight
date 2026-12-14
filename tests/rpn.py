@@ -16,7 +16,7 @@ L_NAME = r"L:[A-Za-z0-9_]+|L:KOHLSMAN SETTING HG:2"
 READ = re.compile(r"\((?:(?:A:([A-Z0-9 ]+(?::[1-9])?)|(" + L_NAME + r")), [A-Za-z][A-Za-z0-9 ]*|(B:[A-Z0-9_]+)|"
                   r"(E:[A-Z ]+), [A-Za-z][A-Za-z0-9 ]*)\)")
 WRITE = re.compile(r"\(>(?:(K:(?:2:)?[A-Z0-9_]+|H:[A-Za-z0-9_-]+|" + L_NAME +
-                   r"|B:[A-Za-z0-9_]+_(?:Set|Toggle|Inc|Dec))|(A:[A-Z ]+:[1-9]), Enum)\)")
+                   r"|B:[A-Za-z0-9_]+_(?:Set|Toggle|Inc|Dec|Push))|(A:[A-Z ]+:[1-9]), Enum)\)")
 MAX_IFS = 12                # every_path() runs a code 2 ** its if{ blocks times
 REGISTER = re.compile(r"(sp|s|l)([0-9])")         # a register: store and pop, store, load
 NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?|0x[0-9A-F]+")
@@ -72,9 +72,10 @@ def run(code, variables=(), branches=None, default=None):
                     registers[n] = stack.pop() if op == "sp" else stack[-1]
             elif sets(token):
                 name = sets(token)
-                # an event (an input event's _Toggle too) may go without a value; a variable takes one, which an
-                # empty stack would leave unset
-                assert stack or name.startswith(("K:", "H:")) or (name.startswith("B:") and name.endswith("_Toggle")), (
+                # an event (an input event's _Toggle or _Push too) may go without a value; a variable takes one,
+                # which an empty stack would leave unset
+                valueless = name.startswith(("K:", "H:")) or re.fullmatch(r"B:\w+_(?:Toggle|Push)", name)
+                assert stack or valueless, (
                     f"{name} set from an empty stack", code)
                 value = stack.pop() if stack else None
                 if name.startswith("K:2:"):
