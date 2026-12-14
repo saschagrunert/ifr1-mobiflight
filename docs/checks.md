@@ -173,6 +173,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   detents in each unit, and from STD, that the standby reads the PFD's setting.
   - If it does not, watch in developer mode `L:AvPanelIFR1_StandbyFollow` (the sim's time the following
     ends at, against `E:SIMULATION TIME`) and `L:KOHLSMAN SETTING HG:2` (the standby, in inHg).
+- C182T: the PFD and MFD stay at full brightness with the panel lights dimmed, and after the avionics dimmer
+  knob is turned down in the cockpit (the AP NAV light's code sets `LIGHTING_POTENTIOMETER_4` full again).
 
 ## KAP 140 (C182T, GNS, GTN)
 

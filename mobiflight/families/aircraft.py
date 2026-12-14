@@ -15,15 +15,16 @@ DA40_LIGHTS = {
     "CABIN_LT": parts.toggle("(B:LIGHTING_CABIN_1)", tuple(f"B:LIGHTING_CABIN_{n}_Set" for n in (1, 2, 3))),
 }
 
-# Carenado C182T: one dimmer for all its panel lights on the outer ring (its first potentiometer, the panel, the
-# pedestal and its second potentiometer, all alike), its two cabin lights dimmed together on the inner ring, and the
-# cabin light push those full on or off, as the project the C182T is flown with sets them
-_C182T_PANEL = ("B:LIGHTING_POTENTIOMETER_3_Set", "B:LIGHTING_PANEL_1_Set", "B:LIGHTING_PEDESTRAL_1_Set",
-                "B:LIGHTING_POTENTIOMETER_4_Set")
+# Carenado C182T: one dimmer for its panel lights on the outer ring (its first potentiometer, the panel and the
+# pedestal, all alike), its two cabin lights dimmed together on the inner ring, and the cabin light push those full on
+# or off, as the project the C182T is flown with sets them. Its avionics dimmer, LIGHTING_POTENTIOMETER_4 (its knob's
+# code in the sim's Behaviors window), dims the G1000's displays: kept full (C182T_DISPLAYS), each step sets it so
+_C182T_PANEL = ("B:LIGHTING_POTENTIOMETER_3_Set", "B:LIGHTING_PANEL_1_Set", "B:LIGHTING_PEDESTRAL_1_Set")
 _C182T_CABIN = ("B:LIGHTING_CABIN_1_Set", "B:LIGHTING_CABIN_2_Set")
+C182T_DISPLAYS = "(B:LIGHTING_POTENTIOMETER_4) 100 < if{ 100 (>B:LIGHTING_POTENTIOMETER_4_Set) }"
 C182T_LIGHTS = {
-    "PANEL_LT_UP": parts.dimmer("(B:LIGHTING_POTENTIOMETER_3)", _C182T_PANEL, 5),
-    "PANEL_LT_DN": parts.dimmer("(B:LIGHTING_POTENTIOMETER_3)", _C182T_PANEL, -5),
+    "PANEL_LT_UP": f"{parts.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, 5)} {C182T_DISPLAYS}",
+    "PANEL_LT_DN": f"{parts.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, -5)} {C182T_DISPLAYS}",
     "FLOOD_LT_UP": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 5),
     "FLOOD_LT_DN": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, -5),
     "CABIN_LT": parts.toggle("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 100),

@@ -210,6 +210,8 @@ def test_turns_and_tilts_use_codes_of_their_direction(key):
                 continue
             if name.startswith("AvionicsPanel_"):        # the profile's own: a value kept for STD or VFR, forgotten
                 continue
+            if f"B:{name}" == f"{C182T_DISPLAYS}_Set":   # the C182T's displays, kept full either way
+                continue
             way = [w for w in [*words(name), sign] if w in UP | DOWN]
             if name in TDS_VALUE_WAY:                # TDS's volume knob: its value says the way
                 way = [TDS_VALUE_WAY[name][dict(run(code))["K:" + name] % 8]]
@@ -757,8 +759,8 @@ SETS = {
         MSG@2=H:AS1000_PFD_SOFTKEYS_12 NAV=B:AS1000_PFD_1_NAV_MODE_Toggle
         NRST=H:AS1000_PFD_SOFTKEYS_11
         NRST@2=H:AS1000_PFD_SOFTKEYS_11 OBS=K:GPS_OBS OBS@2=K:GPS_OBS
-        PANEL_LT_DN=5,-,0,B:LIGHTING_POTENTIOMETER_3_Set,B:LIGHTING_PANEL_1_Set,B:LIGHTING_PEDESTRAL_1_Set,B:LIGHTING_POTENTIOMETER_4_Set
-        PANEL_LT_UP=5,+,100,B:LIGHTING_POTENTIOMETER_3_Set,B:LIGHTING_PANEL_1_Set,B:LIGHTING_PEDESTRAL_1_Set,B:LIGHTING_POTENTIOMETER_4_Set
+        PANEL_LT_DN=5,-,0,B:LIGHTING_POTENTIOMETER_3_Set,B:LIGHTING_PANEL_1_Set,B:LIGHTING_PEDESTRAL_1_Set,100,100,B:LIGHTING_POTENTIOMETER_4_Set
+        PANEL_LT_UP=5,+,100,B:LIGHTING_POTENTIOMETER_3_Set,B:LIGHTING_PANEL_1_Set,B:LIGHTING_PEDESTRAL_1_Set,100,100,B:LIGHTING_POTENTIOMETER_4_Set
         PAN_DN=H:AS1000_MFD_JOYSTICK_DOWN PAN_LEFT=H:AS1000_MFD_JOYSTICK_LEFT PAN_RIGHT=H:AS1000_MFD_JOYSTICK_RIGHT
         PAN_UP=H:AS1000_MFD_JOYSTICK_UP PROC=H:AS1000_MFD_PROC_Push PROC@2=H:AS1000_PFD_PROC_Push
         PTR=H:AS1000_MFD_JOYSTICK_PUSH RANGE_CCW=H:AS1000_MFD_RANGE_DEC RANGE_CW=H:AS1000_MFD_RANGE_INC
@@ -1471,8 +1473,7 @@ DIMMERS = {
     "cows-da40": {"PANEL_LT": ("B:LIGHTING_PANEL_1", ("B:LIGHTING_PANEL_1_Set",), ()),
                   "FLOOD_LT": ("B:LIGHTING_GLARESHIELD_1", ("B:LIGHTING_GLARESHIELD_1_Set",), ())},
     "carenado-c182t": {"PANEL_LT": ("B:LIGHTING_POTENTIOMETER_3", ("B:LIGHTING_POTENTIOMETER_3_Set",
-                                    "B:LIGHTING_PANEL_1_Set", "B:LIGHTING_PEDESTRAL_1_Set",
-                                    "B:LIGHTING_POTENTIOMETER_4_Set"), ()),
+                                    "B:LIGHTING_PANEL_1_Set", "B:LIGHTING_PEDESTRAL_1_Set"), ()),
                        "FLOOD_LT": ("B:LIGHTING_CABIN_1", ("B:LIGHTING_CABIN_1_Set", "B:LIGHTING_CABIN_2_Set"), ())},
 }
 CABIN = {
@@ -1490,8 +1491,20 @@ def test_the_dimmers_step_5_from_0_to_100_and_switch_their_lights(key):
     for button, (read, writes, switches) in DIMMERS[key].items():
         for value, up, down in ((50, 55, 45), (98, 100, 93), (3, 8, 0), (100, 100, 95), (0, 5, 0)):
             for way, then in (("UP", up), ("DN", down)):
-                assert run(table[f"{button}_{way}"], {read: value}) == [
+                assert run(table[f"{button}_{way}"], {read: value, C182T_DISPLAYS: 100}) == [
                     *((w, then) for w in writes), *((s, then > 0) for s in switches)], (button, way, value)
+
+
+C182T_DISPLAYS = "B:LIGHTING_POTENTIOMETER_4"    # the C182T's avionics dimmer, which dims its G1000's displays
+
+
+def test_the_c182t_keeps_its_displays_full():
+    # its panel lights' steps leave the avionics dimmer out, and set it full where it is not
+    table = FAMILIES["carenado-c182t"].DEVICE[1]
+    for way in ("UP", "DN"):
+        for was in (0, 40, 99):
+            assert run(table[f"PANEL_LT_{way}"], {"B:LIGHTING_POTENTIOMETER_3": 50, C182T_DISPLAYS: was})[-1] == (
+                f"{C182T_DISPLAYS}_Set", 100)
 
 
 @pytest.mark.parametrize("key", sorted(CABIN))

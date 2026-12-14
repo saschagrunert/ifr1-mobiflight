@@ -13,7 +13,7 @@ import pytest
 
 from mobiflight import __main__ as cli
 from mobiflight import cards, ifr1, ifr1_card, ifr1_grid, ifr1_sheet, profile
-from mobiflight.families import FAMILIES, parts
+from mobiflight.families import FAMILIES, aircraft, parts
 from mobiflight.families.part import compose
 from tests import rpn
 from tests.rpn import READ, TOKEN, every_path, run, sets, well_formed
@@ -963,6 +963,19 @@ def test_the_standby_follows_only_while_its_time_runs():
     assert ifr1.light_name(PROFILES["cows-da40"], "AP HDG").endswith("; standby altimeter follows the PFD")
 
 
+def test_the_c182ts_light_keeps_its_displays_full():
+    # MobiFlight runs a light's code over and over: the avionics dimmer, which dims the G1000's displays, set full
+    # where it is not, the light still showing NAV
+    code = PROFILES["carenado-c182t"].LEDS[ifr1.DISPLAYS_FULL["carenado-c182t"]]
+    for was, sent in ((0, [("B:LIGHTING_POTENTIOMETER_4_Set", 100)]), (55, [("B:LIGHTING_POTENTIOMETER_4_Set", 100)]),
+                      (100, [])):
+        for nav in (0, 1):
+            state = {"B:LIGHTING_POTENTIOMETER_4": was, "AUTOPILOT MASTER": 1, "AUTOPILOT NAV1 LOCK": nav}
+            assert run(f"{code} (>L:Out)", state) == [*sent, ("L:Out", nav)], (was, nav)
+    every_path(f"{code} (>L:Out)")
+    assert ifr1.light_name(PROFILES["carenado-c182t"], "AP NAV").endswith("; G1000 displays kept full")
+
+
 def test_the_fms_ring_with_the_modifier_held_sets_the_units_map_range():
     state = {}
     press(state, DA40["Button_FMS1_TOG"])
@@ -1186,6 +1199,8 @@ def test_each_profile_has_its_autopilots_lights(key, autopilot):
             want = f"{ifr1.window_watch(autopilot)} {want}"
         if ifr1.STANDBY_FOLLOWS.get(key) == light:                   # the DA40's standby following the PFD
             want = f"{ifr1.standby_follow()} {want}"
+        if ifr1.DISPLAYS_FULL.get(key) == light:                     # the C182T's displays kept full
+            want = f"{aircraft.C182T_DISPLAYS} {want}"
         assert code == want, (key, light)
 
 
