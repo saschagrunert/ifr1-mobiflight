@@ -1932,9 +1932,9 @@ def test_the_da40_holds_fpl_for_the_ngs_fuel_transfer_pump_and_obs_for_pitot_hea
     assert f"{fms} OBS: tap: GPS OBS mode; hold: pitot heat on or off" in said("cows-da40")["B_HDG"]
 
 
-def test_the_c182t_holds_only_cdi_and_fms1s_vnav_is_vnv():
-    assert set(EXTRA["carenado-c182t"]) == {("Button_FMS1_CDI", "hold"), ("Button_FMS2_CDI", "hold"),
-                                            ("Button_FMS1_VNAV", "key")}
+def test_the_c182t_holds_only_cdi_and_vnav():
+    assert set(EXTRA["carenado-c182t"]) == {(f"Button_{fms}_{key}", use) for fms in ("FMS1", "FMS2")
+                                            for key, use in (("CDI", "hold"), ("VNAV", "hold"), ("VNAV", "key"))}
 
 
 @FAMILY
@@ -2116,20 +2116,31 @@ def test_the_kap_140s_vnv_held_sets_its_rate_again_as_it_is_let_go(key):
     press(state, entry)
     assert press(state, entry, "release") == [] and state[f"L:{ifr1.AP_PUSH}"] == 1   # a tap: the window, no VNV
     assert PROFILES["cows-da40"].USES["Button_FMS1_VNAV"]["key"].source == ifr1.Panel(1, "VNV")
-    assert PROFILES["carenado-c182t"].USES["Button_FMS1_VNAV"]["key"].source == ifr1.Panel(1, "VNV")
+    assert PROFILES["carenado-c182t"].USES["Button_FMS1_VNAV"]["key"].source.code == (
+        FAMILIES["carenado-c182t"].DEVICE[1]["VNV"]["press"])
 
 
-def test_the_c182ts_fms1_vnav_is_vnv_and_fms2s_the_mfds_detail():
-    # FMS1's VNAV key: VS and the rate as it goes down, the rate again as it comes up, as the panel's VNV (the KAP
-    # 140 may enter VS a moment later at the present rate); FMS2's stays the MFD's Detail softkey
-    c182t = PROFILES["carenado-c182t"].DEVICE
-    state = {"INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000, "GROUND VELOCITY": 120,
-             "GPS WP DISTANCE": 20, "L:WTAP_VNAV_Required_VS": 0, "AUTOPILOT MASTER": 1, "AUTOPILOT ALTITUDE LOCK": 1,
-             **SPEEDS}
-    down = events(press(state, c182t["Button_FMS1_VNAV"]))
-    assert ("K:AP_PANEL_VS_ON", 0) in down and down[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)   # 4000 ft, 10 min
-    assert events(press(state, c182t["Button_FMS1_VNAV"], "release")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
-    assert c182t["Button_FMS2_VNAV"] == "(>H:AS1000_MFD_SOFTKEYS_10)"
+@pytest.mark.parametrize("fms", ["FMS1", "FMS2"])
+def test_the_c182ts_vnav_tapped_is_vnv_and_held_the_mfds_detail(fms):
+    # VNAV tapped: VNV's press on release, VS and the rate (settle() sets the rate once more as VS engages a moment
+    # later); held, the MFD's Detail softkey alone, and nothing as it is let go
+    entry = PROFILES["carenado-c182t"].DEVICE[f"Button_{fms}_VNAV"]
+    sim = {"INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000, "GROUND VELOCITY": 120,
+           "GPS WP DISTANCE": 20, "L:WTAP_VNAV_Required_VS": 0, "AUTOPILOT MASTER": 1, "AUTOPILOT ALTITUDE LOCK": 1,
+           **SPEEDS}
+    state = {**sim, NOW: 1000}
+    assert press(state, entry) == []
+    tap = events(press(state, entry, "release"))
+    assert ("K:AP_PANEL_VS_ON", 0) in tap and tap[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)       # 4000 ft, 10 min
+    # the KAP 140 enters VS a moment later at the present rate: the AP HDG light's code sets VNV's once more
+    vs = {**state, NOW: 1001.5, "AUTOPILOT VERTICAL HOLD": 1, "AUTOPILOT VERTICAL HOLD VAR:1": 0, FD: 0,
+          f"L:{parts.VNV_SETTLED}": 0}                                       # a press it has not looked at
+    sent = run(f"{PROFILES['carenado-c182t'].LEDS[ifr1.SETTLE]} (>L:Out)", dict.fromkeys(FLAGS, 0) | vs)
+    assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent
+    state = dict(sim)
+    press(state, entry)
+    assert press(state, entry, "hold") == [("H:AS1000_MFD_SOFTKEYS_10", None)]
+    assert press(state, entry, "release") == []
 
 
 def test_a_detent_after_the_ap_pushs_hold_lets_go_of_its_second_step():

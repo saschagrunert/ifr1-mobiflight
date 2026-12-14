@@ -801,11 +801,15 @@ def da40_extra():
 def c182t_extra():
     """{(IFR-1 button, use): source} over the panel's, for Carenado's C182T (EXTRA): CDI held in FMS1 and FMS2 alike,
     which the G1000 NXi leaves free, the electric fuel pump, as the project the C182T is flown with switches it and as
-    in the DA40 (da40_extra()); CDI then sends its tap on release, its hold at once (HOLD_MS). FMS1's VNAV is the
-    vertical speed calculator (the panel's VNV, as the AP knob's push held), as in the Bonanza (bonanza_extra()), as
-    the KAP 140 has no VNAV; FMS2's stays the MFD's Detail softkey."""
-    return {**{(f"Button_{fms}_CDI", "hold"): _ELECTRIC_PUMP for fms in ("FMS1", "FMS2")},
-            ("Button_FMS1_VNAV", "key"): Panel(1, "VNV")}
+    in the DA40 (da40_extra()); CDI then sends its tap on release, its hold at once (HOLD_MS). VNAV, in FMS1 and FMS2
+    alike, is the vertical speed calculator (the panel's VNV), as the AP knob's push held, as the KAP 140 has no
+    VNAV, and held the MFD's Detail softkey (the panel's VNAV). Its tap goes on release: VNV's press alone, VS and the
+    rate (both steps would not fit MobiFlight's message), as the AP HDG light's code sets the rate once more as VS
+    engages a moment later (parts.settle())."""
+    vnv = Own("VNV, to waypoint: NXi VSR or works it out", FAMILIES["carenado-c182t"].DEVICE[1]["VNV"]["press"])
+    return {**{(f"Button_{fms}_{key}", "hold"): source for fms in ("FMS1", "FMS2")
+               for key, source in (("CDI", _ELECTRIC_PUMP), ("VNAV", Panel(1, "VNAV")))},
+            **{(f"Button_{fms}_VNAV", "key"): vnv for fms in ("FMS1", "FMS2")}}
 
 
 # per profile: the IFR-1's uses over the panel's, as a function of no arguments (uses())
