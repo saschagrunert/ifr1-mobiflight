@@ -31,10 +31,11 @@ C182T_LIGHTS = {
 }
 
 # Carenado C182T: its KAP 140 takes none of the sim's KAP 140 events (parts.KAP140), but its own, as its mouse code
-# sends them (the sim's Behaviors window): a key toggles its input event, the inner ring pulses the KAP 140's altitude
-# wheel and turns the knob, and the outer ring steps the G1000's control pad's selected altitude 1000 ft
-def _c182t_key(name):
-    return f"(>B:AS1000_PFD_1_{name}_Toggle)"
+# sends them (the sim's Behaviors window): a key toggles its input event, but UP and DN push theirs, the inner ring
+# pulses the KAP 140's altitude wheel and turns the knob, and the outer ring steps the G1000's control pad's selected
+# altitude 1000 ft
+def _c182t_key(name, binding="Toggle"):
+    return f"(>B:AS1000_PFD_1_{name}_{binding})"
 
 
 def _c182t_inner(way, wheel):
@@ -46,12 +47,12 @@ C182T_AUTOPILOT = {
     "ALT": _c182t_key("ALTITUDE_BUTTON"),
     "HDG": _c182t_key("HEADING_MODE"),
     "NAV": _c182t_key("NAV_MODE"),
-    "UP": _c182t_key("VS_UP"),
+    "UP": _c182t_key("VS_UP", "Push"),
     "APR": _c182t_key("APPROACH_BUTTON"),
-    "DN": _c182t_key("VS_DN"),
-    "S_UP": _c182t_key("VS_UP"),
+    "DN": _c182t_key("VS_DN", "Push"),
+    "S_UP": _c182t_key("VS_UP", "Push"),
     "BC": _c182t_key("BACKCOURSE_BUTTON"),
-    "S_DN": _c182t_key("VS_DN"),
+    "S_DN": _c182t_key("VS_DN", "Push"),
     "ALT_100_UP": _c182t_inner("Inc", "UP"),
     "ALT_100_DN": _c182t_inner("Dec", "DN"),
     "ALT_1000_UP": "1 (>B:AS1000_ControlPad_1_Altitude_1000_Inc)",

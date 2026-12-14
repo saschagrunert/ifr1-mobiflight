@@ -724,7 +724,7 @@ def test_the_ap_outer_ring_with_the_modifier_held_steps_the_reference_five_times
     state = {"AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1, FD: 0, NOW: 1000}
     press(state, DA40["Button_AP_TOG"])
     assert press(state, DA40["Button_AP_OD"]) == [("K:AP_SPD_VAR_DEC", None)] * 5
-    for key, want in (("carenado-c182t", [("B:AS1000_PFD_1_VS_DN_Toggle", None)]),
+    for key, want in (("carenado-c182t", [("B:AS1000_PFD_1_VS_DN_Push", None)]),
                       ("gns", [("H:KAP140_DN_PRESS", None), ("H:KAP140_Push_DN", None),
                                ("H:KAP140_DN_RELEASE", None)])):
         device = PROFILES[key].DEVICE

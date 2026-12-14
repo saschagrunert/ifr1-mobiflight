@@ -190,8 +190,9 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - C182T: Carenado's KAP 140 takes none of those, but its own input events, as its mouse code sends them (the
   sim's Behaviors window): a key `B:AS1000_PFD_1_AP_1_Toggle` and the like, the inner ring
   `L:KASVsAltWheelUP` or `DN` and `B:INSTRUMENT_INNER_Knob_Inc` or `_Dec`, the outer ring
-  `B:AS1000_ControlPad_1_Altitude_1000_Inc` or `_Dec`. AP's click toggles its event; UP, DN, NAV, APR, REV
-  and ALT are taken to toggle theirs too: check that each works once a press.
+  `B:AS1000_ControlPad_1_Altitude_1000_Inc` or `_Dec`. AP's click toggles its event, UP's and DN's push
+  theirs (`B:AS1000_PFD_1_VS_UP_Push`); NAV, APR, REV and ALT are taken to toggle theirs as AP does: check
+  that each works once a press.
 - The AP lights: NAV and APR armed or captured.
 - Engaging the autopilot enters VS, and the AP rings stay on the altitude; VS pressed in ALT hold or on the
   glideslope sets them on the rate for 5 s (the cheat sheet: "with the autopilot already on"). The profile
