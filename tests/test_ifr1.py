@@ -258,7 +258,7 @@ def test_hdg_held_syncs_the_heading_bug_and_a_tap_engages_hdg_on_release(key):
     assert held[0] == ("K:HEADING_BUG_SET", 270), key
     assert held[1:] == ([("K:VOR1_SET", 270)] if key == "black-square-bonanza" else []), key    # and the HSI's course
     press(state, entry, default=0)
-    assert press(state, entry, "release", default=0) == run(family.DEVICE[1]["HDG"]), key
+    assert press(state, entry, "release", default=0) == run(ifr1.tapped(family.DEVICE[1]["HDG"])), key
 
 
 @pytest.mark.parametrize("key", ["g1000", "g3x", "cows-da40"])
@@ -484,7 +484,7 @@ def test_a_modifier_held_without_a_turn_sends_its_tap(name):
 
 def panel_sends(key, button, state):
     """What the panel's button of device 1 sends in the profile with these variables"""
-    return run(FAMILIES[key].DEVICE[1][button], state)
+    return run(ifr1.tapped(FAMILIES[key].DEVICE[1][button]), state)
 
 
 def test_a_ring_turned_with_the_modifier_held_sends_its_held_code_and_the_modifier_nothing():
@@ -719,14 +719,15 @@ def test_the_ap_master_lights_code_shows_its_flag_whatever_the_window_does(key):
 
 def test_the_ap_outer_ring_with_the_modifier_held_steps_the_reference_five_times():
     # the mode's test once, each event five times: 5 kt in FLC (counter-clockwise slows it), the KAP 140's DN five
-    # times
+    # times, each press of the newer KAP 140 let go before the next (parts.kap140_key())
     state = {"AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1, FD: 0, NOW: 1000}
     press(state, DA40["Button_AP_TOG"])
     assert press(state, DA40["Button_AP_OD"]) == [("K:AP_SPD_VAR_DEC", None)] * 5
     c182t = PROFILES["carenado-c182t"].DEVICE
     state = {"AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT MASTER": 1, FD: 0, NOW: 1000}
     press(state, c182t["Button_AP_TOG"])
-    assert press(state, c182t["Button_AP_OD"]) == [("H:KAP140_Push_DN", None)] * 5
+    assert press(state, c182t["Button_AP_OD"]) == [
+        ("H:KAP140_DN_PRESS", None), ("H:KAP140_Push_DN", None), ("H:KAP140_DN_RELEASE", None)] * 5
 
 
 def test_only_a_code_of_events_repeats():
@@ -1045,7 +1046,14 @@ def test_a_held_key_sends_its_amber_function_and_ap_and_nav_send_on_press(key):
             assert entry == plain, button
     for button in ("Button_AP_AP", "Button_AP_NAV", "Button_AP_HDG"):         # but where it has a hold (VS, GPSS)
         if "hold" not in p.USES[button]:
-            assert p.DEVICE[button] == family.DEVICE[1][button.rsplit("_", 1)[1]]
+            panel = family.DEVICE[1][button.rsplit("_", 1)[1]]
+            if isinstance(panel, dict):     # a KAP 140 key: let go where it went down (ifr1._plain_key())
+                assert p.DEVICE[button]["press"].endswith(panel["press"]), button
+                down = f"AvPanelIFR1_{button.removeprefix('Button_')}"
+                assert p.DEVICE[button]["release"] == (
+                    f"{ifr1._is_down(button)} if{{ {panel['release']} }} 0 (>L:{down})"), button
+            else:
+                assert p.DEVICE[button] == panel, button
     assert "hold" not in p.USES["Button_AP_AP"]                           # disengaging cannot wait for the release
 
 
@@ -1705,7 +1713,8 @@ def test_a_bezel_key_goes_only_with_one_hold_or_none():
     assert ifr1.entry("Button_FMS1_MENU", {"key": menu, "bezel": gtn_key}).code == {     # no hold: the tap on press
         "press": "1 (>L:AvPanelIFR1_FMS1_MENU) 2 (>K:GPS_MENU_BUTTON) (>H:GTN750_MENU)",
         "release": "(L:AvPanelIFR1_FMS1_MENU, Number) if{ 4 (>K:GPS_MENU_BUTTON) } 0 (>L:AvPanelIFR1_FMS1_MENU)"}
-    two_steps = ifr1.Use(None, {"press": "(>K:AP_VS_ON)", "release": "(>K:AP_VS_VAR_SET_ENGLISH)"}, None)
+    two_steps = ifr1.Use(ifr1.Panel(1, "VNV"), {"press": "(>K:AP_VS_ON)", "release": "(>K:AP_VS_VAR_SET_ENGLISH)"},
+                         None)
     with pytest.raises(ValueError, match="bezel"):
         ifr1.entry("Button_FMS1_MENU", {"key": menu, "hold": two_steps, "bezel": gtn_key})   # a hold of two steps
     hold, talk = ifr1.Use(None, "(>H:KLN90B_ApprArm_Push)", None), ifr1.Use(None, "(>K:PILOT_TRANSMITTER_SET)", None)
@@ -1716,6 +1725,23 @@ def test_a_bezel_key_goes_only_with_one_hold_or_none():
     for button in ("Button_FMS1_TOG", "Button_FMS1_OI"):                            # not on ⇆ or a ring
         with pytest.raises(ValueError, match="bezel"):
             ifr1.entry(button, {"tap": menu, "turn": menu, "bezel": gtn_key})
+
+
+@FAMILY
+def test_only_vnv_holds_in_two_steps(key):
+    # _with_hold() keeps two steps (the press at the hold, the release as the key is let go) for VNV's hold alone,
+    # told by its source: every other hold of a press and a release is a KAP 140 key (parts.kap140_key()), which
+    # goes out at once, as holds() taps it. A new hold of two steps fails here rather than go out at once unseen.
+    p = PROFILES[key]
+    for button, used in p.USES.items():
+        hold = used.get("hold")
+        if hold is None or not isinstance(hold.entry, dict):
+            continue
+        if hold.source == ifr1.Panel(1, "VNV"):
+            assert hold.entry["release"] in p.DEVICE[button]["release"], button      # the second step let go
+            continue
+        assert re.fullmatch(r"\(>H:KAP140_[A-Z]+_RELEASE\)", hold.entry["release"]), (button, hold.source)
+        assert ifr1.tapped(hold.entry) in p.DEVICE[button]["hold"], button          # at once
 
 
 def test_the_bonanzas_sheet_says_what_the_merged_keys_do():

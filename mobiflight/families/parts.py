@@ -468,27 +468,43 @@ def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
     return {"press": descent(before=KAP140_VS, **kwargs), "release": descent(**kwargs)}
 
 
+# The KAP 140 comes in two kinds, each deaf to the other's H: events. The sim's KAP140.js takes a key as
+# KAP140_Push_<KEY> and the knob as KAP140_Knob_Inner_INC and the like. The newer one, as in WB Sim's Cessna 172
+# Classic, takes a key as KAP140_<KEY>_PRESS as it goes down and KAP140_<KEY>_RELEASE as it comes up, as its own buttons
+# send them, and the knob as KAP140_KNOB_INNER_INC and the like (HubHop's presets list both). Carenado's C182T in MSFS
+# 2024 takes none of KAP140.js's keys, and is taken to be of the newer kind. A key and a detent send both kinds, so
+# either KAP 140 takes them once (to check in the sim: docs/using/mapping.md).
+def kap140_key(key):
+    """A KAP 140 key (AP, ALT, HDG, NAV, APR, REV, UP or DN) for both KAP 140s: pressed and let go"""
+    return {"press": f"{h(f'KAP140_{key}_PRESS')} {h(f'KAP140_Push_{key}')}", "release": h(f"KAP140_{key}_RELEASE")}
+
+
+def kap140_knob(ring, way):
+    """A detent of the KAP 140's altitude knob (ring Inner or Outer, way INC or DEC) for both KAP 140s"""
+    return f"{h(f'KAP140_KNOB_{ring.upper()}_{way}')} {h(f'KAP140_Knob_{ring}_{way}')}"
+
+
 KAP140 = {
     # autopilot keys
-    "AP": h("KAP140_Push_AP"),
-    "ALT": h("KAP140_Push_ALT"),
-    "HDG": h("KAP140_Push_HDG"),
-    "NAV": h("KAP140_Push_NAV"),
-    "UP": h("KAP140_Push_UP"),
-    "APR": h("KAP140_Push_APR"),
-    "DN": h("KAP140_Push_DN"),
+    "AP": kap140_key("AP"),
+    "ALT": kap140_key("ALT"),
+    "HDG": kap140_key("HDG"),
+    "NAV": kap140_key("NAV"),
+    "UP": kap140_key("UP"),
+    "APR": kap140_key("APR"),
+    "DN": kap140_key("DN"),
     # VS, which the KAP 140 has no key for: leaves ALT hold for VS, as its ALT key does (KAP140_VS); SHIFT does the same
     "VS": KAP140_VS,
     "S_VS": KAP140_VS,
     # shifted keys
-    "S_UP": h("KAP140_Push_UP"),
-    "BC": h("KAP140_Push_REV"),
-    "S_DN": h("KAP140_Push_DN"),
+    "S_UP": kap140_key("UP"),
+    "BC": kap140_key("REV"),
+    "S_DN": kap140_key("DN"),
     # ALT/HDG knob: the KAP 140's altitude knob (inner 100 ft, outer 1000 ft) and the heading bug
-    "ALT_100_UP": h("KAP140_Knob_Inner_INC"),
-    "ALT_100_DN": h("KAP140_Knob_Inner_DEC"),
-    "ALT_1000_UP": h("KAP140_Knob_Outer_INC"),
-    "ALT_1000_DN": h("KAP140_Knob_Outer_DEC"),
+    "ALT_100_UP": kap140_knob("Inner", "INC"),
+    "ALT_100_DN": kap140_knob("Inner", "DEC"),
+    "ALT_1000_UP": kap140_knob("Outer", "INC"),
+    "ALT_1000_DN": kap140_knob("Outer", "DEC"),
     **HEADING,
 }
 _FLC = "the KAP 140 has no FLC mode"
