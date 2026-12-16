@@ -1,12 +1,6 @@
 """py -m mobiflight --ifr1 g1000 [--vfr 1200]   (python3 -m mobiflight ... on Linux and macOS)
 py -m mobiflight --cards ifr1-cards.zip [--vfr 1200]
-py -m mobiflight --list
-
-Writes the MobiFlight project of a profile for the Octavi IFR-1 (ifr1.py), which MobiFlight binds to the one IFR-1
-connected; or a zip with the quick-reference card and cheat sheet of each profile (ifr1_card.py) and their index
-(cards.py). The project's name ends in the commit of the files, in a release's files (profile.VERSION), or in what
---stamp gives; --serial names one IFR-1's own serial in place of the one MobiFlight binds to any. --list lists the
-profiles."""
+py -m mobiflight --list"""
 import argparse
 import os
 import sys
@@ -14,6 +8,10 @@ import zipfile
 
 from mobiflight import cards, ifr1, profile
 from mobiflight.families import FAMILIES, parts
+
+DESCRIPTION = """Write a MobiFlight project for the Octavi IFR-1 or a zip with the quick-reference cards,
+cheat sheets and their index. A release includes the commit in the project name. Use --stamp to set it
+yourself and --serial to bind the project to one IFR-1. Use --list to list the profiles."""
 
 STAMP = (2024, 1, 1, 0, 0, 0)    # the zip's entries' time, so the same profiles make the same zip
 
@@ -46,7 +44,7 @@ def listing():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="mobiflight", description=__doc__.split("\n\n")[1], allow_abbrev=False)
+    parser = argparse.ArgumentParser(prog="mobiflight", description=DESCRIPTION, allow_abbrev=False)
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--ifr1", choices=sorted(FAMILIES), help="write the project of a profile for the Octavi IFR-1")
     what.add_argument("--cards", metavar="OUT.zip",

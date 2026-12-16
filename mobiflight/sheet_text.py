@@ -135,7 +135,7 @@ NO_DIMMERS = {"PANEL": None, "FLOOD": None, "CABIN": "cabin lights"}
 
 G1000_COCKPIT = {
     "CRS_CTR": "centre the course (CRS push)",
-    "STD": "STD; again: the setting before (PFD Opt, STD Baro)",
+    "STD": "PFD top menu only: STD and back",
     "CRS": "PFD CRS knob; quick turn 10°",
     "BARO": "PFD BARO knob",
     **NO_DIMMERS,
@@ -185,7 +185,6 @@ G1000_NAV = {
     "S_PAN_LR": "pan the PFD inset map",
     "S_PTR": "inset map pointer",
 }
-G1000_UNIT2 = "unit 2 is the PFD: FMS keys and knob, COM 2 / NAV 2"
 
 G3X_NAV = {
     "CDI": "GPS or NAV 1",
@@ -215,7 +214,6 @@ G3X_NAV = {
     "S_PAN_LR": None,
     "S_PTR": None,
 }
-G3X_UNIT2 = "unit 2 is the MFD, with COM 2 / NAV 2"
 
 GNS_NAV = {
     "CDI": "GNS CDI: GPS or VLOC",
@@ -245,7 +243,6 @@ GNS_NAV = {
     "S_PAN_LR": None,
     "S_PTR": None,
 }
-GNS_UNIT2 = "unit 2 is the GNS 430, with COM 2 / NAV 2"
 
 GTN_NAV = {
     "CDI": None,
@@ -275,7 +272,6 @@ GTN_NAV = {
     "S_PAN_LR": None,
     "S_PTR": "GTN 650 volume push: squelch, or ident with NAV",
 }
-GTN_UNIT2 = "unit 2 is the GTN 650Xi, with COM 2 / NAV 2"
 
 BONANZA_NAV = {
     "CDI": "GPS or VLOC (GNS, HSI, MD41)",
@@ -305,7 +301,6 @@ BONANZA_NAV = {
     "S_PAN_LR": "weather radar range",
     "S_PTR": "GTN 650 volume push",
 }
-BONANZA_UNIT2 = "unit 2 is the secondary (GNS 430, GTN 650 or KX 155B)"
 
 BONANZA = {
     "BARO": "both altimeters' setting, 0.01 inHg",
@@ -330,20 +325,20 @@ BONANZA = {
 
 # ---------------- the profiles ----------------
 SHEETS = {
-    "g1000": ({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV}, G1000_UNIT2),
-    "g3x": ({**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV}, G3X_UNIT2),
-    "gns": ({**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GNS_NAV}, GNS_UNIT2),
-    "gtn": ({**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GTN_NAV}, GTN_UNIT2),
-    "black-square-bonanza": ({**RADIOS, **ALT_HDG, **KFC150, **KFC150_KNOB, **BENDIX_KING, **BONANZA_NAV,
-                              **BONANZA}, BONANZA_UNIT2),
-    "cows-da40": ({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
-                   "BARO": "PFD BARO knob and the standby",
-                   "STD": "STD on both; again: back (PFD Opt, STD Baro)",
-                   "PANEL": "panel lights, 5 % steps", "FLOOD": "glareshield lights, 5 % steps",
-                   "CABIN": "the three cabin lights"}, G1000_UNIT2),
-    "carenado-c182t": ({**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **G1000_COCKPIT, **G1000_NAV,
-                        "VNV": "to waypoint: NXi VSR or works it out",
-                        "S_VNV": "to waypoint: NXi VSR or works it out",
-                        "PANEL": "all panel lights, 5 % steps", "FLOOD": "cabin lights, 5 % steps",
-                        "CABIN": "the two cabin lights"}, G1000_UNIT2),
+    "g1000": {**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV},
+    "g3x": {**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV},
+    "gns": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GNS_NAV},
+    "gtn": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GTN_NAV},
+    "black-square-bonanza": {**RADIOS, **ALT_HDG, **KFC150, **KFC150_KNOB, **BENDIX_KING, **BONANZA_NAV,
+                             **BONANZA},
+    "cows-da40": {**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
+                  "BARO": "PFD BARO knob and the standby",
+                  "STD": "PFD top menu only: STD on both and back",
+                  "PANEL": "panel lights, 5 % steps", "FLOOD": "glareshield lights, 5 % steps",
+                  "CABIN": "the three cabin lights"},
+    "carenado-c182t": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **G1000_COCKPIT, **G1000_NAV,
+                       "VNV": "to waypoint: NXi VSR or works it out",
+                       "S_VNV": "to waypoint: NXi VSR or works it out",
+                       "PANEL": "panel lights, 5 % steps (displays stay full)", "FLOOD": "cabin lights, 5 % steps",
+                       "CABIN": "the two cabin lights"},
 }

@@ -91,9 +91,9 @@ def words_of(key):
     """{(device, panel button): words} for the IFR-1's rows of this profile: the panel's cheat sheet words of the
     control the button belongs to (sheet.CONTROLS), the rings the IFR-1 turns otherwise than the panel by its own
     words; a ring's own words under its _UP name stand for its _DN too"""
-    texts, _ = SHEETS[key]
+    texts = SHEETS[key]
     family = FAMILIES[key]
-    course = COURSE[ifr1._part(family, "cockpit")]
+    course = COURSE[ifr1.part(family, "cockpit")]
     out = {}
     for control, buttons in sheet.CONTROLS.items():
         for button in buttons:
@@ -191,10 +191,10 @@ class Grid(card.Reasons):
         if all(b in self.p.UNMAPPED for b in buttons) and len({self.p.UNMAPPED[b] for b in buttons}) == 1:
             return self.nothing(self.p.UNMAPPED[buttons[0]])
         parts = [self.ways(used, "turn") or "nothing"]
-        if (held := self.ways(used, "held", mapped=True)) is not None:      # unmapped: the ring turns as without
+        if (held := self.ways(used, "held", mapped=ifr1.mode(buttons[0]) != "XPDR")) is not None:
             parts.append(f"<i>⇆ held:</i> {held}")
             if ifr1.mode(buttons[0]) in ifr1.SWAPPED and buttons[0].endswith("_OI"):   # said once
-                autopilot = ifr1._part(FAMILIES[self.p.KEY], "autopilot")
+                autopilot = self.p.AUTOPILOT
                 parts.append(f"<i>{html.escape(unbroken(ifr1.window_text(autopilot)))}</i>")
         return "; ".join(parts)
 

@@ -271,8 +271,9 @@ GARMIN_SHARED = {
     "S_VNV": _VNV_KEY,
     # ALT/HDG knob: the selected altitude, 100 ft for a value up to 999 and 1000 ft above (AltitudeSelectManager.ts,
     # GarminAutopilot.ts), and the heading bug, whose push syncs it to the heading
-    "ALT_100_UP": k("AP_ALT_VAR_INC"),
-    "ALT_100_DN": k("AP_ALT_VAR_DEC"),
+    # An explicit small step keeps the NXi from accelerating a burst of zero-valued events.
+    "ALT_100_UP": k("AP_ALT_VAR_INC", 100),
+    "ALT_100_DN": k("AP_ALT_VAR_DEC", 100),
     "ALT_1000_UP": k("AP_ALT_VAR_INC", 1000),
     "ALT_1000_DN": k("AP_ALT_VAR_DEC", 1000),
     **HEADING,
@@ -353,6 +354,8 @@ VNV_ACTIVE, VNV_RATE, VNV_NEXT = "AvPanel_VNV", "AvPanel_VNV_Rate", "AvPanel_VNV
 # the VNV_NEXT settle() has looked at last, or a recalculation set (follow()), 0 while VNV is off: a press since, of
 # either device's (VNV_NEXT moved), is looked at once more
 VNV_SETTLED = "AvPanel_VNV_Settled"
+# A proposed rate and whether it ends VNV, for this deadline only. Moving VNV_NEXT invalidates it.
+VNV_DUE, VNV_PROPOSED, VNV_END = "AvPanel_VNV_Due", "AvPanel_VNV_Proposed", "AvPanel_VNV_End"
 VNV_INTERVAL = 30           # seconds between recalculations
 _GRACE = 5                  # seconds after a rate is set before follow() looks whether VS still holds it
 _SETTLE_S = 1               # seconds after a rate is set before settle() looks whether VS took it
@@ -366,11 +369,13 @@ def _rate(distances, required):
     worked out alone, the test that would give way to it left out, so the code stays short. Leaves nothing on the
     stack."""
     first, *rest = distances
-    worked_out = "0 sp3 l1 0 > l2 30 > and if{ l0 l2 * l1 60 * / sp3 }"
+    worked_out = "l0 l2 * l1 60 * / sp3"
+    if required:
+        worked_out = f"{required} sp3 l3 neg 300 < l0 0 > or if{{ {worked_out} }}"
     return " ".join([
         f"{first} sp1", *(f"l1 0 > ! if{{ {d} sp1 }}" for d in rest),
         f"{_SELECTED} (A:INDICATED ALTITUDE, feet) - sp0 (A:GROUND VELOCITY, knots) sp2",
-        f"{required} sp3 l3 neg 300 < l0 0 > or if{{ {worked_out} }}" if required else worked_out,
+        f"0 sp3 l1 0 > l2 30 > and if{{ {worked_out} }}",
         "l3 abs 100 / near 100 * 300 max l3 0 > if{ 2000 } els{ 1500 } min l3 0 < if{ neg } sp4", _GUARDS,
     ])
 
@@ -379,12 +384,12 @@ def _rate(distances, required):
 _FLYABLE = "l3 0 < l0 neg 100 > and l5 ! and l3 0 > l0 100 > and l6 ! and or"
 
 
-def _fly(before="", after="", start=True):
+def _fly(before="", after="", start=True, now=NOW):
     """Register 4's rate set between the autopilot's codes before and after, kept for follow(); start: also starts
-    following (not for follow()'s own update, which runs only while it follows)"""
+    following. The periodic recalculation reuses its clock reading (now) and is already following."""
     return " ".join(filter(None, (before, f"l4 {_SET_VS}", after, f"l4 (>L:{VNV_RATE})",
                                   f"1 (>L:{VNV_ACTIVE})" if start else "",
-                                  f"{NOW} {VNV_INTERVAL} + (>L:{VNV_NEXT})")))
+                                  f"{now} {VNV_INTERVAL} + (>L:{VNV_NEXT})")))
 
 
 def descent(before="", after="", distances=(GPS_DISTANCE,), required=None):
@@ -402,7 +407,7 @@ def settle():
     VNV's, set in the same code (from ALT hold it shows the altitude); follow() would then stop VNV, its rate never
     flown, where a second press sets it. So after a press (VNV_NEXT moved since it last looked, VNV_SETTLED), from
     _SETTLE_S on, as the KAS 297B may write its rate a frame after VS engages, and within _GRACE, once VS is engaged
-    it looks once: holding another rate, VNV's is set again; then, or as the grace passes, done, so a later turn of
+    with the autopilot on it looks once. If VS holds another rate it sets VNV's again. After that a turn of
     yours stays. A recalculation moves VNV_NEXT too, but it runs only once VNV_NEXT has passed, so moves it on by
     more than VNV_INTERVAL, where a press while VNV follows moves it by less: settle() takes its rate as settled
     without a look, so a turn of yours in the second after it stays (follow() then stops VNV). After VNV stopped,
@@ -418,7 +423,8 @@ def settle():
     return (f"(L:{VNV_ACTIVE}, Bool) ! if{{ {last} if{{ 0 (>L:{VNV_SETTLED}) }} }} els{{ {nxt} {last} == ! if{{ "
             f"{nxt} {last} - {VNV_INTERVAL} > {last} and if{{ {settled} }} els{{ {nxt} {VNV_INTERVAL + _GRACE} > if{{ "
             f"{nxt} {NOW} - sp0 l0 {VNV_INTERVAL - _SETTLE_S} < l0 0 > and if{{ l0 {VNV_INTERVAL - _GRACE} > if{{ "
-            f"(A:AUTOPILOT VERTICAL HOLD, Bool) if{{ {other} if{{ {rate} {_SET_VS} }} {settled} }} }} "
+            f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and if{{ "
+            f"{other} if{{ {rate} {_SET_VS} }} {settled} }} }} "
             f"els{{ {settled} }} }} }} els{{ {settled} }} }} }} }}")
 
 
@@ -428,26 +434,29 @@ def follow(distances=(GPS_DISTANCE,), required=None):
     at an earlier time: VNV_NEXT would otherwise lie far ahead), and from _GRACE seconds after a rate is set when VS
     ends (the altitude captured, another mode, the autopilot off) or holds another rate than the one set (changed by
     hand), and with a speed guard: a climb too slow levels off (0 ft/min), a descent too fast eases to 300 ft/min
-    (_GUARDS). update, every VNV_INTERVAL seconds while the sim's VS flag is on (a stale VNV_ACTIVE, left by another
-    flight or by the panel's project alone, sends nothing before watch stops it): the rate worked out anew and set;
-    where it may not be flown (100 ft or less to go, no distance, a speed guard) it eases toward the selected
-    altitude at 300 ft/min, up or down, but levels a climb too slow off (0 ft/min), and stops. Each leaves nothing
-    on the stack."""
-    rate = f"(L:{VNV_RATE}, Number)"
-    held = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) {rate} - abs 50 <"
+    (_GUARDS). update proposes a rate for the current deadline once it passes. Only watch sends it, after
+    checking the actual rate and autopilot state in the same code. The lights can run in either order. If watch
+    runs first it takes the proposal on its next poll. A press or a recalculation moves VNV_NEXT and invalidates
+    the old proposal. Each leaves nothing on the stack."""
+    engaged = "(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and"
+    held = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) (L:{VNV_RATE}, Number) s2 - abs 50 <"
+    # Compare deadlines using the same addition as _fly(). Even at the same clock reading (l8),
+    # subtracting it from the stored deadline (l1) can round above VNV_INTERVAL.
+    # The current rate still takes priority over a proposal if the airspeed guard trips.
     watch = " ".join([
-        f"(L:{VNV_ACTIVE}, Bool) {NOW} {VNV_INTERVAL} + (L:{VNV_NEXT}, Number) < and if{{ {_STOP} }}",
-        f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) {VNV_INTERVAL - _GRACE} - > and if{{ {_GUARDS}",
-        f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and {held} and ! if{{ {_STOP} }}",
-        f"els{{ {rate} 0 > l6 and if{{ 0 {_SET_VS} {_STOP} }}",
-        f"els{{ {rate} 0 < l5 and if{{ 300 neg {_SET_VS} {_STOP} }} }} }} }}",
+        f"(L:{VNV_ACTIVE}, Bool) if{{ {NOW} s8 {VNV_INTERVAL} + (L:{VNV_NEXT}, Number) s1 < if{{ {_STOP} }}",
+        f"els{{ l8 l1 {VNV_INTERVAL - _GRACE} - > if{{ {_GUARDS}",
+        f"{engaged} {held} and ! if{{ {_STOP} }}",
+        f"els{{ l2 0 > l6 and l2 0 < l5 and or if{{ l2 0 < 300 * neg {_SET_VS} {_STOP} }}",
+        f"els{{ l8 l1 > l1 (L:{VNV_DUE}, Number) == and if{{ (L:{VNV_END}, Bool) if{{ {_STOP} }}",
+        f"(L:{VNV_PROPOSED}, Number) sp4 {_fly(start=False, now='l8')} }} }} }} }} }} }}",
     ])
-    # where the rate may not be flown: 300 ft/min toward the selected altitude, down to one below, up to one above
-    # but level (0) in a climb too slow (register 6, _GUARDS), as (climb not too slow) − (descent) is 1, -1 or 0; in
-    # the rate's place, and stop (one set for all, as the code must fit MobiFlight's message)
-    ease = f"l0 0 > l6 ! and l0 0 < - 300 * sp4 {_STOP}"
-    update = (f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) > and (A:AUTOPILOT VERTICAL HOLD, Bool) and "
-              f"if{{ {_rate(distances, required)} {_FLYABLE} ! if{{ {ease} }} {_fly(start=False)} }}")
+    # If the rate cannot be flown, ease toward the selected altitude at 300 ft/min, or level off in a slow
+    # climb. The sign is (climb not too slow) minus (descent). Write the deadline last.
+    ease = "l0 0 > l6 ! and l0 0 < - 300 * sp4"
+    update = (f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) s8 > and if{{ "
+              f"{_rate(distances, required)} {_FLYABLE} ! s9 if{{ {ease} }} "
+              f"l4 (>L:{VNV_PROPOSED}) l9 (>L:{VNV_END}) l8 (>L:{VNV_DUE}) }}")
     return watch, update
 
 

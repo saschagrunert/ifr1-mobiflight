@@ -87,7 +87,9 @@ The `build` workflow makes every file to download, so a release needs no build o
   (Releases, Draft a new release, Save draft) are kept. A tag with a hyphen, as `v1.1.0-rc.1`, makes a
   pre-release. A failed run leaves a draft at most: re-run it, or run the workflow by hand on the tag. Do not
   publish a release by hand: it would be public without its files until the workflow adds them. Do not move a
-  published version's tag either: the workflow then fails, as the release's files are another commit's. From
+  published version's tag either. Before each write the workflow checks that the tag still points to the
+  commit it built. A repair keeps existing files and checks the final bytes against the published
+  `SHA256SUMS`, or the build's attested copy if missing. A mismatch stops the repair before any upload. From
   the first version on, GitHub's latest release is the highest version (a fix of an older line, `v1.0.1` after
   `v1.1.0`, does not take it), and Latest build stays a release of its own.
 
