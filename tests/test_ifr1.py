@@ -109,7 +109,7 @@ def unit_of(variable):
         return "number"                                  # the IFR-1's squawk digit selected, 0 to 3
     if variable in (f"L:{ifr1.AP_WINDOW}", f"L:{ifr1.AP_MODE}", f"L:{ifr1.STANDBY_FOLLOW}"):
         return "number"                                  # the sim's time a window closes at; a mode
-    if variable in KEY_DOWN:
+    if variable in KEY_DOWN or variable == "L:AvPanelIFR1_AP_CRSR":
         return "number"                                  # the button a key on the right went down on (ifr1._key_mark)
     if ifr1.STATE in variable:
         return "bool"
@@ -138,13 +138,13 @@ def sent_by(p, button, use):
     if isinstance(entry, str):
         return press(state, entry, default=1)
     out = press(state, entry, default=1)
-    event = {"key": "release", "tap": "release", "hold": "long" if {"long", "hold"} <= set(entry) else "hold",
+    event = {"key": "release", "tap": "release", "hold": "long" if button in p.HOLD_DELAYS else "hold",
              "long_hold": "hold", "bezel": "release"}[use]
     if event not in entry:
         return None
     out += press(state, entry, event, default=1)
-    if use == "hold" and "_Again" in entry.get("hold", ""):                # a hold of two steps: let go after it
-        out += press(state, entry, "release", default=1)
+    if use == "hold" and isinstance(p.USES[button][use].entry, dict) and button == "Button_AP_CRSR":
+        out += press(state, entry, "long", default=1)
     return out
 
 
@@ -196,7 +196,7 @@ def test_every_use_sends_its_panel_sources_code(key):
             if u.entry is None or button.endswith("SHIFT_SW"):
                 continue
             want = press({}, ifr1.tapped(u.entry), default=1)
-            if use == "hold" and "_Again" in p.DEVICE[button].get("hold", ""):                  # two steps, apart
+            if use == "hold" and button == "Button_AP_CRSR" and isinstance(u.entry, dict):
                 want = press({}, u.entry, default=1) + press({}, u.entry, "release", default=1)
             if isinstance(u.entry, dict) and set(u.entry) == {"press", "release"} and use in ("key", "bezel"):
                 want = press({}, u.entry, default=1) + press({}, u.entry, "release", default=1)   # a GTN key-up
@@ -595,18 +595,16 @@ def test_the_garmin_window_opens_on_vs_or_flc_engaged_only(key):
 
 
 def tap(state, key, button="Button_AP_CRSR"):
-    """A tap of the AP knob's push, taken by the AP Master light's code on its next run"""
+    """A tap of the AP knob's push before the AP Master light's next run"""
     entry = PROFILES[key].DEVICE[button]
     press(state, entry)
-    out = press(state, entry, "release")
-    watch(state, key)
-    return out
+    return press(state, entry, "release")
 
 
 @pytest.mark.parametrize("key", ["cows-da40", "carenado-c182t", "black-square-bonanza"])
 def test_the_ap_knob_push_opens_and_closes_the_window_in_vs(key):
     # in VS long after it engaged (the window closed): a tap of the push opens it, another closes it, each sending
-    # nothing but its flag, which the AP Master light's code takes
+    # no events. A turn must use the same layer before and after the next AP Master poll.
     state = dict(VS_ENGAGED)
     watch(state, key)
     state[NOW] = 1010
@@ -614,8 +612,20 @@ def test_the_ap_knob_push_opens_and_closes_the_window_in_vs(key):
     altitude, rate = panel_sends(key, "ALT_100_UP", {}), panel_sends(key, "UP", state)
     assert press(dict(state), rings["Button_AP_II"]) == altitude
     for want in (rate, altitude):
-        assert tap(state, key) == [] and state[f"L:{ifr1.AP_PUSH}"] == 0
+        assert tap(state, key) == []
         assert press(dict(state), rings["Button_AP_II"]) == want
+        watch(state, key)
+        assert press(dict(state), rings["Button_AP_II"]) == want
+
+
+@FAMILY
+def test_two_taps_before_a_poll_cancel_even_when_vs_has_just_engaged(key):
+    state = dict(VS_ENGAGED)
+    tap(state, key)
+    assert state[f"L:{ifr1.AP_WINDOW}"] == state[NOW] + ifr1.WINDOW_S
+    tap(state, key)
+    watch(state, key)
+    assert state[f"L:{ifr1.AP_WINDOW}"] == 0
 
 
 def test_tapping_at_the_exact_end_of_the_window_opens_it_again():
@@ -646,7 +656,7 @@ def test_a_turn_with_the_ap_knobs_push_down_lets_go_of_it():
         press(state, push)
         press(state, between)
         assert press(state, push, "hold") == [] and press(state, push, "release") == []
-        assert state.get(f"L:{ifr1.AP_PUSH}", 0) == 0
+        assert state.get(f"L:{ifr1.AP_WINDOW}", 0) == 0
     state = {}
     press(state, push)
     assert press(state, push, "hold") == [("H:AS1000_VNAV_TOGGLE", None)]
@@ -662,7 +672,7 @@ def test_a_window_left_from_an_earlier_flight_closes():
     watch(state, "cows-da40")
     assert state[f"L:{ifr1.AP_WINDOW}"] == 3605.000001
     state[NOW] = 12
-    assert press(dict(state), DA40["Button_AP_II"]) == [("K:AP_VS_VAR_INC", None)]   # before the watch's next run
+    assert press(dict(state), DA40["Button_AP_II"]) == [("K:AP_ALT_VAR_INC", 100)]   # before the watch's next run
     watch(state, "cows-da40")
     assert state[f"L:{ifr1.AP_WINDOW}"] == 0
     assert press(state, DA40["Button_AP_II"]) == [("K:AP_ALT_VAR_INC", 100)]
@@ -715,13 +725,13 @@ def test_each_autopilot_names_its_speed_mode():
 
 @FAMILY
 def test_the_ap_master_lights_code_shows_its_flag_whatever_the_window_does(key):
-    # the watch ahead of the read leaves only the light's value, 0 or 1, on every way: a tap, ⇆ held, a change of
+    # the watch ahead of the read leaves only the light's value, 0 or 1, on every way: ⇆ held, a change of
     # mode, a clock gone back
     code = PROFILES[key].LEDS["AP Master"]
-    for master, vs, flc, alt, push, held, mode, window in itertools.product(
-            (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (-1, 0, 1, 2), (0, 1003, 9000)):
+    for master, vs, flc, alt, held, mode, window in itertools.product(
+            (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (-1, 0, 1, 2), (0, 1003, 9000)):
         sim = {"AUTOPILOT MASTER": master, "AUTOPILOT VERTICAL HOLD": vs, "AUTOPILOT FLIGHT LEVEL CHANGE": flc, FD: 0,
-               "AUTOPILOT ALTITUDE LOCK": alt, "AUTOPILOT GLIDESLOPE ACTIVE": 0, NOW: 1000, f"L:{ifr1.AP_PUSH}": push,
+               "AUTOPILOT ALTITUDE LOCK": alt, "AUTOPILOT GLIDESLOPE ACTIVE": 0, NOW: 1000,
                f"L:{ifr1._var('AP')}": held, f"L:{ifr1.AP_MODE}": mode, f"L:{ifr1.AP_WINDOW}": window}
         out = run(f"{code} (>L:Shown)", sim)
         assert [v for name, v in out if name == "L:Shown"] in ([master], [bool(master)]), sim
@@ -783,8 +793,9 @@ def test_a_key_with_a_hold_let_go_or_held_after_a_change_of_mode_sends_nothing(b
     for event in ("release", "long", "hold"):
         if event not in entry:
             continue
-        state = {"COM RECEIVE EX1:1": 0, "COM RECEIVE EX1:2": 0, "COM TRANSMIT:1": 0, "COM TRANSMIT:2": 0}
-        push = f"L:{ifr1.AP_PUSH}"                   # the AP knob's tap sets only its flag
+        state = {**VS_ENGAGED, "COM RECEIVE EX1:1": 0, "COM RECEIVE EX1:2": 0, "COM TRANSMIT:1": 0,
+                 "COM TRANSMIT:2": 0}
+        push = f"L:{ifr1.AP_WINDOW}"                   # the AP knob toggles the window
         press(state, entry)
         press(state, DA40["Button_UNSHIFT_SW"])
         assert not (press(state, entry, event) or state.pop(push, 0)), event
@@ -797,13 +808,17 @@ def test_a_key_held_sends_its_hold_at_once_and_nothing_when_let_go(key):
     # every key with a hold but ⇆ of COM1 and COM2: onHold, then nothing on the release that follows
     p = PROFILES[key]
     for button, entry in p.DEVICE.items():
-        if not isinstance(entry, dict) or "hold" not in entry or "long" in entry or "_Again" in entry["hold"]:
+        if not isinstance(entry, dict) or "hold" not in entry or button in p.HOLD_DELAYS:
+            continue
+        if button == "Button_AP_CRSR" and isinstance(p.USES[button]["hold"].entry, dict):
             continue
         state, down = {}, f"L:{ifr1._key_down(button)}"
         press(state, entry)
         press(state, entry, "hold", default=1)
         let_go = bezel_events(PROFILES[key], button)[1:]          # a GTN key held down with it: its key-up alone
-        assert state[down] == 0 and press(state, entry, "release", default=1) == let_go, button
+        assert state[down] == 0
+        for release in ("release", "long"):
+            assert press(dict(state), entry, release, default=1) == let_go, button
 
 
 @pytest.mark.parametrize("com", [1, 2])
@@ -827,6 +842,29 @@ def test_com_tap_and_two_holds_send_only_one_action(com):
     press(state, device["Button_UNSHIFT_SW"])
     assert press(state, entry, "hold") == []
     assert press(state, entry, "long") == []
+
+
+@FAMILY
+def test_com_release_dispatch_at_both_thresholds_with_or_without_the_timer(key):
+    p = PROFILES[key]
+    items = ifr1.project(p)["ConfigFiles"][0]["ConfigItems"]
+    for name in ("Button_COM1_TOG", "Button_COM2_TOG"):
+        bindings = [i["button"] for i in items if i["Device"]["Name"] == name]
+        assert len(bindings) == 2
+        for ms, want in ((699, "release"), (700, "long"), (1999, "long"), (2000, "hold"), (2001, "hold")):
+            for timer in (False, True):
+                state, sent = {}, []
+                for phase in ("onPress", "onHold", "onRelease"):
+                    for binding in bindings:
+                        if phase == "onHold" and (not timer or ms < binding["HoldDelay"]):
+                            continue
+                        action = ("onLongRelease" if phase == "onRelease" and "onLongRelease" in binding and
+                                  ms > binding["LongReleaseDelay"] else phase)
+                        if action in binding:
+                            sent += press(state, binding[action]["Command"], default=0)
+                expected = {}
+                press(expected, p.DEVICE[name])
+                assert sent == press(expected, p.DEVICE[name], want, default=0), (name, ms, timer)
 
 
 @pytest.mark.parametrize("com", [1, 2])
@@ -1055,7 +1093,7 @@ def test_a_held_key_sends_its_amber_function_and_ap_and_nav_send_on_press(key):
         if amber in family.DEVICE[device] and family.DEVICE[device][amber] != plain:
             # the tap on the release only, once the key went down in this mode (a press of its own)
             down = f"AvPanelIFR1_{button.removeprefix('Button_')}"
-            hold = entry["long"] if "long" in entry else entry["hold"]     # ⇆ of COM1 and COM2 when let go
+            hold = entry["long"] if button in p.HOLD_DELAYS else entry["hold"]     # ⇆ of COM1 and COM2 when let go
             assert entry["press"] == f"1 (>L:{down}){bezel_press(p, button)}", button
             assert ifr1.tapped(family.DEVICE[device][amber]) in hold, button
             if plain is not None:
@@ -1252,7 +1290,7 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
     assert len(items) == len(inputs) + len(outputs) and len({i["GUID"] for i in items}) == len(items)
     controller = {"Name": "IFR1", "Serial": "JS-096db160-8ba2-11ed-8002-444553540000"}   # Octavi's registry fix
     assert all(i["Controller"] == controller and i["Active"] is True for i in items)
-    # a button's items in a row, one each but the codes of SHIFT_SW and UNSHIFT_SW in pieces, which run as one
+    # A button's items in a row, including the two COM thresholds and any pieces of the shift codes.
     assert list(dict.fromkeys(i["Device"]["Name"] for i in inputs)) == [b for b in ifr1.BUTTONS
                                                                        if b in PROFILES[key].DEVICE]
     for name in ("Button_SHIFT_SW", "Button_UNSHIFT_SW"):
@@ -1261,7 +1299,12 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
     for item in inputs:
         name, button = item["Device"]["Name"], item["button"]
         entry = PROFILES[key].DEVICE[name]
-        assert item["Device"]["Type"] == "Button" and button["LongReleaseDelay"] == ifr1.HOLD_MS
+        assert item["Device"]["Type"] == "Button"
+        if name in PROFILES[key].HOLD_DELAYS and "onPress" not in button:
+            assert button == profile.button_config({"onLongRelease": entry["hold"]},
+                                                   long_delay=ifr1.TALK_MS - 1, hold_delay=ifr1.TALK_MS)
+            continue
+        assert button["LongReleaseDelay"] == ifr1.HOLD_MS - int("onLongRelease" in button)
         assert ("onHold" in button) == (isinstance(entry, dict) and "hold" in entry), name
         # the longer hold of ⇆ in COM1 and COM2 after TALK_MS, every other after HOLD_MS
         assert button["HoldDelay"] == (ifr1.TALK_MS if name in ("Button_COM1_TOG", "Button_COM2_TOG") else
@@ -1270,7 +1313,7 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
             assert profile.actions(entry) == {e: a["Command"] for e, a in button.items()
                                               if isinstance(a, dict)}, name
         named = item["Name"].split(": ", 1)[1].split(", ")
-        assert not any(n.startswith(ifr1.STATE) for n in named if n not in (ifr1.SQUAWK_DIGIT, ifr1.AP_PUSH)), name
+        assert not any(n.startswith(ifr1.STATE) for n in named if n not in (ifr1.SQUAWK_DIGIT, ifr1.AP_WINDOW)), name
         if name in ("Button_XPDR_OI", "Button_XPDR_OD"):                  # what it sets: the digit selected
             assert ifr1.SQUAWK_DIGIT in named, name
         if item["Device"]["Name"].rsplit("_", 1)[1] in ifr1.KNOB:     # a knob sends presses alone
@@ -1304,12 +1347,13 @@ def test_the_project_is_as_mobiflight_saves_it():
     action = {"PresetId": "", "Type": "MSFS2020CustomInputAction"}
     assert vnv == {
         "button": {**{event: {"Command": code, **action} for event, code in acts.items()},
-                   "LongReleaseDelay": ifr1.HOLD_MS, "HoldDelay": ifr1.HOLD_MS, "RepeatDelay": 0},
+                   "LongReleaseDelay": ifr1.HOLD_MS - 1, "HoldDelay": ifr1.HOLD_MS, "RepeatDelay": 0},
         "Device": {"Type": "Button", "Name": "Button_AP_CRSR"},
         "GUID": str(uuid.uuid5(profile.ITEMS, "ifr1/Black Square Bonanza/Button_AP_CRSR")),
         "Active": True, "Name": vnv["Name"], "Type": "InputConfigItem", "Controller": controller}
     assert list(vnv) == ["button", "Device", "GUID", "Active", "Name", "Type", "Controller"]
-    assert list(vnv["button"]) == ["onPress", "onRelease", "onHold", "LongReleaseDelay", "HoldDelay", "RepeatDelay"]
+    assert list(vnv["button"]) == ["onPress", "onRelease", "onLongRelease", "onHold",
+                                    "LongReleaseDelay", "HoldDelay", "RepeatDelay"]
     assert all(list(a) == ["Command", "PresetId", "Type"] for a in vnv["button"].values() if isinstance(a, dict))
     light = config["ConfigItems"][-1]
     assert light == {
@@ -1539,9 +1583,10 @@ def test_the_cells_say_what_the_controls_do():
     assert "inner: steps the squawk digit selected; ⇆ held: glareshield lights, 5 % steps" in da40["XPDR"]
     assert "its hold at once when held 0.7 s" in da40["SWAP"][1]
     card = ifr1_card.page(PROFILES["cows-da40"]).replace("<wbr>", "")         # the card breaks names at _
-    assert ("<td><i>tap:</i> COM1_RADIO_SWAP; <i>hold:</i> COM1_RECEIVE_SELECT; "
-            "<i>hold 2\u00a0s:</i> PILOT_TRANSMITTER_SET, COPILOT_TRANSMITTER_SET, COM1_RECEIVE_SELECT</td>") in card
-    assert "<td><i>tap:</i> AP_APR_HOLD; <i>hold:</i> AP_BC_HOLD</td>" in card
+    assert ('<td data-label="⇆"><span><i>tap:</i> COM1_RADIO_SWAP; <i>hold:</i> COM1_RECEIVE_SELECT; '
+            "<i>hold 2\u00a0s:</i> PILOT_TRANSMITTER_SET, COPILOT_TRANSMITTER_SET, "
+            "COM1_RECEIVE_SELECT</span></td>") in card
+    assert "<span><i>tap:</i> AP_APR_HOLD; <i>hold:</i> AP_BC_HOLD</span>" in card
     assert "FMS1: PFD" in ifr1_card.page(PROFILES["g3x"]) and "FMS2: MFD" in ifr1_card.page(PROFILES["g3x"])
     bonanza = said("black-square-bonanza")
     assert "FMS2 CDI: tap: GNS 430 CDI: GPS or VLOC; hold: fuel boost pump: off → low → high → off" in bonanza["B_AP"]
@@ -1850,7 +1895,7 @@ def test_only_vnv_holds_in_two_steps(key):
         if hold is None or not isinstance(hold.entry, dict):
             continue
         if hold.source == ifr1.Panel(1, "VNV"):
-            assert hold.entry["release"] in p.DEVICE[button]["release"], button      # the second step let go
+            assert "AP_VS_VAR_SET_ENGLISH" in p.DEVICE[button]["long"], button
             continue
         assert re.fullmatch(r"\(>H:KAP140_[A-Z]+_RELEASE\)", hold.entry["release"]), (button, hold.source)
         assert ifr1.tapped(hold.entry) in p.DEVICE[button]["hold"], button          # at once
@@ -2042,7 +2087,7 @@ def test_the_button_for_a_change_of_mode_lets_go_of_every_held_key_of_the_profil
     for b in ifr1.BUTTONS:
         if b in held and not ifr1.like(b):              # a key on the right in another mode: its FMS key's flag
             down = ifr1._down(b.removeprefix("Button_"))
-            want += [f"0 (>L:{down})", *([f"0 (>L:{down}_Again)"] if f"{down}_Again" in p.DEVICE[b]["hold"] else [])]
+            want.append(f"0 (>L:{down})")
     want.append(f"0 (>L:{ifr1.SQUAWK_DIGIT})")                      # the squawk entry back at digit 1
     for b in ifr1.BUTTONS:                                          # a GTN key no other mode shares: its key-up
         entry = p.USES.get(b, {}).get("key", ifr1.Use(None, None, None)).entry
@@ -2137,6 +2182,10 @@ def test_a_key_on_the_right_held_through_entering_shift_sends_its_tap_or_hold():
     press(state, device["Button_SHIFT_SW"])
     assert press(state, device["Button_COM1_CLR"], "hold") == long
     assert press(state, device["Button_COM1^_CLR"], "release") == []      # nothing more after the hold
+    press(state, device["Button_COM1_CLR"])
+    press(state, device["Button_SHIFT_SW"])
+    assert press(state, device["Button_COM1^_CLR"], "long") == long       # long release before the timer
+    assert press(state, device["Button_COM1_CLR"], "hold") == []
 
 
 def test_a_late_hold_of_a_key_let_go_in_another_mode_takes_no_new_press():
@@ -2178,7 +2227,7 @@ def test_a_gtn_key_on_the_right_sends_its_key_up_where_its_unit_went_down():
 
 def test_the_card_says_where_the_keys_on_the_right_do_what():
     page = ifr1_card.page(PROFILES["gns"])
-    assert f'<td rowspan="4">{html.escape(ifr1_grid.like_text())}</td>' in page          # once, down their rows
+    assert '<td rowspan="4" data-label="Other modes (all four keys)">' in page
     assert page.count(html.escape(ifr1_grid.like_text())) == 1 and "only in FMS1 and FMS2" not in page
     assert said("gns")["DCT"][-1] == OTHER_MODES
 
@@ -2201,13 +2250,12 @@ def test_the_kap_140s_vnv_held_sets_its_rate_again_as_it_is_let_go(key):
     press(state, entry)
     held = events(press(state, entry, "hold"))
     assert ("K:AP_PANEL_VS_ON", 0) in held and held[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)   # 4000 ft, 10 min
-    assert "long" not in entry                                           # any release after the hold: a late one too
-    assert events(press(state, entry, "release")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
+    assert events(press(state, entry, "long")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
     assert press(state, entry, "release") == []                          # once
-    assert state.get(f"L:{ifr1.AP_PUSH}", 0) == 0                        # and no tap after the hold
-    state = dict(sim)
+    assert state.get(f"L:{ifr1.AP_WINDOW}", 0) == 0                        # and no tap after the hold
+    state = {**sim, **VS_ENGAGED}
     press(state, entry)
-    assert press(state, entry, "release") == [] and state[f"L:{ifr1.AP_PUSH}"] == 1   # a tap: the window, no VNV
+    assert press(state, entry, "release") == [] and state[f"L:{ifr1.AP_WINDOW}"] == state[NOW] + ifr1.WINDOW_S
     assert PROFILES["cows-da40"].USES["Button_FMS1_VNAV"]["key"].source == ifr1.Panel(1, "VNV")
     assert PROFILES["carenado-c182t"].USES["Button_FMS1_VNAV"]["key"].source.code == (
         FAMILIES["carenado-c182t"].DEVICE[1]["VNV"]["press"])
@@ -2232,23 +2280,57 @@ def test_the_c182ts_vnav_tapped_is_vnv_and_held_the_mfds_detail(fms):
     assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent
     state = dict(sim)
     press(state, entry)
-    assert press(state, entry, "hold") == [("H:AS1000_MFD_SOFTKEYS_10", None)]
-    assert press(state, entry, "release") == []
+    detail = [("H:AS1000_MFD_SOFTKEYS_10", None)]
+    assert press(state, entry, "hold") == detail
+    assert press(state, entry, "long") == []
+    press(state, entry)
+    assert press(state, entry, "long") == detail      # release beat the timer
+    assert press(state, entry, "hold") == []
+
+
+@pytest.mark.parametrize("key", ["gns", "gtn", "carenado-c182t"])
+def test_a_kap_release_cannot_restart_a_refused_expired_or_cancelled_hold(key):
+    p = PROFILES[key]
+    push = p.DEVICE["Button_AP_CRSR"]
+    sim = {**SPEEDS, **VS_ENGAGED, "INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000,
+           "GROUND VELOCITY": 120, "GPS WP DISTANCE": 20, "L:TDSGTNXI_NextWaypointDistanceNM": 0,
+           "L:WTAP_VNAV_Required_VS": 0, "AUTOPILOT VERTICAL HOLD VAR:1": -400}
+    started = dict(sim)
+    press(started, push)
+    late_timer = dict(started)
+    assert events(press(late_timer, push, "long", default=0)) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
+    assert press(late_timer, push, "hold") == []
+
+    refused = {**started, "GPS WP DISTANCE": 0}
+    assert press(refused, push, "hold") == []
+    refused["GPS WP DISTANCE"] = 20
+    assert press(refused, push, "long", default=0) == []
+    press(started, push, "hold")
+    deadline = f"L:{parts.VNV_NEXT}"
+    for changes in ({NOW: 999}, {NOW: 1005}, {deadline: 1031}, {f"L:{parts.VNV_ACTIVE}": 0}):
+        assert press({**started, **changes}, push, "long") == []
+    stopped = {**started, NOW: 1006, "AUTOPILOT VERTICAL HOLD VAR:1": -700}
+    press(stopped, p.LEDS["AP VS"] + " (>L:Shown)", default=0)
+    assert stopped[f"L:{parts.VNV_ACTIVE}"] == 0
+    assert press(stopped, push, "long") == []
+    started[NOW] += 2
+    assert events(press(started, push, "long")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
+    assert started[deadline] == 1030
 
 
 def test_a_detent_after_the_ap_pushs_hold_lets_go_of_its_second_step():
     # the KAP 140's VNV held, then a ring turned with the push still down: the ring lets go of the push, its second
-    # rate (_Again) too, so its release sends nothing
+    # rate too, so its release sends nothing
     entry, ring = PROFILES["carenado-c182t"].DEVICE["Button_AP_CRSR"], PROFILES["carenado-c182t"].DEVICE["Button_AP_II"]
     state = {"INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000, "GROUND VELOCITY": 120,
              "GPS WP DISTANCE": 20, "L:WTAP_VNAV_Required_VS": 0, "AUTOPILOT MASTER": 1, "AUTOPILOT ALTITUDE LOCK": 1,
              **SPEEDS}
     press(state, entry)
     assert events(press(state, entry, "hold"))[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)
-    assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}{ifr1.AGAIN}"] == 1
+    assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}"] == state[NOW] + parts.VNV_INTERVAL
     press(state, ring)
-    assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}{ifr1.AGAIN}"] == 0
-    assert press(state, entry, "release") == [] and state.get(f"L:{ifr1.AP_PUSH}", 0) == 0
+    assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}"] == 0
+    assert press(state, entry, "long") == [] and state.get(f"L:{ifr1.AP_WINDOW}", 0) == 0
 
 
 def test_a_longer_hold_takes_the_place_of_a_hold_that_sends_nothing():
@@ -2258,7 +2340,7 @@ def test_a_longer_hold_takes_the_place_of_a_hold_that_sends_nothing():
             "long_hold": use(None, "1 (>K:B)", None)}
     assert ifr1.holds(used) == ("1 (>K:A)", "1 (>K:B)", None)
     entry = ifr1.entry("Button_COM1_TOG", used).code
-    assert set(entry) == {"press", "release", "hold"} and "(>K:B)" in entry["hold"]
+    assert set(entry) == {"press", "release", "long", "hold"} and "(>K:B)" in entry["hold"]
     both = {**used, "hold": use(None, "1 (>K:C)", None)}
     assert ifr1.holds(both) == ("1 (>K:A)", "1 (>K:C)", "1 (>K:B)")
     sent = ifr1.entry("Button_COM1_TOG", both)
@@ -2397,7 +2479,7 @@ def test_every_flag_a_hold_tests_is_let_go_on_a_change_of_mode(key):
     device = PROFILES[key].DEVICE
     clear = device["Button_UNSHIFT_SW"]
     for button, entry in device.items():
-        # the release too where there is a hold: the second step of a hold of two (the KAP 140's VNV, _Again)
+        # the release too where there is a hold: the second step of a hold of two (the KAP 140's VNV)
         for event in ("long", "hold", "release"):
             if isinstance(entry, dict) and event in entry and (event != "release" or "hold" in entry):
                 # a flag of its own (Bool), or one shared with the keys on the right (Number, 1 ==)
@@ -2405,7 +2487,7 @@ def test_every_flag_a_hold_tests_is_let_go_on_a_change_of_mode(key):
                                        r"(?:\(L:\w+, Bool\) ! and )?if\{", entry[event]):
                     # a GTN key held down: its key-up still goes out (clear()), also on the release of the other
                     # FMS key's buttons
-                    twin = ifr1.other_fms(button) if event == "release" else None
+                    twin = ifr1.other_fms(button) if event in ("release", "long") else None
                     if not flag.endswith("_Bezel") and not (twin and flag == ifr1._key_down(twin)):
                         assert f"0 (>L:{flag})" in clear, (button, flag)
 
@@ -2436,7 +2518,9 @@ def test_the_hold_rules_name_the_modes_in_words():
 @FAMILY
 def test_a_cheat_sheet_says_each_rule_once_and_the_reasons_only_where_there_are(key):
     page = ifr1_card.page(PROFILES[key], words=True)
-    assert page.count("A ring") == 1 and page.count(f"only within {ifr1_grid.seconds(ifr1.HOLD_MS)}") == 1
+    diagram, controls = page.split("</figure>")
+    for view in (diagram, controls):
+        assert view.count("A ring") == 1 and view.count(f"only within {ifr1_grid.seconds(ifr1.HOLD_MS)}") == 1
     assert ("for the reason below" in page) == ('<li value="1">' in page)          # the first of the reasons
 
 

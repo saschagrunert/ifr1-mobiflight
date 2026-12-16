@@ -75,12 +75,14 @@ The `build` workflow makes every file to download, so a release needs no build o
   `rolling`, moved to that commit, whose date and short hash end the release's title) and publishes the cards
   and cheat sheets on [GitHub Pages][pages]. The README's download links point there. Only a commit at or
   ahead of the tag replaces them, so a newer build is never replaced by an older one, and a commit that passes
-  after a newer one failed still updates them. Each file goes up under a name of its own first and is renamed
-  once all are up, so a failed upload leaves the files as they were; a re-run repairs a failed update. The
-  run's files are kept 90 days; after that a re-run fails to find them, and a manual run of the workflow on
+  after a newer one failed still updates them. The workflow verifies the hashes of all staged files before
+  replacing any download. It keeps the old files under temporary names until every rename succeeds. A
+  failed rename triggers an attempt to restore the previous set. Re-run an interrupted update to finish it.
+  The run's files are kept 90 days. After that, a manual run of the workflow on
   main (Actions, build, Run workflow) builds and publishes main's tip again.
 - For a fixed version, push a tag such as `v1.0.0` on a commit of main (`git tag v1.0.0 && git push origin
-  v1.0.0`). Once every check passes and the commit is on main, the workflow makes a draft release for the tag,
+  v1.0.0`). Use `v` followed by numbers separated by dots, optionally with a pre-release suffix as below.
+  Once every check passes and the commit is on main, the workflow makes a draft release for the tag,
   uploads the files, the projects named with that commit and the cards zip's index linking that release's
   projects and docs, and only then publishes it, with GitHub's notes of the changes since the previous version
   (the first version gets a line of its own); notes written beforehand in a draft release for that tag

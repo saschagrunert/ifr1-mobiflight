@@ -70,13 +70,14 @@ GFC 500, clockwise is a faster IAS in FLC. For 5 s after VS engages, or FLC on t
 key or VNV, it is the other way round: the rings set the rate or speed without ⇆ (inner 100 ft/min or 1 kt,
 outer 500 ft/min or 5 kt) and the altitude with ⇆ held. Each turn restarts the 5 s, and so does ⇆ held; after
 them, or as soon as the mode ends, the rings set the altitude again. Engaging the autopilot alone does not
-start them. A tap of the knob push in VS or FLC puts the rings on the rate or speed for 5 s, or back on the
-altitude.
+start them. Tap the knob push in VS or FLC to switch the rings to rate or speed for 5 s, or back to
+altitude. You can turn the knob as soon as you release it.
 
 The knob push held is VNV. A detent within 0.7 s of the press lets go of the push, as a push comes easily with
 a turn. It sends neither its tap nor VNV. After 0.7 s VNV has gone out already. A detent then cancels the
-KAP 140's second step on release. As with ⇆, a click of the ring at the same moment as the press comes
-first, so a push with a single click still sends its tap.
+KAP 140's second step on release. That step can repeat the rate only during the first 5 s of the same
+VNV run. Releasing the knob after VNV has stopped leaves the rate alone. As with ⇆, a click of the ring
+at the same moment as the press comes first, so a push with a single click still sends its tap.
 
 Changing VS with the IFR-1 rings stops the VNV calculator immediately, even in the first second. Changing
 the selected altitude leaves VNV running. If you use another controller, wait 5 s after VNV sets a rate.

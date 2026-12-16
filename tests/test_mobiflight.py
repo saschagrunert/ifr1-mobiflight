@@ -1408,11 +1408,35 @@ def recalculate(sim, **args):
     return run(watch, {**sim, **dict(proposal)})
 
 
+@pytest.mark.parametrize(("selected", "held", "blocked"), [(12000, -400, 75), (4000, 400, 195)])
+def test_vnv_rechecks_speed_between_proposing_a_reversal_and_flying_it(selected, held, blocked):
+    watch, update = parts.follow()
+    state = {**flight(gps=10, selected=selected), **FOLLOWING, "E:SIMULATION TIME": NOW + 31,
+             f"L:{parts.VNV_RATE}": held, "AUTOPILOT VERTICAL HOLD VAR:1": held}
+    state.update(run(update, state))
+    assert state[f"L:{parts.VNV_PROPOSED}"] == -2 * held
+    state["AIRSPEED INDICATED"] = blocked
+    assert run(watch, state) == [(f"L:{parts.VNV_ACTIVE}", 0)]
+
+
+@pytest.mark.parametrize(("rate", "blocked", "safe"), [(800, 75, 0), (-800, 195, -300)])
+def test_vnv_speed_guards_apply_during_engagement_too(rate, blocked, safe):
+    state = {**flight(gps=10, ias=blocked), **FOLLOWING, "E:SIMULATION TIME": NOW + 1.5,
+             f"L:{parts.VNV_SETTLED}": 0, f"L:{parts.VNV_RATE}": rate, "AUTOPILOT VERTICAL HOLD VAR:1": 0}
+    stop = (f"L:{parts.VNV_ACTIVE}", 0)
+    assert run(parts.settle(), state) == [stop, (f"L:{parts.VNV_SETTLED}", NOW + 30)]
+    watch, _ = parts.follow()
+    assert run(watch, state) == []          # still engaging, do not overwrite another rate
+    state["AUTOPILOT VERTICAL HOLD VAR:1"] = rate
+    assert run(watch, state) == [("K:AP_VS_VAR_SET_ENGLISH", safe), stop]
+
+
 @pytest.mark.parametrize("source", ["press", "recalculation"])
 def test_vnv_keeps_following_when_the_clock_has_not_advanced(source):
     # At this time (now + 30) - now rounds to slightly more than 30 seconds.
     now = 4085.4704403813953
-    state = {**flight(gps=20), **_IN_VS, "E:SIMULATION TIME": now}
+    state = {**flight(gps=20), **_IN_VS, "AUTOPILOT VERTICAL HOLD VAR:1": -400,
+             f"L:{parts.VNV_DUE}": 0, "E:SIMULATION TIME": now}
     if source == "press":
         state.update(run(parts.descent(), state))
     else:

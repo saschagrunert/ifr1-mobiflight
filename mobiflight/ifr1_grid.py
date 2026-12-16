@@ -243,13 +243,20 @@ class Grid(card.Reasons):
         return (self.knob([f"Button_{mode}_OI", f"Button_{mode}_OD"]),
                 self.knob([f"Button_{mode}_II", f"Button_{mode}_ID"]))
 
+    @staticmethod
+    def cell(label, text, span=1):
+        """Keep a visible column label when each row stacks on a narrow screen."""
+        rows = f' rowspan="{span}"' if span > 1 else ""
+        return f'<td{rows} data-label="{label}"><span>{text}</span></td>'
+
     def modes(self):
         """The modes' rows, as HTML"""
         rows = []
         for mode, _ in MODES:
             cells = [*self.rings(mode), self.push(mode), self.key(f"Button_{mode}_TOG")]
-            rows.append(f"<tr><th>{html.escape(self.title(mode))}</th>" + "".join(f"<td>{c}</td>" for c in cells) +
-                        "</tr>")
+            labels = (f"Outer {card.TURN}", f"Inner {card.TURN}", "Knob push", "⇆")
+            values = "".join(self.cell(k, v) for k, v in zip(labels, cells, strict=True))
+            rows.append(f"<tr><th>{html.escape(self.title(mode))}</th>{values}</tr>")
         return "\n".join(rows)
 
     def keys(self):
@@ -258,10 +265,10 @@ class Grid(card.Reasons):
         rows, right = [], [i for i, (*_, other) in enumerate(KEYS) if other is None]
         assert right == list(range(right[0], right[0] + len(right)))        # rows together, for one cell down them
         for i, (title, fms, other) in enumerate(KEYS):
-            cells = [f"<td>{self.key(f'Button_FMS1_{fms}')}</td>", f"<td>{self.key(f'Button_FMS2_{fms}')}</td>"]
+            cells = [self.cell(mode, self.key(f"Button_{mode}_{fms}")) for mode in ifr1.FMS_MODES]
             if other:
-                cells.append(f"<td>{self.key(f'Button_AP_{other}')}</td>")
+                cells.append(self.cell("Other modes", self.key(f"Button_AP_{other}")))
             elif i == right[0]:
-                cells.append(f'<td rowspan="{len(right)}">{html.escape(like_text())}</td>')
+                cells.append(self.cell("Other modes (all four keys)", html.escape(like_text()), len(right)))
             rows.append(f"<tr><th>{html.escape(title)}</th>" + "".join(cells) + "</tr>")
         return "\n".join(rows)

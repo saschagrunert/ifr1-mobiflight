@@ -13,7 +13,8 @@ One project per profile, from the release [Latest build][rolling]: an aircraft's
 with those avionics, which names the aircraft it was built and checked with. Each comes with a cheat sheet (the
 IFR-1 with what every control does in plain words) and a card (every event and variable a control sends), to
 print in landscape on A4 or Letter at 100 %. All of them are also on [one page][pages] and in
-[avionics-panel-ifr1-cards.zip][cards].
+[avionics-panel-ifr1-cards.zip][cards]. On a phone, use the links above the controls to jump to a group.
+Select **Diagram** on the cheat sheet to see the device and scroll around it.
 
 | Profile | Project | Cheat sheet | Card |
 | --- | --- | --- | --- |
