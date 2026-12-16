@@ -42,7 +42,7 @@ these rules over it:
 The layers: the AP rings set the selected altitude 1000 ft (outer) and 100 ft (inner), with ⇆ held the inner ring the
 panel's UP and DN (on Garmin's autopilots, clockwise a faster FLC or IAS: Autopilot.rings) and the outer ring AP_COARSE
 of them at once (a Times source), the other way round for WINDOW_S after VS or the speed mode engages (the KAP 140's VS
-only from ALT hold or the glideslope, as engaging it enters VS: Autopilot.opens) or a tap of the knob push in them
+from ALT hold or the glideslope, or on an explicit VS press after AP engagement) or a tap of the knob push in them
 (SWAPPED; Garmin's AP VS light blinks in FLC, which has no light); BARO's outer ring sends ten of the inner ring's steps
 (baro_coarse());
 XPDR's outer ring selects a squawk digit and its inner ring steps it, with ⇆ held the panel and flood dimmers and ⇆
@@ -349,7 +349,8 @@ AP_WINDOW = f"{STATE}APWindow"
 AP_MODE = f"{STATE}APMode"           # the mode the light or knob saw last (Autopilot.mode)
 _ENGAGED = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT FLIGHT DIRECTOR ACTIVE, Bool) or"
 _VS_ENGAGED = f"(A:AUTOPILOT VERTICAL HOLD, Bool) {_ENGAGED} and"
-_GARMIN_MODE = f"{_VS_ENGAGED} (A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) {_ENGAGED} and 2 * +"
+_GARMIN_MODE = (f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) 2 * + "
+                f"{_ENGAGED} *")
 # the KAP 140's vertical mode with the autopilot on: 1 in VS, -1 in ALT hold or on the glideslope, else (the frames
 # between two modes) the one seen before; 0 with the autopilot off
 _KAP140_MODE = (f"(A:AUTOPILOT MASTER, Bool) if{{ (A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) "
@@ -404,7 +405,7 @@ AUTOPILOTS = {
     "gfc500": Autopilot("FLC", "LVL", _GARMIN_RINGS, "IAS", True, _GARMIN_MODE, "l0", "", _GARMIN_LEDS),
     "kfc150": Autopilot("FD", None, None, None, False, _VS_ENGAGED, "l0", "", {**_FLAG, "AP APR": _APR_OR_BC}),
     "kap140": Autopilot(None, None, None, None, False, _KAP140_MODE, f"l0 0 > (L:{AP_MODE}, Number) 0 < and",
-                        " with the autopilot already on",
+                        " with the autopilot already on, a VS press",
                         {"AP Master": _FLAG["AP Master"],
                          **{light: f"{_FLAG['AP Master']} {read} and"
                             for light, read in {**_FLAG, "AP APR": _APR_OR_BC}.items() if light != "AP Master"}}),
@@ -444,6 +445,16 @@ def window_toggle(autopilot):
               f"{parts.NOW} {WINDOW_S} + * (>L:{AP_WINDOW})")
     return Own(f"in {_modes(autopilot)}: rings on the {_reference(autopilot)} for {WINDOW_S} s, or back to the "
                "altitude", toggle)
+
+
+def kap140_vs():
+    """Select the rate directly after AP engagement. If VS is already active, leave its rate alone.
+    Otherwise wait for VS to engage before swapping the rings. Never leave a captured glideslope."""
+    code = (f"(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT GLIDESLOPE ACTIVE, Bool) ! and if{{ "
+            f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) ! and if{{ "
+            f"1 (>L:{AP_MODE}) {_extend(AP_WINDOW)} }} els{{ "
+            f"1 neg (>L:{AP_MODE}) 0 (>L:{AP_WINDOW}) 0 (>K:AP_PANEL_VS_ON) }} }}")
+    return Own(f"with AP on, press VS to set rate with rings for {WINDOW_S} s (except on glideslope)", code)
 
 
 def window_watch(autopilot):
@@ -568,6 +579,8 @@ def _ap(autopilot_key):
     for name in AP_ROW:
         out[f"Button_AP_{name}"] = amber(1, name) if name in ("APR", "ALT") else {"key": Panel(1, name)}
     out["Button_AP_HDG"]["hold"] = Panel(1, "HDG_SYNC")
+    if autopilot_key == "kap140":
+        out["Button_AP_VS"]["key"] = kap140_vs()
     if hold := autopilot.vs_hold:
         out["Button_AP_VS"]["hold"] = Panel(1, hold)
     return out
@@ -892,7 +905,7 @@ def held(name, tap):
             "long": lset(on, 0) if name in QUICK else release}
 
 
-def knob(name, turn_code, held_code=None, mark=True):
+def knob(name, turn_code, held_code=None, mark=True, autopilot=None):
     """A detent of the knob of the mode name, whose ⇆ is a modifier: turn_code, or held_code while ⇆ is held; in a
     mode of SWAPPED while its window is open, the other way round, and each detent then keeps it open WINDOW_S more,
     with ⇆ held too, so a ring held on the altitude through the window's end stays on it. Without held_code (no use
@@ -903,7 +916,23 @@ def knob(name, turn_code, held_code=None, mark=True):
     window = SWAPPED.get(name)
     held_layer = on
     if held_code and window:       # with the window open, swap the layers and extend it
-        held_layer = f"{_open(window)} s0 if{{ {_extend(window)} }} l0 {on} == !"
+        ap = AUTOPILOTS[autopilot]
+        # The first detent can beat the AP Master light. Use the same transition rule here,
+        # record the mode and extend the window once, whichever saw the change first.
+        previous = f"(L:{AP_MODE}, Number)"
+        mode_code = ap.mode.replace(previous, "l2")
+        opens = ap.opens.replace(previous, "l2")
+        # Cache the flags shared by the mode, VNV cancellation and the reference selector.
+        # The Bonanza's five-step detent would otherwise exceed the message size.
+        reads = []
+        for register, flag in enumerate((_FLAG["AP VS"], _FLAG["AP ALT"]), 4):
+            if (mode_code + held_code).count(flag) > 1:
+                reads.append(f"{flag} sp{register}")
+                mode_code = mode_code.replace(flag, f"l{register}")
+                held_code = held_code.replace(flag, f"l{register}")
+        layer = (f"{previous} sp2 {mode_code} s0 (>L:{AP_MODE}) l0 l2 == if{{ {_open(window)} }} "
+                 f"els{{ {opens} 0 > }} s0 {parts.NOW} {WINDOW_S} + * (>L:{window}) l0 {on} == !")
+        held_layer = " ".join([*reads, layer])
     if held_code and turn_code:
         code = f"{held_layer} if{{ {held_code} }} els{{ {turn_code} }}"
     elif held_code:
@@ -924,10 +953,11 @@ FOLLOW = ("AP VS", "AP ALT")
 SETTLE = "AP HDG"           # the light whose code carries VNV's rate set once more as VS engages (parts.settle())
 
 
-def blink(read):
-    """A light's code that blinks while VNV follows and read is on (VS engaged), and shows read otherwise: a VNV flag
-    left over from another flight, or set a moment before VS engages, blinks nothing"""
-    return f"{read} (L:{parts.VNV_ACTIVE}, Bool) if{{ {parts.NOW} 2 * flr 2 % * }}"
+def blink(autopilot):
+    """Blink when VNV follows with VS engaged. Otherwise show the autopilot's usual VS indication."""
+    # parts.follow() already read VS, the master and the clock.
+    read = "l2" if autopilot == "kap140" else "l9"
+    return f"{read} (L:{parts.VNV_ACTIVE}, Bool) if{{ l8 2 * flr 2 % * }}"
 
 
 def leds(family, key=None):
@@ -942,7 +972,7 @@ def leds(family, key=None):
     out = dict(AUTOPILOTS[autopilot].leds)
     if family.VNV_ARGS:
         for light, code in zip(FOLLOW, parts.follow(**family.VNV_ARGS), strict=True):
-            read = blink(out[light]) if light == "AP VS" else out[light]
+            read = blink(autopilot) if light == "AP VS" else out[light]
             out[light] = f"{code} {read}"
         out[SETTLE] = f"{parts.settle()} {out[SETTLE]}"
     out["AP Master"] = f"{window_watch(autopilot)} {out['AP Master']}"
@@ -1052,11 +1082,12 @@ def holds(used):
     return plain, (hold if hold != plain else None), longer
 
 
-def entry(button, used, inert=False, vnv=None):
+def entry(button, used, inert=False, vnv=None, autopilot=None):
     """What an IFR-1 button sends (Sent) from its Uses ({use: Use}), or None where it sends nothing. inert: its mode's
     ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it. A key with
     a hold goes to _with_hold(). One without sends its entry as it is (_plain_key()), so an entry that tells a tap from
-    a hold itself ("long") keeps MobiFlight's long release. vnv gives the vertical speed calculator's inputs."""
+    a hold itself ("long") keeps MobiFlight's long release. vnv gives the vertical speed calculator's inputs.
+    The AP rings use autopilot to check the current vertical mode on every detent."""
     sent = {use: u.entry for use, u in used.items()}
     name = mode(button)
     if sent.get("bezel") is not None and (is_modifier(button) or is_ring(button)):
@@ -1074,7 +1105,10 @@ def entry(button, used, inert=False, vnv=None):
             cancel = (f"(L:{parts.VNV_ACTIVE}, Bool) (A:AUTOPILOT VERTICAL HOLD, Bool) and "
                       "(A:AUTOPILOT ALTITUDE LOCK, Bool) ! and")
             held_code = f"{cancel} if{{ {lset(parts.VNV_ACTIVE, 0)} }} {held_code}"
-        code = knob(name, turn_code, held_code, mark=not inert) if name in MODIFIED else turn_code
+        code = turn_code
+        if name in MODIFIED:
+            # AP's modifier has no tap to suppress.
+            code = knob(name, turn_code, held_code, mark=not inert and name != "AP", autopilot=autopilot)
         return code and Sent(code)
     plain = hold = longer = None
     if sent.get("hold") is not None or sent.get("long_hold") is not None:
@@ -1191,9 +1225,11 @@ def build(key, vfr=None):
     (profile.tables())."""
     family = FAMILIES[key]
     table = profile.tables(family, vfr)
+    autopilot = part(family, "autopilot")
     used_by = {button: {use: resolve(table, family, source) for use, source in sources.items()}
                for button, sources in uses(key).items()}
-    made = {button: entry(button, used, inert(button, used_by), vnv=family.VNV_ARGS)
+    made = {button: entry(button, used, inert(button, used_by), vnv=family.VNV_ARGS,
+                          autopilot=autopilot)
             for button, used in used_by.items()}
     device, unmapped, held_keys, hold_delays, alone = {}, {}, [], {}, []
     for button, sent in made.items():
@@ -1229,7 +1265,7 @@ def build(key, vfr=None):
         used_by[button] = {use: u._replace(reason=u.reason and taken(u.reason)) for use, u in used_by[button].items()}
     return Profile(KEY=key, NAME=family.NAME, USES=used_by, DEVICE=device, UNMAPPED=unmapped, LEDS=leds(family, key),
                    UNITS=fms_units(family), HOLD_DELAYS=hold_delays, FAMILY=family,
-                   AUTOPILOT=part(family, "autopilot"), COCKPIT=part(family, "cockpit"))
+                   AUTOPILOT=autopilot, COCKPIT=part(family, "cockpit"))
 
 
 def filename(key):

@@ -276,6 +276,7 @@ L:AvPanel_VNV_Next
 L:AvPanel_VNV_Proposed
 L:AvPanel_VNV_Rate
 L:AvPanel_VNV_Settled
+L:AvPanel_VNV_Target
 
 # TDS's GTNXi manual (Reading specific TDS GTNXi Data)
 L:TDSGTNXI_NextWaypointDistanceNM

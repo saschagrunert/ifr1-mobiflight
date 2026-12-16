@@ -1,5 +1,6 @@
 """The profiles' tables (mobiflight/families/), taken over from the panel's repository: the tables against the
 panel's button map, their codes run (tests/rpn.py), the parts they are joined from, and the command line's own parts."""
+import errno
 import importlib
 import json
 import os
@@ -577,9 +578,9 @@ SETS = {
         S_ENT@2=H:AS430_ENT_Push
         S_PAN_DN=K:COM2_VOLUME_DEC S_PAN_UP=K:COM2_VOLUME_INC S_RANGE_CCW=H:AS430_RNG_Zoom S_RANGE_CW=H:AS430_RNG_Dezoom
         S_UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE
-        S_VNV=-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE VNAV=H:AS530_VNAV_Push
-        VNV=-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
     "gtn": """
@@ -616,9 +617,9 @@ SETS = {
         S_PAN_DN=26,K:GPS_BUTTON2 S_PAN_UP=28,K:GPS_BUTTON2
         S_PTR=26,K:GPS_BUTTON1/28,K:GPS_BUTTON1 S_RANGE_CCW=24,K:GPS_PAGE_KNOB_INC S_RANGE_CW=24,K:GPS_PAGE_KNOB_DEC
         S_UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE
-        S_VNV=0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE
-        VNV=0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
     BONANZA: """
@@ -680,7 +681,7 @@ SETS = {
         TEST=20,L:var_AutopilotStartupCounter,1,L:var_md41Test/0,L:var_md41Test
         UP=100,K:AP_ALT_VAR_INC,K:AP_VS_VAR_INC,K:AP_PITCH_REF_INC_UP
         VNAV=H:AS530_VNAV_Push
-        VNV=0,0,-,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,H:kas297b_VsButton,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=0,0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,H:kas297b_VsButton,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         VS=H:kas297b_VsButton XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1 YD=K:YAW_DAMPER_TOGGLE
     """,
     "cows-da40": """
@@ -774,11 +775,11 @@ SETS = {
         S_PAN_RIGHT=H:AS1000_PFD_JOYSTICK_RIGHT S_PAN_UP=H:AS1000_PFD_JOYSTICK_UP S_PTR=H:AS1000_PFD_JOYSTICK_PUSH
         S_RANGE_CCW=H:AS1000_PFD_RANGE_DEC S_RANGE_CW=H:AS1000_PFD_RANGE_INC
         S_UP=B:AS1000_PFD_1_VS_UP_Push
-        S_VNV=-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=-,30,0,300,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,30,0,300,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         TERR=H:AS1000_MFD_SOFTKEYS_12 TERR@2=H:AS1000_MFD_SOFTKEYS_12
         UP=B:AS1000_PFD_1_VS_UP_Push VNAV=H:AS1000_MFD_SOFTKEYS_10
         VNAV@2=H:AS1000_MFD_SOFTKEYS_10
-        VNV=-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=-,30,0,300,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,30,0,300,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
 }
@@ -1290,7 +1291,7 @@ def test_gps_last_keeps_each_read_once_and_the_gps_distance_last():
 
 
 FOLLOWING = {f"L:{parts.VNV_ACTIVE}": 1, f"L:{parts.VNV_RATE}": -400,
-             f"L:{parts.VNV_NEXT}": NOW + 30, f"L:{parts.VNV_DUE}": 0,
+             f"L:{parts.VNV_NEXT}": NOW + 30, f"L:{parts.VNV_DUE}": 0, f"L:{parts.VNV_TARGET}": 0,
              "AUTOPILOT VERTICAL HOLD": 1, "AUTOPILOT VERTICAL HOLD VAR:1": -400, "AUTOPILOT MASTER": 1}
 
 
@@ -1436,7 +1437,7 @@ def test_vnv_keeps_following_when_the_clock_has_not_advanced(source):
     # At this time (now + 30) - now rounds to slightly more than 30 seconds.
     now = 4085.4704403813953
     state = {**flight(gps=20), **_IN_VS, "AUTOPILOT VERTICAL HOLD VAR:1": -400,
-             f"L:{parts.VNV_DUE}": 0, "E:SIMULATION TIME": now}
+             f"L:{parts.VNV_DUE}": 0, f"L:{parts.VNV_TARGET}": 0, "E:SIMULATION TIME": now}
     if source == "press":
         state.update(run(parts.descent(), state))
     else:
@@ -1459,6 +1460,36 @@ def test_a_recalculation_checks_the_rate_again_when_sending_and_expires_on_a_new
     # Another press moves the deadline. The old proposal is invalid even after the new deadline passes.
     state.update({f"L:{parts.VNV_NEXT}": NOW + 61, "E:SIMULATION TIME": NOW + 62})
     assert run(watch, state) == []
+
+
+@pytest.mark.parametrize("selected", [12000, 6000])
+def test_a_changed_target_requires_a_fresh_proposal_without_waiting_another_interval(selected):
+    watch, update = parts.follow()
+    state = {**flight(gps=10), **FOLLOWING, "E:SIMULATION TIME": NOW + 30.2}
+    state.update(run(update, state))
+    assert state[f"L:{parts.VNV_PROPOSED}"] == -800
+    state.update({"AUTOPILOT ALTITUDE LOCK VAR:1": selected, "E:SIMULATION TIME": NOW + 30.3})
+    assert run(watch, state) == []
+    state.update(run(update, state))
+    assert run(watch, state)[0] == ("K:AP_VS_VAR_SET_ENGLISH", 800 if selected == 12000 else -400)
+
+
+@pytest.mark.parametrize("selected", [12000, 8000, 7900])
+def test_settle_does_not_restore_a_descent_after_the_target_moves(selected):
+    state = {**flight(gps=20, selected=selected), **FOLLOWING, "E:SIMULATION TIME": NOW + 1.1,
+             f"L:{parts.VNV_SETTLED}": 0, "AUTOPILOT VERTICAL HOLD VAR:1": 0}
+    assert run(parts.settle(), state) == [(f"L:{parts.VNV_ACTIVE}", 0), (f"L:{parts.VNV_SETTLED}", NOW + 30)]
+
+
+@pytest.mark.parametrize("difference", [-51, -50, -49, 49, 50, 51])
+def test_settle_and_follow_agree_on_the_rate_tolerance(difference):
+    state = {**flight(gps=20), **FOLLOWING, "E:SIMULATION TIME": NOW + 1.1,
+             f"L:{parts.VNV_SETTLED}": 0, "AUTOPILOT VERTICAL HOLD VAR:1": -400 + difference}
+    changed = abs(difference) > 50
+    assert (("K:AP_VS_VAR_SET_ENGLISH", -400) in run(parts.settle(), state)) == changed
+    watch, _ = parts.follow()
+    state["E:SIMULATION TIME"] = NOW + 5.1
+    assert run(watch, state) == ([(f"L:{parts.VNV_ACTIVE}", 0)] if changed else [])
 
 
 def test_vnvs_recalculation_works_the_rate_out_every_30_seconds():
@@ -1923,6 +1954,19 @@ def test_a_file_open_elsewhere_on_windows_is_replaced_once_let_go(monkeypatch):
         assert tried == [("new", "x.mfproj")] * tries, (name, refused)
 
 
+def test_a_missing_output_folder_keeps_the_errno_message_on_windows(monkeypatch, tmp_path):
+    # Windows stat() reports WinError 3 where creating the temporary file used to report ENOENT.
+    def missing(path):
+        raise FileNotFoundError(errno.ENOENT, "The system cannot find the path specified", path)
+
+    monkeypatch.setattr(profile, "_destination", missing)
+    path = str(tmp_path / "missing" / "out.mfproj")
+    with pytest.raises(FileNotFoundError) as error, cli.replacing(path):
+        pytest.fail("opened a file in a missing directory")
+    assert error.value.strerror == os.strerror(errno.ENOENT)
+    assert error.value.filename == path
+
+
 def test_a_write_error_names_the_file_asked_for(tmp_path, monkeypatch):
     # not the new file replacing() writes first, which the user never named: in a folder that is not there, or
     # where a folder of that name takes the new file's place
@@ -1946,3 +1990,35 @@ def test_an_output_through_a_link_replaces_the_file_it_points_to(tmp_path):
         f.write("new")
     assert link.is_symlink() and real.read_text(encoding="utf-8") == "new"
     assert sorted(os.listdir(tmp_path / "mobiflight")) == ["g1000.mfproj"]
+
+
+def test_an_invalid_output_path_cannot_replace_a_different_file(tmp_path):
+    out = tmp_path / "out.mfproj"
+    out.write_bytes(b"old")
+    for path in (tmp_path / "missing" / ".." / out.name, out / ".." / out.name):
+        with pytest.raises(OSError, match=r"out\.mfproj"), cli.replacing(str(path)) as f:
+            f.write("new")
+        assert out.read_bytes() == b"old"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symbolic links need rights on Windows")
+def test_output_links_may_target_a_new_file_but_not_a_loop(tmp_path):
+    link = tmp_path / "link"
+    link.symlink_to("new")
+    with cli.replacing(str(link)) as f:
+        f.write("new")
+    assert link.is_symlink() and (tmp_path / "new").read_bytes() == b"new"
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    with pytest.raises(OSError, match="loop"), cli.replacing(str(loop)) as f:
+        f.write("oops")
+    assert loop.is_symlink()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no FIFO on Windows")
+def test_an_output_cannot_replace_a_fifo(tmp_path):
+    pipe = tmp_path / "pipe"
+    os.mkfifo(pipe)
+    with pytest.raises(OSError, match="pipe"), cli.replacing(str(pipe)) as f:
+        f.write("oops")
+    assert pipe.is_fifo()

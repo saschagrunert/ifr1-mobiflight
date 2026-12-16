@@ -69,13 +69,6 @@ figure svg { display: block; width: 100%; height: auto; }
   ol { padding-left: 1.5em; }
   li { margin-bottom: 5px; break-inside: avoid; }
   li::marker { color: var(--teal); font-weight: bold; }
-}
-@media screen and (min-width: 1200px) {
-  /* Keep the same descriptions available to readers that cannot use the diagram. */
-  .jump { display: none; }
-  .controls { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-@media screen and (max-width: 1199px) {
   figure { display: none; }
   figure:target { display: block; overflow: auto; }
   figure svg { min-width: 1600px; }
@@ -90,6 +83,10 @@ figure svg { display: block; width: 100%; height: auto; }
   section p, section h3 { margin: 8px 16px; }
   section h3 { font-size: 1em; }
   .shift { color: var(--blue); text-decoration: underline; }
+}
+@media screen and (min-width: 1664px) {
+  body.sheet { max-width: 1664px; }
+  figure { display: block; }
 }
 @media screen and (max-width: 900px) {
   body, body.card { font-size: 15px; padding-top: 6px; }
