@@ -330,13 +330,25 @@ def pdf_pages(tmp_path_factory):
         page.goto(path.as_uri())
         if paper == "A4" and font is None:
             page.emulate_media(media="screen")
-            for width in (360, 768):
+            diagram = page.locator("#diagram")
+            sheet = bool(diagram.count())
+            for width in (360, 768, 1199, 1200, 1440, 1663, 1664, 1920):
                 page.set_viewport_size({"width": width, "height": 800})
                 assert page.evaluate("document.documentElement.scrollWidth") == width, (name, width)
+                if sheet:
+                    assert diagram.is_visible() == (width >= 1664)
                 rows = page.locator("section p, tbody td")
                 assert rows.count() and rows.evaluate_all("""rows => rows.every(row =>
                     row.offsetWidth && row.scrollWidth <= row.clientWidth + 1 &&
                     parseFloat(getComputedStyle(row).fontSize) >= 14)"""), (name, width)
+            if sheet:
+                page.set_viewport_size({"width": 1200, "height": 900})
+                page.locator('a[href="#diagram"]').click()
+                assert diagram.is_visible()
+                assert page.locator("figure svg").evaluate("svg => svg.clientWidth") >= 1600
+                assert page.evaluate("document.documentElement.scrollWidth") == 1200
+                page.locator('a[href="#COM1"]').click()
+                assert diagram.is_hidden()
             page.set_viewport_size({"width": 1280, "height": 900})
         if font:                                         # the drawing's own font-family attribute too
             page.add_style_tag(content=f"body, svg {{ font-family: {font} !important; }}")

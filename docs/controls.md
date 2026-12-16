@@ -73,10 +73,14 @@ them, or as soon as the mode ends, the rings set the altitude again. Engaging th
 start them. Tap the knob push in VS or FLC to switch the rings to rate or speed for 5 s, or back to
 altitude. You can turn the knob as soon as you release it.
 
+On the KAP 140, press AP, then VS. You can skip ALT. If VS is already active, the VS key puts the rings
+on the rate for 5 s without changing the rate. Otherwise it requests VS and the 5 s start when VS engages.
+The key does nothing with AP off or while tracking a glideslope.
+
 The knob push held is VNV. A detent within 0.7 s of the press lets go of the push, as a push comes easily with
 a turn. It sends neither its tap nor VNV. After 0.7 s VNV has gone out already. A detent then cancels the
-KAP 140's second step on release. That step can repeat the rate only during the first 5 s of the same
-VNV run. Releasing the knob after VNV has stopped leaves the rate alone. As with ⇆, a click of the ring
+KAP 140's second step on release. Only in the first second after VNV starts can releasing the knob
+repeat the same rate. After that the engagement check takes over. As with ⇆, a click of the ring
 at the same moment as the press comes first, so a push with a single click still sends its tap.
 
 Changing VS with the IFR-1 rings stops the VNV calculator immediately, even in the first second. Changing
@@ -104,8 +108,8 @@ waypoint and sets it.
 
 1. In AP, set the altitude to reach with the rings, and make the fix where you want to reach it the active
    waypoint: D→ to it, or fly the flight plan's leg to it.
-2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS, sets the rate, and sets it again as you
-   let go, as the KAP 140 may enter VS a moment later at the present rate. In the C182T it takes the G1000
+2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS and sets the rate. An early release
+   can repeat that rate if the KAP 140 enters VS a moment later. In the C182T it takes the G1000
    NXi's required vertical speed (VSR) when the NXi shows a descent of 300 ft/min or more and the selected
    altitude is below. Even with a VSR, VNV needs a positive waypoint distance and more than 30 kt over
    the ground.
@@ -162,7 +166,7 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
 
 - VNV is VNAV tapped in FMS1 and FMS2, and the knob push held in AP ([VNV with the KAP
   140](#vnv-with-the-kap-140)); VNAV held is the MFD's Detail softkey.
-- VS leaves ALT hold for VS and has no hold. The AP rings' 5 s start when VS engages.
+- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course), MENU the PFD's Nearest window, CLR the MFD's charts, PROC the MFD's
   Checklist softkey, CDI the electric fuel pump (FMS1 and FMS2 alike).
 - XPDR's inner ring with ⇆ held dims the two cabin lights. The G1000's displays stay at full brightness: the
@@ -184,7 +188,7 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
   COM 1's or COM 2's volume. ⇆ tapped does nothing: the GNS has no HOME key.
 - VNV is the knob push held in AP ([VNV with the KAP 140](#vnv-with-the-kap-140)); VNAV is the GNS 530's VNAV
   key, and does nothing in FMS2.
-- VS leaves ALT hold for VS and has no hold. The AP rings' 5 s start when VS engages.
+- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course), CLR the GNS's default map page.
 
 ### TDS GTN 750Xi/650Xi
@@ -197,7 +201,7 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
   tap, as held 2 s it would tune 121.5. CLR does nothing, and neither do CDI, OBS, MSG, FPL, VNAV and PROC,
   which are on the touchscreen. The knob push toggles COM and NAV, and held flips the frequencies.
 - VNV is the knob push held in AP ([VNV with the KAP 140](#vnv-with-the-kap-140)).
-- VS leaves ALT hold for VS and has no hold. The AP rings' 5 s start when VS engages.
+- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course).
 
 ### Black Square Bonanza

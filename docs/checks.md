@@ -80,8 +80,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   code watches for the change, as MobiFlight runs it over and over, and the window runs on the sim's clock
   (`E:SIMULATION TIME`), so at a higher sim rate it is shorter, and it stays open while the sim is paused. VS
   or FLC entered from the panel, the cockpit or VNV opens it as the IFR-1's keys do, and the knob push's tap
-  works as it is let go. Turn immediately after a tap, then again after the lights update. Both turns
-  should adjust the same setting.
+  works as it is let go. Turn immediately after a tap, after VS or FLC engages and after altitude capture.
+  In each case turn again after the lights update. Both turns should adjust the same setting.
   - If they still set the altitude, look at the AP VS light, which reads the VS flag (and blinks on the FLC
     flag): dark in VS, the aircraft keeps VS to itself (in the Bonanza, the KAS 297B's `L:var_VsAdjustMode`
     may tell it); and in developer mode at `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
@@ -93,9 +93,9 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   30 s interval ends. The rate you set should stay and the blinking should stop. A change to the selected
   altitude should keep the light blinking.
   - If the rate never updates, watch `L:AvPanel_VNV_Due`. The AP ALT light copies `L:AvPanel_VNV_Next` there
-    with the new rate in `L:AvPanel_VNV_Proposed`. The AP VS light checks the rate still held before setting
-    the new one and advancing `L:AvPanel_VNV_Next`. It checks airspeed again for the new direction, even
-    if the selected altitude has changed from below to above the aircraft or vice versa.
+    with the new rate in `L:AvPanel_VNV_Proposed` and the selected altitude in `L:AvPanel_VNV_Target`.
+    The AP VS light checks the rate still held and the airspeed. If the selected altitude changed, it
+    waits for a new calculation on the next poll without advancing `L:AvPanel_VNV_Next`.
 - VNV's recalculation within 100 ft of the selected altitude, or with no distance left, sets 300 ft/min toward
   it, up or down, and stops; a climb too slow levels off (0 ft/min) instead. After that only the autopilot's
   altitude capture ends the climb or descent: check that one ended this way 80 ft below the selected altitude
@@ -212,9 +212,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   theirs (`B:AS1000_PFD_1_VS_UP_Push`); NAV, APR, REV and ALT are taken to toggle theirs as AP does: check
   that each works once a press.
 - The AP lights: NAV and APR armed or captured.
-- Engaging the autopilot enters VS and leaves the AP rings on altitude. Pressing VS in ALT hold with the
-  autopilot on switches the rings to rate for 5 s. The key requires ALT hold. A transition from glideslope
-  to VS made in the cockpit should also open the window. Check AUTOPILOT VERTICAL HOLD, ALTITUDE LOCK and
+- Engage AP and check that the rings still set altitude. Press VS directly and turn the inner ring.
+  It should adjust the rate for 5 s. Press VS again to restart the 5 s without changing the rate. Repeat
+  from ALT hold. With AP off or the glideslope captured, VS should do nothing. A transition from glideslope
+  to VS made in the cockpit should still open the window. Check AUTOPILOT VERTICAL HOLD, ALTITUDE LOCK and
   GLIDESLOPE ACTIVE.
   - If VS from ALT hold leaves the rings on the altitude, or engaging opens the window after all, watch those
     flags and `L:AvPanelIFR1_APMode` (-1 in ALT or GS, 1 in VS) in developer mode.
@@ -223,7 +224,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   the rate in the cockpit. Once the AP VS light stops blinking, releasing the knob should leave that rate alone.
 - C182T in FMS1 and FMS2, release VNAV just after 0.7 s. The MFD's Detail softkey should fire once and
   the autopilot should stay in its previous mode.
-- The VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS and not ALT after it.
+- When VS is inactive and AP is on outside glideslope capture, the VS key sends AP_PANEL_VS_ON.
+  Check that the display switches to VS. If VS was already active, check that the key leaves the rate alone.
 
 ## GTN
 

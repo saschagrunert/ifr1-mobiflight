@@ -28,9 +28,11 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import time
 import uuid
+from pathlib import Path
 
 from mobiflight import buttonmap
 from mobiflight.families import parts
@@ -86,7 +88,7 @@ def actions(entry):
 # what VNV keeps for its recalculation (parts.follow()): bookkeeping no pilot reads, left out of a code's name, as
 # is when a setting was kept (parts.keep())
 UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED, parts.VNV_DUE,
-           parts.VNV_PROPOSED, parts.VNV_END)
+           parts.VNV_PROPOSED, parts.VNV_END, parts.VNV_TARGET)
 
 
 def label(code):
@@ -177,6 +179,28 @@ def _replace(new, path):
             time.sleep(RETRY_S)
 
 
+def _destination(path):
+    """Resolve links without silently skipping missing directories or replacing a link loop.
+    Only the final file may be missing, including the target of a dangling link."""
+    # Windows normalizes ".." before looking up the preceding directory.
+    for parent in Path(path).parents:
+        if parent.name == ".." and not stat.S_ISDIR(parent.parent.stat().st_mode):
+            raise NotADirectoryError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), path)
+    try:
+        mode = os.stat(path).st_mode
+    except FileNotFoundError:
+        if os.path.islink(path):
+            return _destination(os.path.join(os.path.dirname(path), os.readlink(path)))
+        parent, name = os.path.split(path)
+        if not name or name in (".", "..") or not os.path.isdir(parent or "."):
+            raise
+        return os.path.join(os.path.realpath(parent or ".", strict=True), name)
+    if not stat.S_ISREG(mode):
+        reason = errno.EISDIR if stat.S_ISDIR(mode) else errno.EINVAL
+        raise OSError(reason, os.strerror(reason), path)
+    return os.path.realpath(path, strict=True)
+
+
 @contextlib.contextmanager
 def replacing(path, binary=False):
     """A file to write path through: a new file in its folder, which takes path's place once the block ends without
@@ -189,12 +213,16 @@ def replacing(path, binary=False):
     file another program has open (MobiFlight, an editor, a virus scanner) may not be replaced for a moment, it tries
     again a few times. An error in making the new file or in putting it in path's place names path as given, not the
     new file, which the user never asked for. Text goes out as written, its newlines untranslated (dumps())."""
-    asked, path = path, os.path.realpath(path)
-    if os.path.exists(path) and not os.access(path, os.W_OK):
-        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), asked)
+    asked = path
     try:
+        path = _destination(asked)
+        if os.path.exists(path) and not os.access(path, os.W_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), asked)
         fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".mobiflight-", suffix=".tmp")
-    except OSError as e:                             # as a folder that is not there
+    except FileNotFoundError as e:
+        # Windows stat() uses the native system message. Keep the same ENOENT text as mkstemp().
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), asked) from e
+    except OSError as e:
         raise OSError(e.errno, e.strerror, asked) from e
     try:
         with os.fdopen(fd, "wb") if binary else os.fdopen(fd, "w", encoding="utf-8", newline="") as f:

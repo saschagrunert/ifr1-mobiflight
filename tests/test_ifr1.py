@@ -133,6 +133,8 @@ def sent_by(p, button, use):
     detent alone or with ⇆ held, a key pressed and let go, held, or held TALK_MS; None where its entry has no event
     for it"""
     entry, state = p.DEVICE[button], {}
+    if ifr1.is_ring(button) and ifr1.mode(button) == "AP":
+        state[f"L:{ifr1.AP_MODE}"] = {"kap140": 0, "kfc150": 1}.get(p.AUTOPILOT, 3)
     if use == "held":            # ⇆ held (a window of SWAPPED reads 0 here: closed, so its rings are not swapped)
         state[f"L:{ifr1._var(ifr1.mode(button))}"] = 1
     if isinstance(entry, str):
@@ -321,7 +323,8 @@ def test_each_row_takes_its_panel_button(key):
         if isinstance(source, ifr1.Plus) and (button, use) in EXTRA[key]:     # the panel's, and the profile's own
             source = source.panel
         assert source == ifr1.Panel(device, name), (button, use)
-    assert used["Button_AP_VS"]["key"].source == ifr1.Panel(1, "VS")
+    vs = ifr1.kap140_vs() if PROFILES[key].AUTOPILOT == "kap140" else ifr1.Panel(1, "VS")
+    assert used["Button_AP_VS"]["key"].source == vs
     up, down = ifr1.AUTOPILOTS[PROFILES[key].AUTOPILOT].rings or (ifr1.Panel(1, "UP"), ifr1.Panel(1, "DN"))
     assert used["Button_AP_OI"]["held"].source == ifr1.Times(up, ifr1.AP_COARSE)
     assert used["Button_AP_OD"]["held"].source == ifr1.Times(down, ifr1.AP_COARSE)
@@ -494,6 +497,7 @@ def test_a_ring_turned_with_the_modifier_held_sends_its_held_code_and_the_modifi
     # with the window closed the rings set the altitude, with ⇆ held the reference of the mode (here FLC's speed, as
     # UP and DN)
     state = {"AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1, FD: 0, NOW: 1000}
+    state[f"L:{ifr1.AP_MODE}"] = 2
     assert press(state, DA40["Button_AP_OI"]) == [("K:AP_ALT_VAR_INC", 1000)]
     assert press(state, DA40["Button_AP_II"]) == [("K:AP_ALT_VAR_INC", 100)]
     press(state, DA40["Button_AP_TOG"])
@@ -689,8 +693,8 @@ def test_a_window_closes_only_past_a_second_over_its_length(ahead, kept):
 
 @pytest.mark.parametrize("key", ["gns", "gtn", "carenado-c182t"])
 def test_engaging_the_kap_140_opens_no_window_but_vs_from_alt_does(key):
-    # engaging the KAP 140 enters VS itself: the rings stay on the altitude; VS pressed in ALT hold or on the
-    # glideslope swaps them, as the panel's VS does on Garmin's autopilots
+    # Engaging the KAP 140 leaves the rings on altitude. A subsequent transition to VS from ALT or
+    # glideslope swaps them, even if the change came from the cockpit.
     off = {**VS_ENGAGED, "AUTOPILOT MASTER": 0, "AUTOPILOT VERTICAL HOLD": 0}
     state = dict(off)
     watch(state, key)
@@ -710,7 +714,7 @@ def test_engaging_the_kap_140_opens_no_window_but_vs_from_alt_does(key):
     state.update({**VS_ENGAGED, "AUTOPILOT VERTICAL HOLD": 0})
     watch(state, key)
     assert state[f"L:{ifr1.AP_MODE}"] == 1
-    assert "with the autopilot already on" in ifr1.window_text(PROFILES[key].AUTOPILOT)
+    assert "with the autopilot already on, a VS press" in ifr1.window_text(PROFILES[key].AUTOPILOT)
 
 
 def test_each_autopilot_names_its_speed_mode():
@@ -743,6 +747,7 @@ def test_the_ap_outer_ring_with_the_modifier_held_steps_the_reference_five_times
     # five times (its input event, aircraft.C182T_AUTOPILOT), the GNS's KAP 140's five times, each press of the newer
     # KAP 140 let go before the next (parts.kap140_key())
     state = {"AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1, FD: 0, NOW: 1000}
+    state[f"L:{ifr1.AP_MODE}"] = 2
     press(state, DA40["Button_AP_TOG"])
     assert press(state, DA40["Button_AP_OD"]) == [("K:AP_SPD_VAR_DEC", None)] * 5
     for key, want in (("carenado-c182t", [("B:AS1000_PFD_1_VS_DN_Push", None)]),
@@ -1168,9 +1173,53 @@ def test_the_gns_outer_ring_with_the_modifier_held_is_its_coms_volume():
     assert ifr1.volume_knob(FAMILIES["gns"], 1) and not ifr1.volume_knob(FAMILIES["g1000"], 1)
 
 
-def test_the_kap_140s_vs_key_leaves_alt_hold():
+@FAMILY
+@pytest.mark.parametrize("poll_first", [False, True])
+def test_the_first_detent_tracks_vertical_mode_changes_in_either_poll_order(key, poll_first):
+    device = PROFILES[key].DEVICE
+    state = {**VS_ENGAGED, **IN_ALT}
+    watch(state, key)
+    for flags, button in ((VS_ENGAGED, "UP"), (IN_ALT, "ALT_100_UP")):
+        state.update(flags)
+        if poll_first:
+            watch(state, key)
+        expected = panel_sends(key, button, state)
+        assert press(state, device["Button_AP_II"]) == expected
+        watch(state, key)
+        assert press(state, device["Button_AP_II"]) == expected
+
+
+@pytest.mark.parametrize("key", ["cows-da40", "g1000", "g3x"])
+def test_a_turn_before_the_light_poll_tracks_flc_and_capture(key):
+    device = PROFILES[key].DEVICE
+    state = {**VS_ENGAGED, **IN_ALT}
+    watch(state, key)
+    state.update({"AUTOPILOT ALTITUDE LOCK": 0, "AUTOPILOT FLIGHT LEVEL CHANGE": 1})
+    assert press(state, device["Button_AP_II"]) == [("K:AP_SPD_VAR_INC", None)]
+    state.update({**IN_ALT, "AUTOPILOT FLIGHT LEVEL CHANGE": 0})
+    assert press(state, device["Button_AP_II"]) == [("K:AP_ALT_VAR_INC", 100)]
+
+
+def test_the_kap_140s_vs_key_works_directly_after_ap_engagement_and_from_alt_hold():
     for key in ("gns", "gtn", "carenado-c182t"):
-        assert PROFILES[key].DEVICE["Button_AP_VS"] == parts.KAP140_VS
+        device = PROFILES[key].DEVICE
+        for changes, poll in itertools.product((IN_ALT, {"AUTOPILOT VERTICAL HOLD": 0}, {}), (True, False)):
+            state = {**VS_ENGAGED, **changes}
+            if poll:
+                watch(state, key)
+            assert press(state, device["Button_AP_VS"]) == ([("K:AP_PANEL_VS_ON", 0)] if changes else [])
+            if changes:
+                assert state[f"L:{ifr1.AP_WINDOW}"] == 0
+            state.update(VS_ENGAGED)
+            assert press(state, device["Button_AP_II"]) == panel_sends(key, "UP", state)
+            watch(state, key)
+            state[NOW] += 4
+            assert press(state, device["Button_AP_VS"]) == []
+            assert state[f"L:{ifr1.AP_WINDOW}"] == state[NOW] + 5
+        for changes in ({"AUTOPILOT MASTER": 0}, {"AUTOPILOT GLIDESLOPE ACTIVE": 1}):
+            state = {**VS_ENGAGED, **changes}
+            assert press(state, device["Button_AP_VS"]) == []
+            assert f"L:{ifr1.AP_WINDOW}" not in state
     assert ifr1.tapped(FAMILIES["cows-da40"].DEVICE[1]["VS"]) in PROFILES["cows-da40"].DEVICE["Button_AP_VS"]["release"]
 
 
@@ -1241,7 +1290,7 @@ def test_each_profile_has_its_autopilots_lights(key, autopilot):
         code = PROFILES[key].LEDS[light]
         want = read
         if follow and light in ifr1.FOLLOW:
-            want = f"{follow[ifr1.FOLLOW.index(light)]} {ifr1.blink(read) if light == 'AP VS' else read}"
+            want = f"{follow[ifr1.FOLLOW.index(light)]} {ifr1.blink(autopilot) if light == 'AP VS' else read}"
         if follow and light == ifr1.SETTLE:                         # VNV's rate set once more as VS engages
             want = f"{parts.settle()} {read}"
         if light == "AP Master":                                     # the AP rings' window watched ahead of it
@@ -1258,7 +1307,7 @@ def test_the_ap_vs_light_blinks_while_vnv_follows_and_every_light_code_fits():
     # light's code, recalculation included, fits MobiFlight's message
     code = PROFILES["black-square-bonanza"].LEDS["AP VS"]
     sim = {**SPEEDS, "INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000, "GROUND VELOCITY": 120,
-           "L:AvPanel_VNV_Due": 0, "L:AvPanel_VNV_Rate": -400, "L:AvPanel_VNV_Next": 1020,
+           "L:AvPanel_VNV_Due": 0, "L:AvPanel_VNV_Target": 0, "L:AvPanel_VNV_Rate": -400, "L:AvPanel_VNV_Next": 1020,
            "AUTOPILOT VERTICAL HOLD VAR:1": -400,
            "AUTOPILOT MASTER": 1, "AUTOPILOT VERTICAL HOLD": 1}
 
@@ -1738,7 +1787,8 @@ def test_holding_swap_without_dimmers_leaves_the_squawk_and_saved_code_alone(key
 @pytest.mark.parametrize("key", ["g1000", "cows-da40", "g3x"])
 def test_garmin_altitude_steps_have_explicit_sizes_in_both_directions(key):
     for ring, event, step in (("II", "INC", 100), ("ID", "DEC", 100), ("OI", "INC", 1000), ("OD", "DEC", 1000)):
-        assert press({NOW: 1}, PROFILES[key].DEVICE[f"Button_AP_{ring}"]) == [(f"K:AP_ALT_VAR_{event}", step)]
+        sent = press({**VS_ENGAGED, **IN_ALT}, PROFILES[key].DEVICE[f"Button_AP_{ring}"])
+        assert sent == [(f"K:AP_ALT_VAR_{event}", step)]
 
 
 @pytest.mark.parametrize("key", ["black-square-bonanza", "gns", "gtn", "carenado-c182t"])
@@ -1747,7 +1797,8 @@ def test_a_rate_detent_stops_vnv_before_settle_but_an_altitude_detent_does_not(k
     for ring, window, swap in itertools.product(ifr1.KNOB, (False, True), (False, True)):
         state = {**VS_ENGAGED, NOW: 1000.5, f"L:{parts.VNV_ACTIVE}": 1, f"L:{parts.VNV_RATE}": -400,
                  f"L:{parts.VNV_NEXT}": 1030, f"L:{parts.VNV_SETTLED}": 0,
-                 f"L:{ifr1.AP_WINDOW}": 1005 if window else 0, f"L:{ifr1._var('AP')}": int(swap)}
+                 f"L:{ifr1.AP_MODE}": 1, f"L:{ifr1.AP_WINDOW}": 1005 if window else 0,
+                 f"L:{ifr1._var('AP')}": int(swap)}
         sent = press(state, p.DEVICE[f"Button_AP_{ring}"])
         rate = window != swap
         assert state[f"L:{parts.VNV_ACTIVE}"] == (not rate)
@@ -1760,7 +1811,7 @@ def test_a_rate_detent_stops_vnv_before_settle_but_an_altitude_detent_does_not(k
 def test_bonanza_altitude_and_pitch_steps_with_swap_do_not_cancel_vnv():
     ring = PROFILES["black-square-bonanza"].DEVICE["Button_AP_II"]
     for alt, vs, expected in ((1, 1, ("K:AP_ALT_VAR_INC", 100)), (0, 0, ("K:AP_PITCH_REF_INC_UP", None))):
-        state = {**VS_ENGAGED, "AUTOPILOT ALTITUDE LOCK": alt, "AUTOPILOT VERTICAL HOLD": vs,
+        state = {**VS_ENGAGED, f"L:{ifr1.AP_MODE}": vs, "AUTOPILOT ALTITUDE LOCK": alt, "AUTOPILOT VERTICAL HOLD": vs,
                  "AUTOPILOT PITCH HOLD": 1, f"L:{parts.VNV_ACTIVE}": 1, f"L:{ifr1._var('AP')}": 1}
         assert press(state, ring) == [expected]
         assert state[f"L:{parts.VNV_ACTIVE}"] == 1
@@ -2307,13 +2358,19 @@ def test_a_kap_release_cannot_restart_a_refused_expired_or_cancelled_hold(key):
     assert press(refused, push, "long", default=0) == []
     press(started, push, "hold")
     deadline = f"L:{parts.VNV_NEXT}"
-    for changes in ({NOW: 999}, {NOW: 1005}, {deadline: 1031}, {f"L:{parts.VNV_ACTIVE}": 0}):
+    for changes in ({NOW: 999}, {NOW: 1001}, {NOW: 1005}, {deadline: 1031}, {f"L:{parts.VNV_ACTIVE}": 0},
+                    {"AUTOPILOT MASTER": 0}, {"AUTOPILOT ALTITUDE LOCK VAR:1": 12000},
+                    {"GPS WP DISTANCE": 10}, {"AIRSPEED INDICATED": 195}):
         assert press({**started, **changes}, push, "long") == []
+    settled = {**started, NOW: 1001.1, f"L:{parts.VNV_SETTLED}": 0}
+    press(settled, parts.settle())
+    settled.update({NOW: 1004.5, "AUTOPILOT VERTICAL HOLD VAR:1": -700})
+    assert press(settled, push, "long") == []
     stopped = {**started, NOW: 1006, "AUTOPILOT VERTICAL HOLD VAR:1": -700}
     press(stopped, p.LEDS["AP VS"] + " (>L:Shown)", default=0)
     assert stopped[f"L:{parts.VNV_ACTIVE}"] == 0
     assert press(stopped, push, "long") == []
-    started[NOW] += 2
+    started[NOW] += 0.5
     assert events(press(started, push, "long")) == [("K:AP_VS_VAR_SET_ENGLISH", -400)]
     assert started[deadline] == 1030
 
@@ -2328,6 +2385,7 @@ def test_a_detent_after_the_ap_pushs_hold_lets_go_of_its_second_step():
     press(state, entry)
     assert events(press(state, entry, "hold"))[-1] == ("K:AP_VS_VAR_SET_ENGLISH", -400)
     assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}"] == state[NOW] + parts.VNV_INTERVAL
+    state.update({**VS_ENGAGED, **IN_ALT})
     press(state, ring)
     assert state[f"L:{ifr1._key_down('Button_AP_CRSR')}"] == 0
     assert press(state, entry, "long") == [] and state.get(f"L:{ifr1.AP_WINDOW}", 0) == 0
@@ -2352,7 +2410,8 @@ def test_a_ring_with_only_a_held_use_sends_nothing_without_the_modifier():
     assert press({}, code) == [] and press({f"L:{ifr1._var('XPDR')}": 1}, code) == [("K:A", 1)]
     assert ifr1.knob("XPDR", None, None) is None
     # in a mode whose layers swap, the held use goes out without ⇆ while the window is open
-    code, window = ifr1.knob("AP", None, "1 (>K:A)"), {NOW: 1000, f"L:{ifr1.AP_WINDOW}": 1005}
+    code = ifr1.knob("AP", None, "1 (>K:A)", autopilot="gfc700")
+    window = {**VS_ENGAGED, f"L:{ifr1.AP_WINDOW}": 1005}
     assert press(dict(window), code) == [("K:A", 1)] and press({**window, f"L:{ifr1._var('AP')}": 1}, code) == []
 
 

@@ -233,7 +233,7 @@ class Sheet:
         self.y0 = 0.0
 
     def controls(self):
-        """A reflowable version of the same boxes, for narrow screens and screen readers."""
+        """A reflowable version of the same boxes, for all screen widths and screen readers."""
         out = ['<div class="controls">', f'<p>{html.escape(INTRO)}</p>']
         for key, (title, rows) in self.texts.items():
             out.append(f'<section id="{key}"><h2>{html.escape(title)}</h2>')
