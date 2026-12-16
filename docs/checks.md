@@ -26,7 +26,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   events in the G1000 NXi, DA40 and C182T, ten of the sim's KOHLSMAN_INC in the G3X, GNS and GTN, and 0.10
   inHg on both altimeters at once in the Bonanza. Check that a detent moves the setting 10 hPa or 0.10 inHg,
   ten times as far as an inner one, in a slow turn and a fast spin: in the G1000 NXi, DA40 and C182T the ten
-  events go out in one code, which counts on the NXi taking each of them, not one per frame.
+  events go out in one code. Try one isolated clockwise detent from 29.90 inHg or 1000 hPa. Expect 30.00
+  inHg or 1010 hPa. A single step suggests the NXi used the same cached setting for the whole burst.
 - The squawk's inner ring steps only the digit selected: XPNDR_1_INC on 7007 gives 7000, not 7010, and the
   other digit events alike (the panel's digits send the same events).
   - If a digit carries into the next, the IFR-1's and the panel's squawk digits both need XPNDR_SET of the
@@ -34,6 +35,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - The holds: 0.7 s feels right, neither a tap taken for a hold nor a hold that keeps one waiting; the hold
   goes out while the key is still down, and nothing when it comes up.
 - The lights go out when the sim closes or MobiFlight stops.
+- With the AP rings on altitude in the G1000 NXi, DA40 and G3X, turn the inner ring 12 detents quickly
+  in each direction. Expect 1200 ft each way. Check that the last steps stay at 100 ft.
 - The AP outer ring with ⇆ held: five steps of UP or DN sent at once take five steps, on the Garmin autopilots
   and the KFC 150 (the sim's increment events), on both KAP 140s of the GNS and GTN, KAP140.js handling each
   push and the newer KAP 140 each press and release, all five pairs in one code, and on the C182T's, five of
@@ -56,8 +59,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   step); if the fast spin above loses detents, those rings step from a value of their own instead.
 - COM1 and COM2: ⇆ let go after 0.7 s and before 2 s turns only that radio's audio on or off, and held for 2 s
   picks only the radio to talk on, while still held, with nothing more on its release.
-- MODE: each ring takes the transponder to ALT clockwise and to standby counter-clockwise in every profile,
-  from off too.
+- In G1000 NXi, G3X, GNS and GTN, hold ⇆ first and turn either XPDR ring. The selected digit, squawk and
+  saved code should stay unchanged, including on release.
+- In MODE, turn either ring clockwise from standby or off to select ALT. Turn counter-clockwise from ALT
+  or ON to select standby. From off, counter-clockwise does nothing.
 - VFR (⇆ in XPDR and MODE, and the panel's VFR key): squawks 7000 and ALT, and pressed again the code before,
   in the same flight only: a code kept in the flight before is forgotten, as STD's setting is, as the sim's
   date and time it was kept at (`E:ABSOLUTE TIME`) lies outside the time this flight has run (`E:SIMULATION
@@ -81,6 +86,12 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   follows in VS, and the rate changes every 30 s.
   - If the light stays steady or dark, watch in developer mode `L:AvPanel_VNV` (1 while VNV follows) and the
     sim's clock `E:SIMULATION TIME`, which the blinking and the 30 s timer read.
+- Turn a ring to change VS within a second of engaging it with VNV and again on another run just as the
+  30 s interval ends. The rate you set should stay and the blinking should stop. A change to the selected
+  altitude should keep the light blinking.
+  - If the rate never updates, watch `L:AvPanel_VNV_Due`. The AP ALT light copies `L:AvPanel_VNV_Next` there
+    with the new rate in `L:AvPanel_VNV_Proposed`. The AP VS light checks the rate still held before setting
+    the new one and advancing `L:AvPanel_VNV_Next`.
 - VNV's recalculation within 100 ft of the selected altitude, or with no distance left, sets 300 ft/min toward
   it, up or down, and stops; a climb too slow levels off (0 ft/min) instead. After that only the autopilot's
   altitude capture ends the climb or descent: check that one ended this way 80 ft below the selected altitude
@@ -163,7 +174,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - G1000 NXi and DA40: the AP lights: HDG, NAV and APR in those modes (if it sets the sim's flags for them).
 - ⇆ tapped in BARO from the PFD's top softkeys shows STD and leaves the softkeys at the top again. It sends
   two softkeys in one code, PFD Opt then STD Baro: if the PFD opens Tmr/Ref instead, it takes the second
-  before its menu changed.
+  before its menu changed. Return to the top before using this shortcut. Check the transponder mode stays
+  unchanged and on the DA40 check both altimeters. In the XPDR menu softkey 4 would select ON.
+- Open the MFD engine menu with ⇆ and use ⇆ again to return. After leaving with the mouse, check whether
+  the next ⇆ toggles Charts instead.
 - G1000 NXi and DA40: ⇆ held in HDG is the GFC 700's LVL (wings and pitch level, which engages the
   autopilot); its tap still syncs the heading bug.
 - DA40: the standby altimeter ends where the PFD does after a fast spin of BARO's inner ring and a few slow
@@ -194,9 +208,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   theirs (`B:AS1000_PFD_1_VS_UP_Push`); NAV, APR, REV and ALT are taken to toggle theirs as AP does: check
   that each works once a press.
 - The AP lights: NAV and APR armed or captured.
-- Engaging the autopilot enters VS, and the AP rings stay on the altitude; VS pressed in ALT hold or on the
-  glideslope sets them on the rate for 5 s (the cheat sheet: "with the autopilot already on"). The profile
-  tells the modes apart by the sim's AUTOPILOT VERTICAL HOLD, ALTITUDE LOCK and GLIDESLOPE ACTIVE flags.
+- Engaging the autopilot enters VS and leaves the AP rings on altitude. Pressing VS in ALT hold with the
+  autopilot on switches the rings to rate for 5 s. The key requires ALT hold. A transition from glideslope
+  to VS made in the cockpit should also open the window. Check AUTOPILOT VERTICAL HOLD, ALTITUDE LOCK and
+  GLIDESLOPE ACTIVE.
   - If VS from ALT hold leaves the rings on the altitude, or engaging opens the window after all, watch those
     flags and `L:AvPanelIFR1_APMode` (-1 in ALT or GS, 1 in VS) in developer mode.
 - VNV held from ALT hold keeps the rate it set once let go, after the autopilot code entered VS a frame late
@@ -211,8 +226,7 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - The GTN profile: MENU is the GTN's HOME, tapped its HOME page and held 2 s its map, as in the Bonanza; ENT
   is the volume knob's push (squelch, or ident with NAV); CLR does nothing. The volume is the outer ring's
   with ⇆ held.
-- TDS's GTN takes the tap of ⇆ in FMS1 and FMS2, and the GTN profile's ENT, each sent down and up at once, as
-  HOME.
+- Tap ⇆ in FMS1 and FMS2 for HOME. Tap ENT for the volume push. Both send down and up at once.
   - If ENT does nothing, the GTN drops a push of no length, which the panel's tap, sent as two messages, has:
     ENT should then hold the push again, let go before 2 s (121.5).
 

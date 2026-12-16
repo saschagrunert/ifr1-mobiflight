@@ -153,8 +153,8 @@ def clear(keys, shifting=False, key_ups=()):
     code needs (pieces()); and the squawk entry back at digit 1 (SQUAWK_DIGIT). The bottom row's keys, the same
     button in every mode but FMS1 and FMS2, are let go of too: a hold of HDG across a push of the knob sends nothing,
     but a key let go in FMS1 cannot leave its flag set and its hold fire late. key_ups: the key-ups of TDS's GTN keys
-    that no other mode's button shares (Sent.key_up, the knob push of FMS1 and FMS2), which a release after a change
-    of mode can no longer reach (but the other FMS mode's, build()), each where its key is down. shifting:
+    that a release in another mode may not reach (the knob push and keys without a matching GTN key on the
+    other unit, build()), each where its key is down. shifting:
     Button_SHIFT_SW, which MobiFlight sends on entering shift, where only ⇆ of the modes with a shift (SHIFTED) changes
     button: it lets go of those alone, so the longer hold MobiFlight sends while ⇆ is still down (TALK_MS) sends nothing
     in the shifted mode."""
@@ -454,7 +454,7 @@ def window_watch(autopilot):
     first detent too; and on a change of the vertical mode (Autopilot.mode), opened where Autopilot.opens says, else
     closed"""
     ap = AUTOPILOTS[autopilot]
-    toggle = (f"{parts.NOW} sp0 (L:{AP_WINDOW}, Number) l0 < (L:{AP_MODE}, Number) 0 > and l0 {WINDOW_S} + * "
+    toggle = (f"{parts.NOW} sp0 l0 (L:{AP_WINDOW}, Number) < ! (L:{AP_MODE}, Number) 0 > and l0 {WINDOW_S} + * "
               f"(>L:{AP_WINDOW})")          # the sim's time + WINDOW_S times (closed and in VS or FLC), else 0
     return (f"(L:{AP_PUSH}, Bool) if{{ {toggle} {lset(AP_PUSH, 0)} }} "
             f"(L:{AP_WINDOW}, Number) {parts.NOW} - {WINDOW_S + 1} > if{{ 0 (>L:{AP_WINDOW}) }} "
@@ -518,9 +518,6 @@ def part(family, kind):
     if found is None:
         raise ValueError(f"{family.NAME} has no {kind} part")
     return found
-
-
-_part = part                    # by its former name, as the cards call it (ifr1_grid.py)
 
 
 def fms_units(family):
@@ -842,20 +839,30 @@ def _key_down(button):
     return _down((like(button) or button).removeprefix("Button_"))
 
 
+def _shared_marks():
+    """Number the buttons sharing each FMS key once, in BUTTONS order."""
+    groups = {}
+    for button in BUTTONS:
+        if fms := like(button):
+            groups.setdefault(fms, [fms]).append(button)
+    return {button: i for group in groups.values() for i, button in enumerate(group, 1)}
+
+
+_SHARED_MARKS = _shared_marks()
+
+
 def _key_mark(button):
     """What a key's press sets its L: variable (_key_down()) to: 1, or for a key whose variable the keys on the right
     of other modes share, a number of its own (the FMS key 1, the others 2 on, in BUTTONS' order), which its hold
     tests (_went_down()). MobiFlight fires a hold on the button the key went down on HOLD_MS after the press, even
     when its release went to another mode's button: a press of the key in another mode within HOLD_MS, after a change
     of mode let go of the first, then takes no hold of the first press for its own."""
-    fms = like(button) or button
-    sharing = [b for b in BUTTONS if like(b) == fms]
-    return sharing.index(button) + 2 if button in sharing else 1
+    return _SHARED_MARKS.get(button, 1)
 
 
 def _shared(button):
     """Whether a key's L: variable (_key_down()) is shared by the keys on the right of several modes"""
-    return bool(like(button)) or any(like(b) == button for b in BUTTONS)
+    return button in _SHARED_MARKS
 
 
 def _is_down(button):
@@ -896,9 +903,9 @@ def knob(name, turn_code, held_code=None, mark=True):
     """A detent of the knob of the mode name, whose ⇆ is a modifier: turn_code, or held_code while ⇆ is held; in a
     mode of SWAPPED while its window is open, the other way round, and each detent then keeps it open WINDOW_S more,
     with ⇆ held too, so a ring held on the altitude through the window's end stays on it. Without held_code (no use
-    with ⇆ held, or one the profile leaves unmapped) it sends turn_code whether ⇆ is held or not. Every detent marks
-    the knob turned, so ⇆ let go sends nothing (but where ⇆ sends nothing at all: not mark); a detent that sends
-    nothing at all is None."""
+    with ⇆ held, or one the profile leaves unmapped) it sends turn_code either way, except in XPDR, where a
+    missing dimmer must never change the squawk. Every detent marks the knob turned, so ⇆ let go sends nothing
+    (but where ⇆ sends nothing at all: not mark). A detent that sends nothing at all is None."""
     on, turned = f"(L:{_var(name)}, Bool)", _var(name, True)
     window = SWAPPED.get(name)
     held_layer = f"{on} {_open(window)} == !" if window else on   # ⇆ held, or with the window open ⇆ not held
@@ -908,6 +915,8 @@ def knob(name, turn_code, held_code=None, mark=True):
         code = f"{held_layer} if{{ {held_code} }} els{{ {turn_code} }}"
     elif held_code:
         code = f"{held_layer} if{{ {held_code} }}"
+    elif name == "XPDR" and turn_code:
+        code = f"{on} ! if{{ {turn_code} }}"
     else:
         code = turn_code
     return f"{code} {lset(turned, 1)}" if code and mark else code or None
@@ -925,7 +934,7 @@ SETTLE = "AP HDG"           # the light whose code carries VNV's rate set once m
 def blink(read):
     """A light's code that blinks while VNV follows and read is on (VS engaged), and shows read otherwise: a VNV flag
     left over from another flight, or set a moment before VS engages, blinks nothing"""
-    return f"(L:{parts.VNV_ACTIVE}, Bool) {read} and if{{ {parts.NOW} 2 * flr 2 % }} els{{ {read} }}"
+    return f"{read} (L:{parts.VNV_ACTIVE}, Bool) if{{ {parts.NOW} 2 * flr 2 % * }}"
 
 
 def leds(family, key=None):
@@ -1051,11 +1060,11 @@ def holds(used):
     return plain, (hold if hold != plain else None), longer
 
 
-def entry(button, used, inert=False):
+def entry(button, used, inert=False, vnv=False):
     """What an IFR-1 button sends (Sent) from its Uses ({use: Use}), or None where it sends nothing. inert: its mode's
     ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it. A key with
-    a hold goes to _with_hold(); one without sends its entry as it is (_plain_key()), so an entry that tells a tap from
-    a hold itself ("long") keeps MobiFlight's long release."""
+    a hold goes to _with_hold(). One without sends its entry as it is (_plain_key()), so an entry that tells a tap from
+    a hold itself ("long") keeps MobiFlight's long release. vnv marks profiles with the vertical speed calculator."""
     sent = {use: u.entry for use, u in used.items()}
     name = mode(button)
     if sent.get("bezel") is not None and (is_modifier(button) or is_ring(button)):
@@ -1066,7 +1075,14 @@ def entry(button, used, inert=False):
         return None if inert else Sent(held(name, tapped(sent.get("tap"))))
     if is_ring(button):
         turn_code = tapped(sent.get("turn"))
-        code = knob(name, turn_code, tapped(sent.get("held")), mark=not inert) if name in MODIFIED else turn_code
+        held_code = tapped(sent.get("held"))
+        if vnv and name == "AP" and held_code:
+            # Give a manual rate step priority even while settle() is waiting for VS to engage.
+            # ALT takes precedence over VS on the KFC 150 (parts.reference).
+            cancel = (f"(L:{parts.VNV_ACTIVE}, Bool) (A:AUTOPILOT VERTICAL HOLD, Bool) and "
+                      "(A:AUTOPILOT ALTITUDE LOCK, Bool) ! and")
+            held_code = f"{cancel} if{{ {lset(parts.VNV_ACTIVE, 0)} }} {held_code}"
+        code = knob(name, turn_code, held_code, mark=not inert) if name in MODIFIED else turn_code
         return code and Sent(code)
     plain = hold = longer = None
     if sent.get("hold") is not None or sent.get("long_hold") is not None:
@@ -1138,9 +1154,8 @@ def _plain_key(button, plain, bezel):
     and its key-up on release, as a GTN key's. A key held as long as the panel's (TDS's GTN): its key-up only from a
     button that shares the flag of the one that sent its key-down (_key_down()), so a release MobiFlight delivers to
     another mode reaches no other unit; one delivered to the other FMS key's buttons sends it there (build()).
-    clear() leaves the flag of a key the keys on the right of other modes share alone, and sends the key-up of one
-    they do not (the knob push). An entry that tells a tap from a hold ("long") goes as it is, MobiFlight's long
-    release after a hold of HOLD_MS (project())."""
+    clear() releases a knob push or a key with no matching GTN key on the other unit. An entry that tells a tap from
+    a hold ("long") goes as it is, with MobiFlight's long release after HOLD_MS (project())."""
     if bezel is not None:
         plain = {"press": " ".join(filter(None, (bezel["press"], tapped(plain)))), "release": bezel["release"]}
     if isinstance(plain, dict) and "release" in plain and "long" not in plain:
@@ -1190,8 +1205,9 @@ def build(key, vfr=None):
     table = profile.tables(family, vfr)
     used_by = {button: {use: resolve(table, family, source) for use, source in sources.items()}
                for button, sources in uses(key).items()}
-    made = {button: entry(button, used, inert(button, used_by)) for button, used in used_by.items()}
-    device, unmapped, held_keys, hold_delays = {}, {}, [], {}
+    made = {button: entry(button, used, inert(button, used_by), vnv=bool(family.VNV_ARGS))
+            for button, used in used_by.items()}
+    device, unmapped, held_keys, hold_delays, alone = {}, {}, [], {}, []
     for button, sent in made.items():
         if sent is None:
             if button not in SHIFT_BUTTONS:
@@ -1204,6 +1220,9 @@ def build(key, vfr=None):
         # a key of TDS's GTN let go in a mode of the other FMS key, after a change of mode with it down: its key-up
         # there, as no button of its own gets the release (and the key's own, after the hold too)
         twin = made.get(other_fms(button))
+        if sent.key_up and not like(button) and (not _shared(button) or not (twin and twin.key_up)):
+            # A knob push or a GTN paired with a different navigator has no guaranteed release in the new mode.
+            alone.append(sent.key_up)
         if sent.key_up and twin and twin.key_up and twin.key_up.flag != sent.key_up.flag:
             test, key_up, flag = twin.key_up
             device[button] = {**sent.code, "release": f"{sent.code['release']} {test} if{{ {key_up} }} {lset(flag, 0)}"}
@@ -1211,7 +1230,6 @@ def build(key, vfr=None):
         for ring in KNOB:
             if (ring_button := f"Button_AP_{ring}") in device:
                 device[ring_button] = f"{device[ring_button]} {lets_go}"
-    alone = [sent.key_up for button, sent in made.items() if sent and sent.key_up and not _shared(button)]
     for button, let_go in zip(SHIFT_BUTTONS, (clear(held_keys, shifting=True), clear(held_keys, key_ups=alone)),
                               strict=True):
         used_by[button] = {"key": Use(let_go, let_go.code, None)}
@@ -1244,6 +1262,12 @@ def item_label(ifr1_profile, button, acts):
 MESSAGE = 1000
 
 
+def _check_size(code, where):
+    size = len(code.encode())
+    if size >= MESSAGE:
+        raise ValueError(f"{where}: {size} bytes, MobiFlight code must be shorter than {MESSAGE} bytes")
+
+
 def pieces(code):
     """A code of Button_SHIFT_SW or Button_UNSHIFT_SW (clear(): statements that each end in a write outside a block
     and leave the stack as they found it) in pieces that each fit MobiFlight's message (MESSAGE), for an item each:
@@ -1258,6 +1282,8 @@ def pieces(code):
             current = []
     if current or not statements or " ".join(statements) != code:
         raise ValueError(f"not statements that each end in a write: {code!r}")
+    for statement in statements:
+        _check_size(statement, "mode change statement")
     out = [statements[0]]
     for statement in statements[1:]:
         if len(f"{out[-1]} {statement}".encode()) < MESSAGE:
@@ -1288,6 +1314,8 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
         label = item_label(ifr1_profile, button, acts)
         split = [{"onPress": code} for code in pieces(acts["onPress"])] if button.endswith("SHIFT_SW") else [acts]
         for i, piece in enumerate(split):
+            for event, code in piece.items():
+                _check_size(code, f"{button} {event}")
             of = f" ({i + 1} of {len(split)})" if len(split) > 1 else ""
             items.append({
                 # a key's hold after HOLD_MS, but the longer hold of ⇆ in COM1 and COM2 (entry())
@@ -1302,6 +1330,7 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
             })
     for light in LIGHTS:
         read = ifr1_profile.LEDS[light]
+        _check_size(read, light)
         items.append({
             "Source": {"SimConnectValue": {"UUID": "", "Value": read, "VarType": 2}, "Type": "SimConnectSource"},
             "TestValue": {"type": 1, "Float64": 1.0},

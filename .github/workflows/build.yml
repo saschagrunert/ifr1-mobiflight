@@ -312,6 +312,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          # Resolve the full ref to a commit (including annotated tags) again before each write.
+          # A queued run or a rerun can outlive the tag that triggered it.
+          check_tag() {
+            local commit
+            commit=$(gh api "repos/$GH_REPO/commits/$encoded_ref" --jq .sha)
+            if [ "$commit" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG now names $commit, built $GITHUB_SHA"
+              exit 1
+            fi
+          }
+          encoded_ref=$(jq -rn --arg ref "refs/tags/$TAG" '$ref | @uri')
           status=$(gh api "repos/$GH_REPO/compare/main...$GITHUB_SHA" --jq .status)
           if [ "$status" != identical ] && [ "$status" != behind ]; then
             echo "::error::$TAG names $GITHUB_SHA, which is not on main ($status): no release"
@@ -342,10 +353,13 @@ jobs:
               readme=$GITHUB_SERVER_URL/$GH_REPO/blob/$TAG/README.md
               notes=(--notes "The first version. Which file you need: $readme#downloads")
             fi
+            check_tag
             gh release create "$TAG" --draft --verify-tag --title "$TAG" "${notes[@]}"
           fi
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            check_tag
             gh release upload "$TAG" --clobber "${names[@]}"
+            check_tag
             gh release edit "$TAG" --draft=false "${kind[@]}" >/dev/null
             exit 0
           fi
@@ -376,14 +390,22 @@ jobs:
             echo "::error::$TAG is published with files of another build (was the tag moved?): ${differ[*]}"
             exit 1
           fi
-          # its SHA256SUMS, where it lacks one, of the files it has (a cards zip of the same files can differ in
-          # its bytes)
-          if ! grep -qxF SHA256SUMS <<<"$assets"; then
+          # Check the final bytes before any repair. A matching zip by content can still have a different
+          # digest. Only upload this run's attested manifest, never a new, unattested one.
+          if grep -qxF SHA256SUMS <<<"$assets"; then
+            gh release download "$TAG" -p SHA256SUMS -D published
+          else
             missing+=(SHA256SUMS)
-            (cd published && sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip >SHA256SUMS)
+            cp SHA256SUMS published/
+          fi
+          (cd published && sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip) >expected
+          if ! cmp -s expected published/SHA256SUMS; then
+            echo "::error::$TAG SHA256SUMS does not match the final release files, refusing repair"
+            exit 1
           fi
           if [ ${#missing[@]} != 0 ]; then
             echo "::warning::$TAG was published before its files: adding ${missing[*]}"
+            check_tag
             gh release upload "$TAG" "${missing[@]/#/published/}"
           fi
   # Keeps the files of the newest commit on main that passed at releases/download/rolling/<file>. The first run

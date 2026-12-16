@@ -264,14 +264,21 @@ def radios(code):
     return out
 
 
+def ifr1_codes():
+    for key in FAMILIES:
+        built = ifr1.build(key)
+        for entry in built.DEVICE.values():
+            yield from profile.actions(entry).values()
+        yield from built.LEDS.values()
+
+
 def test_every_key_event_is_one_the_sdk_lists():
     # tests/key_events.txt holds the key events checked against the SDK's lists; the tables and the IFR-1's profiles
     # send those and only those, so a misspelt event, which the simulator would drop without a word, fails here
     with open(os.path.join(ROOT, "tests", "key_events.txt"), encoding="utf-8") as f:
         checked = {line.strip() for line in f if line.strip() and not line.startswith("#")}
     sent = {name for key in TABLES for *_, code in codes(key) for name in re.findall(r"\(>K:(?:2:)?([^)]*)\)", code)}
-    sent |= {name for key in FAMILIES for entry in ifr1.build(key).DEVICE.values()
-             for code in profile.actions(entry).values() for name in re.findall(r"\(>K:(?:2:)?([^)]*)\)", code)}
+    sent |= {name for code in ifr1_codes() for name in re.findall(r"\(>K:(?:2:)?([^)]*)\)", code)}
     assert sent - checked == set(), "not checked against the SDK: add them to tests/key_events.txt once found there"
     assert checked - sent == set(), "sent no more: take them out of tests/key_events.txt"
 
@@ -337,11 +344,8 @@ def test_every_other_input_is_one_its_source_names():
     checked = set(checked)
     used = {name for key in TABLES for *_, code in codes(key) for name in re.findall(r"\(>?([AEHLB]:[^),]+)", code)}
     # and the IFR-1's (ifr1.py), but for its own state (ifr1.STATE, named by its buttons)
-    used |= {name for key in FAMILIES for entry in ifr1.build(key).DEVICE.values()
-             for code in profile.actions(entry).values() for name in re.findall(r"\(>?([AEHLB]:[^),]+)", code)
+    used |= {name for code in ifr1_codes() for name in re.findall(r"\(>?([AEHLB]:[^),]+)", code)
              if not name.startswith(f"L:{ifr1.STATE}")}
-    used |= {name for key in FAMILIES for read in ifr1.build(key).LEDS.values()          # what its AP lights read
-             for name in re.findall(r"\(>?([AEHLB]:[^),]+)", read) if not name.startswith(f"L:{ifr1.STATE}")}
     assert used - checked == set(), "not checked against its source: add them to tests/inputs.txt once found there"
     assert checked - used == set(), "used no more: take them out of tests/inputs.txt"
 
@@ -469,7 +473,7 @@ EVERY = """
 SETS = {
     "g1000": """
         ADF_SWAP=K:ADF1_RADIO_SWAP ADF_SWAP@2=K:ADF1_RADIO_SWAP ALT=K:AP_ALT_HOLD ALT_1000_DN=1000,K:AP_ALT_VAR_DEC
-        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=K:AP_ALT_VAR_DEC ALT_100_UP=K:AP_ALT_VAR_INC AP=K:AP_MASTER
+        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=100,K:AP_ALT_VAR_DEC ALT_100_UP=100,K:AP_ALT_VAR_INC AP=K:AP_MASTER
         APR=K:AP_APR_HOLD ARM=H:AS1000_PFD_SOFTKEYS_10 BARO_DN=H:AS1000_PFD_BARO_DEC
         BARO_STD=H:AS1000_PFD_SOFTKEYS_4,H:AS1000_PFD_SOFTKEYS_10
         BARO_UP=H:AS1000_PFD_BARO_INC BC=K:AP_BC_HOLD CABIN_LT=K:TOGGLE_CABIN_LIGHTS
@@ -509,7 +513,7 @@ SETS = {
     """,
     "g3x": """
         ADF_SWAP=K:ADF1_RADIO_SWAP ADF_SWAP@2=K:ADF1_RADIO_SWAP ALT=K:AP_ALT_HOLD ALT_1000_DN=1000,K:AP_ALT_VAR_DEC
-        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=K:AP_ALT_VAR_DEC ALT_100_UP=K:AP_ALT_VAR_INC AP=K:AP_MASTER
+        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=100,K:AP_ALT_VAR_DEC ALT_100_UP=100,K:AP_ALT_VAR_INC AP=K:AP_MASTER
         APR=K:AP_APR_HOLD BARO_DN=1,K:KOHLSMAN_DEC
         BARO_STD=1,K:BAROMETRIC_STD_PRESSURE
         BARO_UP=1,K:KOHLSMAN_INC
@@ -681,7 +685,7 @@ SETS = {
     """,
     "cows-da40": """
         ADF_SWAP=K:ADF1_RADIO_SWAP ADF_SWAP@2=K:ADF1_RADIO_SWAP ALT=K:AP_ALT_HOLD ALT_1000_DN=1000,K:AP_ALT_VAR_DEC
-        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=K:AP_ALT_VAR_DEC ALT_100_UP=K:AP_ALT_VAR_INC AP=K:AP_MASTER
+        ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=100,K:AP_ALT_VAR_DEC ALT_100_UP=100,K:AP_ALT_VAR_INC AP=K:AP_MASTER
         APR=K:AP_APR_HOLD ARM=H:AS1000_PFD_SOFTKEYS_10
         BARO_DN=H:AS1000_PFD_BARO_DEC,1013.23,-,0.1,100,2992,0,-,2,-,2,30,+,100,100,100,-,1,4,1,+,1,-,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro
         BARO_STD=H:AS1000_PFD_SOFTKEYS_4,H:AS1000_PFD_SOFTKEYS_10,1013.23,-,0.1,0,-,2,-,2,30,+,100,3150,2800,100,L:KOHLSMAN_SETTING_HG:2,0,L:AvionicsPanel_Standby_Baro,100,100,L:AvionicsPanel_Standby_Baro,L:AvionicsPanel_Standby_Baro_KeptAt,2992,3150,2800,100,L:KOHLSMAN_SETTING_HG:2
@@ -770,11 +774,11 @@ SETS = {
         S_PAN_RIGHT=H:AS1000_PFD_JOYSTICK_RIGHT S_PAN_UP=H:AS1000_PFD_JOYSTICK_UP S_PTR=H:AS1000_PFD_JOYSTICK_PUSH
         S_RANGE_CCW=H:AS1000_PFD_RANGE_DEC S_RANGE_CW=H:AS1000_PFD_RANGE_INC
         S_UP=B:AS1000_PFD_1_VS_UP_Push
-        S_VNV=-,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        S_VNV=-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         TERR=H:AS1000_MFD_SOFTKEYS_12 TERR@2=H:AS1000_MFD_SOFTKEYS_12
         UP=B:AS1000_PFD_1_VS_UP_Push VNAV=H:AS1000_MFD_SOFTKEYS_10
         VNAV@2=H:AS1000_MFD_SOFTKEYS_10
-        VNV=-,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,300,0,0,0,30,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
+        VNV=-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/-,0,0,30,300,0,60,100,100,300,0,2000,1500,0,1.3,0.95,0,0,100,0,100,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         XPDR_MODE=1,1,4,A:TRANSPONDER_STATE:1
     """,
 }
@@ -1285,7 +1289,8 @@ def test_gps_last_keeps_each_read_once_and_the_gps_distance_last():
     assert part.gps_last([tds, "x"]) == (tds, "x") and part.gps_last([]) == ()
 
 
-FOLLOWING = {f"L:{parts.VNV_ACTIVE}": 1, f"L:{parts.VNV_RATE}": -400, f"L:{parts.VNV_NEXT}": NOW + 30,
+FOLLOWING = {f"L:{parts.VNV_ACTIVE}": 1, f"L:{parts.VNV_RATE}": -400,
+             f"L:{parts.VNV_NEXT}": NOW + 30, f"L:{parts.VNV_DUE}": 0,
              "AUTOPILOT VERTICAL HOLD": 1, "AUTOPILOT VERTICAL HOLD VAR:1": -400, "AUTOPILOT MASTER": 1}
 
 
@@ -1313,6 +1318,7 @@ def test_vnv_sets_its_rate_once_more_where_vs_engaged_with_another():
     assert run(settle, state) == [("K:AP_VS_VAR_SET_ENGLISH", -400), (f"L:{parts.VNV_SETTLED}", NOW + 30)]
     assert run(settle, {**state, f"L:{parts.VNV_SETTLED}": NOW + 30}) == []        # once: a turn of yours stays
     assert run(settle, {**other, "AUTOPILOT VERTICAL HOLD": 0}) == []               # not in VS yet: later
+    assert run(settle, {**other, "AUTOPILOT MASTER": 0}) == []                      # stale VS flag
     assert run(settle, fresh) == [(f"L:{parts.VNV_SETTLED}", NOW + 30)]            # VS holds VNV's rate: done
     late = {**other, "E:SIMULATION TIME": NOW + 6}                                 # the 5 s passed: done
     assert run(settle, late) == [(f"L:{parts.VNV_SETTLED}", NOW + 30)]
@@ -1328,9 +1334,10 @@ def test_settle_looks_after_a_press_not_after_a_recalculation():
     # a recalculation moves VNV_NEXT on by more than its 30 s, as it runs only once VNV_NEXT passed: settle() takes its
     # rate as settled, so a turn of yours in the second after it stays (follow() then stops VNV); a press while VNV
     # follows, of either device's (the panel's code is the same), moves it by less, and settle() looks
-    settle, (_, update) = parts.settle(), parts.follow()
+    settle, (watch, update) = parts.settle(), parts.follow()
     state = {**flight(gps=20), **FOLLOWING, f"L:{parts.VNV_SETTLED}": NOW + 30, "E:SIMULATION TIME": NOW + 30.02}
-    sent = run(update, state)
+    state.update(run(update, state))
+    sent = run(watch, state)
     assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent                               # it did recalculate
     state.update(sent)
     assert run(settle, state) == [(f"L:{parts.VNV_SETTLED}", NOW + 60.02)]         # settled at once, no look
@@ -1346,12 +1353,13 @@ def test_settle_looks_after_a_press_not_after_a_recalculation():
 def test_settle_leaves_a_recalculation_alone_after_a_press_in_a_flights_first_seconds():
     # a press in a flight's first 5 s is settled without a look, so the recalculation after it is taken as one and a
     # turn of yours in the second after it stays
-    settle, (_, update) = parts.settle(), parts.follow()
+    settle, (watch, update) = parts.settle(), parts.follow()
     state = {**flight(gps=20), **FOLLOWING, f"L:{parts.VNV_NEXT}": 33, f"L:{parts.VNV_SETTLED}": 0,
              "E:SIMULATION TIME": 3.5}                                             # VNV pressed at 3 s
     state.update(run(settle, state))
     state["E:SIMULATION TIME"] = 33.1
-    sent = run(update, state)
+    state.update(run(update, state))
+    sent = run(watch, state)
     assert ("K:AP_VS_VAR_SET_ENGLISH", -400) in sent                               # it did recalculate
     state.update(sent)
     state.update(run(settle, state))
@@ -1392,52 +1400,100 @@ def test_vnvs_recalculation_watches_the_rate_and_the_speed_guards():
     assert watched(**late, **{f"L:{parts.VNV_ACTIVE}": 0, "AUTOPILOT VERTICAL HOLD": 0}) == []   # not following
 
 
-def test_vnvs_recalculation_works_the_rate_out_every_30_seconds():
-    _, update = parts.follow()
+def recalculate(sim, **args):
+    """Run the proposal and its consumer, preserving the simulator's state between polls."""
+    watch, update = parts.follow(**args)
+    proposal = run(update, sim)
+    assert all(name.startswith("L:AvPanel_VNV_") for name, _ in proposal)
+    return run(watch, {**sim, **dict(proposal)})
 
+
+@pytest.mark.parametrize("source", ["press", "recalculation"])
+def test_vnv_keeps_following_when_the_clock_has_not_advanced(source):
+    # At this time (now + 30) - now rounds to slightly more than 30 seconds.
+    now = 4085.4704403813953
+    state = {**flight(gps=20), **_IN_VS, "E:SIMULATION TIME": now}
+    if source == "press":
+        state.update(run(parts.descent(), state))
+    else:
+        state.update(FOLLOWING)
+        state.update(recalculate(state))
+    assert state[f"L:{parts.VNV_ACTIVE}"] == 1
+    assert state[f"L:{parts.VNV_NEXT}"] == now + parts.VNV_INTERVAL
+    watch, _ = parts.follow()
+    assert run(watch, state) == []
+    assert run(watch, {**state, "E:SIMULATION TIME": now - 0.5}) == [(f"L:{parts.VNV_ACTIVE}", 0)]
+
+
+def test_a_recalculation_checks_the_rate_again_when_sending_and_expires_on_a_new_press():
+    watch, update = parts.follow()
+    state = {**flight(gps=5), **FOLLOWING, "E:SIMULATION TIME": NOW + 31}
+    state.update(run(update, state))
+    assert state[f"L:{parts.VNV_DUE}"] == NOW + 30
+    changed = {**state, "AUTOPILOT VERTICAL HOLD VAR:1": -700}
+    assert run(watch, changed) == [(f"L:{parts.VNV_ACTIVE}", 0)]
+    # Another press moves the deadline. The old proposal is invalid even after the new deadline passes.
+    state.update({f"L:{parts.VNV_NEXT}": NOW + 61, "E:SIMULATION TIME": NOW + 62})
+    assert run(watch, state) == []
+
+
+def test_vnvs_recalculation_works_the_rate_out_every_30_seconds():
     def updated(**changes):
-        return run(update, {**flight(gps=20), **FOLLOWING, **changes})
+        return recalculate({**flight(gps=20), **FOLLOWING, **changes})
     assert updated(**{"E:SIMULATION TIME": NOW + 29}) == []                 # not due yet
     due = NOW + 31
     later = flight(7000, 4000, 120, gps=5)                              # 3000 ft in 2.5 min: 1200 ft/min
-    assert run(update, {**later, **FOLLOWING, "E:SIMULATION TIME": due}) == [
+    assert recalculate({**later, **FOLLOWING, "E:SIMULATION TIME": due}) == [
         ("K:AP_VS_VAR_SET_ENGLISH", -1200), (f"L:{parts.VNV_RATE}", -1200),
         (f"L:{parts.VNV_NEXT}", due + parts.VNV_INTERVAL)]
     # where the new rate may not be flown: 300 ft/min toward the selected altitude, then stop
     stop = (f"L:{parts.VNV_ACTIVE}", 0)
+    assert updated(**{"E:SIMULATION TIME": due, "AIRSPEED INDICATED": 195}) == [("K:AP_VS_VAR_SET_ENGLISH", -300), stop]
     for case, eased in ((flight(4050, 4000, gps=5), -300),             # 100 ft or less to go
                         (flight(gps=0), -300),                          # no distance any more (waypoint passed)
-                        (flight(gps=20, ias=195), -300),                # a descent at 95 % of Vne
                         (flight(3000, 7500, gps=10, ias=70), 0)):       # a climb too slow: level off
-        assert run(update, {**case, **FOLLOWING, "E:SIMULATION TIME": due}) == [
+        assert recalculate({**case, **FOLLOWING, "E:SIMULATION TIME": due}) == [
             stop, ("K:AP_VS_VAR_SET_ENGLISH", eased), (f"L:{parts.VNV_RATE}", eased),
             (f"L:{parts.VNV_NEXT}", due + parts.VNV_INTERVAL)], case
     assert updated(**{"E:SIMULATION TIME": due, f"L:{parts.VNV_ACTIVE}": 0}) == []
     # a stale VNV (another flight, or the panel's project alone) sends nothing with VS not flown; watch stops it
-    assert updated(**{"E:SIMULATION TIME": due, "AUTOPILOT MASTER": 0, "AUTOPILOT VERTICAL HOLD": 0}) == []
-    assert updated(**{"E:SIMULATION TIME": due, "AUTOPILOT VERTICAL HOLD": 0}) == []
+    assert updated(**{"E:SIMULATION TIME": due, "AUTOPILOT MASTER": 0, "AUTOPILOT VERTICAL HOLD": 0}) == [stop]
+    assert updated(**{"E:SIMULATION TIME": due, "AUTOPILOT VERTICAL HOLD": 0}) == [stop]
 
 
 def test_vnvs_recalculation_eases_toward_the_selected_altitude_either_way():
     # within 100 ft of it: 300 ft/min up to one above, down to one below, but level (0) in a climb too slow (below 1.3
     # times the stall speed, 78 kt here), then stop
-    _, update = parts.follow()
     due, stop = NOW + 31, (f"L:{parts.VNV_ACTIVE}", 0)
     for case, eased in ((flight(4920, 5000, gps=10, ias=120), 300), (flight(4920, 5000, gps=10, ias=70), 0),
                         (flight(5080, 5000, gps=10, ias=120), -300), (flight(5080, 5000, gps=10, ias=70), -300),
                         (flight(8000, 4000, 30, gps=20), -300),           # 30 kt or less over the ground
                         (flight(3000, 7500, 25, gps=20), 300)):
-        assert run(update, {**case, **FOLLOWING, "E:SIMULATION TIME": due}) == [
+        assert recalculate({**case, **FOLLOWING, "E:SIMULATION TIME": due}) == [
             stop, ("K:AP_VS_VAR_SET_ENGLISH", eased), (f"L:{parts.VNV_RATE}", eased),
             (f"L:{parts.VNV_NEXT}", due + parts.VNV_INTERVAL)], case
+
+
+@pytest.mark.parametrize(("speed", "distance"), [(0, 0), (0, 20), (30, 20), (31, 0), (31, -1), (31, 20)])
+def test_c182t_vsr_needs_ground_speed_and_waypoint_distance(speed, distance):
+    family = FAMILIES["carenado-c182t"]
+    sim = {**flight(speed=speed, gps=distance), "L:WTAP_VNAV_Required_VS": -650,
+           "AUTOPILOT MASTER": 1, "AUTOPILOT ALTITUDE LOCK": 1}
+    valid = speed > 30 and distance > 0
+    for event, code in family.DEVICE[1]["VNV"].items():
+        expected = vnv_sends("carenado-c182t", -700, engages=event == "press") if valid else []
+        assert run(code, sim) == expected
+    sent = dict(recalculate({**sim, **FOLLOWING, "E:SIMULATION TIME": NOW + 31}, **family.VNV_ARGS))
+    assert sent["K:AP_VS_VAR_SET_ENGLISH"] == (-700 if valid else -300)
+    assert sent.get(f"L:{parts.VNV_ACTIVE}", 1) == valid
 
 
 def test_the_c182t_vnv_takes_the_g1000_nxis_required_rate_first():
     # the NXi's VSR, rounded and clamped, when it descends at 300 ft/min or more; else the calculation, also for a
     # climb, where a VSR (a descent) does not apply
     code = vnv(FAMILIES["carenado-c182t"].DEVICE[1]["VNV"])
-    for vsr, case, rate in ((-650, flight(gps=20), -700), (-650, flight(), -700), (-2000, flight(), -1500),
-                            (-300, flight(gps=20), -300), (-300, flight(), -300),
+    for vsr, case, rate in ((-650, flight(gps=20), -700), (-650, flight(), None), (-2000, flight(gps=20), -1500),
+                            (-300, flight(gps=20), -300), (-300, flight(), None),
                             (-20, flight(gps=20), -400), (-250, flight(gps=20), -400),   # a constraint far ahead
                             (-20, flight(), None),
                             (650, flight(gps=20), -400),             # a climb: the calculation

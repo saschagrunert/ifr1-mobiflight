@@ -27,7 +27,7 @@ does nothing there, with the reason.
 | CRS2 (NAV2 shifted) | NAV 2 course 10° (ten 1° steps) / 1° | tap: NAV 2's course to the VOR or LOC; hold: DME audio | back to NAV2 |
 | FMS1, FMS2 | the unit's FMS knob; ⇆ held: its map range, or on a GNS or GTN the outer ring its volume; nothing on the G3X | tap: the GTN's HOME, or the MFD's engine page on a G1000 (again: back); nothing on a GNS or G3X | CRSR |
 | AP | selected altitude 1000 ft / 100 ft; ⇆ held: the rate or speed ([below](#the-ap-rings)) | only held while turning a ring | tap, in VS or FLC: the rings on the rate or speed for 5 s; hold: VNV |
-| XPDR | the squawk: the outer ring selects a digit, the inner ring steps it; ⇆ held: panel / flood dimmer, in the Bonanza, C182T and DA40 | tap: the VFR code (7000), again: the code before | shift to MODE |
+| XPDR | the squawk: the outer ring selects a digit, the inner ring steps it; ⇆ held: panel / flood dimmer, in the Bonanza, C182T and DA40, otherwise nothing | tap: the VFR code (7000), again: the code before | shift to MODE |
 | MODE (XPDR shifted) | either ring: clockwise ALT, counter-clockwise standby | tap: the VFR code, as in XPDR; hold: cabin lights (the Bonanza's reading lights) | back to XPDR |
 
 FMS1 works the first navigator and FMS2 the second. The keys on the right (D→, MENU, CLR, ENT) do in every
@@ -74,9 +74,13 @@ start them. A tap of the knob push in VS or FLC puts the rings on the rate or sp
 altitude.
 
 The knob push held is VNV. A detent within 0.7 s of the press lets go of the push, as a push comes easily with
-a turn: it sends neither its tap nor VNV. After 0.7 s VNV has gone out already; a detent then cancels only
-what the push still sends as it is let go (the KAP 140's second step, below). As with ⇆, a click of the ring
-at the same moment as the press comes first, so a push that comes with a single click still sends its tap.
+a turn. It sends neither its tap nor VNV. After 0.7 s VNV has gone out already. A detent then cancels the
+KAP 140's second step on release. As with ⇆, a click of the ring at the same moment as the press comes
+first, so a push with a single click still sends its tap.
+
+Changing VS with the IFR-1 rings stops the VNV calculator immediately, even in the first second. Changing
+the selected altitude leaves VNV running. If you use another controller, wait 5 s after VNV sets a rate.
+During that time the calculator allows the autopilot to enter VS and may restore the rate once.
 
 ## The squawk
 
@@ -102,7 +106,8 @@ waypoint and sets it.
 2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS, sets the rate, and sets it again as you
    let go, as the KAP 140 may enter VS a moment later at the present rate. In the C182T it takes the G1000
    NXi's required vertical speed (VSR) when the NXi shows a descent of 300 ft/min or more and the selected
-   altitude is below.
+   altitude is below. Even with a VSR, VNV needs a positive waypoint distance and more than 30 kt over
+   the ground.
 3. While VS holds, VNV works the rate out anew every 30 s; the AP VS light blinks meanwhile. It stops when VS
    ends or when you set the rate yourself. It also stops with 100 ft or less to go, or with no distance left to
    read, first setting 300 ft/min toward the selected altitude (0 ft/min in a climb too slow to fly). VNV sets
@@ -118,16 +123,21 @@ more as VS engages (VNAV held is the MFD's Detail softkey); in the GNS FMS1's VN
 the GTN it does nothing. With the autopilot off VNV only sets the rate; press it again after engaging the
 autopilot. If the mode changes while the push is still down, VNV does not set the rate again: hold the push
 once more. A detent within 0.7 s of the press cancels VNV; a detent after 0.7 s, with the rate set once
-already, cancels only its setting again as you let go. The Bonanza's VNV, on the KFC 150, is in [VNV in the
-Bonanza](vnv-bonanza.md).
+already, cancels the second step. A rate adjustment also stops recalculation. The Bonanza's VNV, on the
+KFC 150, is in [VNV in the Bonanza](vnv-bonanza.md).
 
 ## By profile
 
 ### G1000 NXi
 
+**Return to the PFD's top softkeys before tapping ⇆ in BARO.** This also applies to the DA40 and C182T.
+The shortcut presses softkeys 4 and 10. In the XPDR menu, key 4 selects ON. In the DA40 the standby can
+change even if the PFD misses STD. Other softkey shortcuts also need the indicated page and menu.
+
 - FMS1 is the PFD and FMS2 the MFD, as the G1000 numbers them. ⇆ held with a ring zooms the PFD's inset map in
   FMS1, which shows only with the inset on, and the MFD's map in FMS2. ⇆ tapped opens the MFD's engine page,
-  and tapped again goes back.
+  and tapped again goes back. Use ⇆ for both steps. If you leave the engine page another way, the next tap
+  still sends Back and can toggle Charts on the map page.
 - CRS1 sets the CDI's course (the PFD's CRS knob), and ⇆ there centres it. BARO is the PFD's BARO knob.
 - HDG's ⇆ held is LVL.
 - VNAV is the GFC 700's VNV, as the IFR-1's legend reads, not the MFD's Detail softkey.

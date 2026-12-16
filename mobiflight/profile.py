@@ -8,9 +8,9 @@ MobiFlight saves again differs only where it was changed. 0.11's migrations only
 address of an LED module (V0_11_LedModuleAddressMigration) and, in 11.4.2 (not yet 11.4.0), drop an output's DeviceType
 and DeviceName (V0_11_OutputConfigItemDeviceMigration), neither of which these projects have, so a MobiFlight of schema
 0.10 (11.2 to 11.3.1.3) reads them as they are, noting only in its log that the project is newer, and saves
-them as 0.10. Every button is one InputConfigItem, its
-actions MSFS2020CustomInputAction {Command, PresetId}, which MobiFlight 11 uses for MSFS 2020 and 2024. With an empty
-PresetId, MobiFlight runs the Command as it is and shows it as custom code. With onLongRelease empty it runs onRelease
+them as 0.10. Each button takes one InputConfigItem or, for a long mode change, several (ifr1.pieces()),
+with actions MSFS2020CustomInputAction {Command, PresetId}, which MobiFlight 11 uses for MSFS 2020 and 2024. With an
+empty PresetId, MobiFlight runs the Command as custom code. With onLongRelease empty it runs onRelease
 however long the button was held (ButtonInputConfig, ResolveDispatchedEvent from 11.3, alike in 11.2), which a key held
 on purpose relies on; with onLongRelease it runs that one instead for a button held longer than LongReleaseDelay, so a
 key tells a tap from a hold.
@@ -32,8 +32,10 @@ import tempfile
 import time
 import uuid
 
+from mobiflight import buttonmap
 from mobiflight.families import parts
 
+BM = buttonmap
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = "0.11"
 NAME = "Avionics Panel"          # the panel's name, which the IFR-1's projects are named after (ifr1.project())
@@ -54,9 +56,6 @@ def _load(name, path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-BM = _load("_mobiflight_buttonmap", os.path.join(HERE, "buttonmap.py"))
 
 
 VERSION_PY = os.path.join(HERE, "version.py")
@@ -86,7 +85,8 @@ def actions(entry):
 
 # what VNV keeps for its recalculation (parts.follow()): bookkeeping no pilot reads, left out of a code's name, as
 # is when a setting was kept (parts.keep())
-UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED)
+UNNAMED = (parts.VNV_ACTIVE, parts.VNV_RATE, parts.VNV_NEXT, parts.VNV_SETTLED, parts.VNV_DUE,
+           parts.VNV_PROPOSED, parts.VNV_END)
 
 
 def label(code):

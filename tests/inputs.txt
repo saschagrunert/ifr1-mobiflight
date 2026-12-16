@@ -270,7 +270,10 @@ L:AvionicsPanel_Squawk_KeptAt
 L:AvionicsPanel_Standby_Baro
 L:AvionicsPanel_Standby_Baro_KeptAt
 L:AvPanel_VNV
+L:AvPanel_VNV_Due
+L:AvPanel_VNV_End
 L:AvPanel_VNV_Next
+L:AvPanel_VNV_Proposed
 L:AvPanel_VNV_Rate
 L:AvPanel_VNV_Settled
 
