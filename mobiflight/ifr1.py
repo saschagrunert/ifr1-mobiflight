@@ -25,7 +25,7 @@ these rules over it:
   it is held (a bezel use: its key-down on press, its key-up on any release, after a hold too), so the GTN tells its own
   tap from its long press. ⇆ in COM1 and COM2 sends its hold, the panel's COM 1 or COM 2 audio, when let go after
   HOLD_MS, and a longer one, its MIC 1 or MIC 2 (TALK), at once after TALK_MS. A hold of two steps (the KAP 140's VNV)
-  sends its first at once and its second when let go after it.
+  sends its first at once and repeats the rate only during engagement (parts.kap140_push).
 - MobiFlight sends a release to the button of the mode the IFR-1 is in by then, and Button_UNSHIFT_SW on every change
   of mode and on leaving shift. That button lets go of every ⇆ and every key with a hold (clear()), so one let go,
   or still held, after a change of mode sends nothing (but the key-up of a GTN key it holds down: a bezel use, as
@@ -346,8 +346,7 @@ AP_COARSE = 5
 # works in every mode but FMS1 and FMS2) still finds the rings on the rate in AP.
 WINDOW_S = 5
 AP_WINDOW = f"{STATE}APWindow"
-AP_MODE = f"{STATE}APMode"           # the vertical mode the AP Master light saw last (Autopilot.mode)
-AP_PUSH = f"{STATE}APPush"           # the AP knob's push tapped, for the AP Master light to toggle the window
+AP_MODE = f"{STATE}APMode"           # the mode the light or knob saw last (Autopilot.mode)
 _ENGAGED = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT FLIGHT DIRECTOR ACTIVE, Bool) or"
 _VS_ENGAGED = f"(A:AUTOPILOT VERTICAL HOLD, Bool) {_ENGAGED} and"
 _GARMIN_MODE = f"{_VS_ENGAGED} (A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) {_ENGAGED} and 2 * +"
@@ -415,7 +414,8 @@ SWAPPED = {"AP": AP_WINDOW}
 
 
 def _open(window):
-    return f"{parts.NOW} (L:{window}, Number) <"
+    # Reject a deadline left by a previous flight even before the first light update.
+    return f"(L:{window}, Number) {parts.NOW} - s3 0 > l3 {WINDOW_S + 1} > ! and"
 
 
 def _extend(window):
@@ -438,26 +438,19 @@ def window_text(autopilot):
 
 
 def window_toggle(autopilot):
-    """The AP knob's push tapped: a flag, which the AP Master light's code takes on its next run (window_watch()), as
-    the KAP 140's two-step VNV leaves the push's release no room for the toggle itself"""
+    """Toggle on release, so even a detent before the next light update uses the new layer. Record
+    the current mode too, so the watch won't mistake it for a subsequent change of mode."""
+    toggle = (f"{AUTOPILOTS[autopilot].mode} s0 (>L:{AP_MODE}) l0 0 > {_open(AP_WINDOW)} ! and "
+              f"{parts.NOW} {WINDOW_S} + * (>L:{AP_WINDOW})")
     return Own(f"in {_modes(autopilot)}: rings on the {_reference(autopilot)} for {WINDOW_S} s, or back to the "
-               "altitude", lset(AP_PUSH, 1))
+               "altitude", toggle)
 
 
 def window_watch(autopilot):
-    """The code ahead of the AP Master light's read: the push's tap taken (window_toggle()), in VS or the speed mode
-    (as this code saw it last, AP_MODE) the window opened where it is closed, else closed, so a tap in another mode
-    leaves the rings on the altitude; closed where it ends more than WINDOW_S ahead, as after a flight reloaded, which
-    starts the sim's clock again (parts.follow() checks its own timer so), so a window opened late in one flight does
-    not stay open in the next (a second over WINDOW_S, past the rounding of the sim's time + WINDOW_S − the sim's
-    time); kept open while ⇆ is held, so a ring held on the altitude through the window's end stays on it before its
-    first detent too; and on a change of the vertical mode (Autopilot.mode), opened where Autopilot.opens says, else
-    closed"""
+    """Ahead of the AP Master light, discard deadlines from an earlier flight, extend the window
+    while ⇆ is held and open or close it on a change of vertical mode."""
     ap = AUTOPILOTS[autopilot]
-    toggle = (f"{parts.NOW} sp0 l0 (L:{AP_WINDOW}, Number) < ! (L:{AP_MODE}, Number) 0 > and l0 {WINDOW_S} + * "
-              f"(>L:{AP_WINDOW})")          # the sim's time + WINDOW_S times (closed and in VS or FLC), else 0
-    return (f"(L:{AP_PUSH}, Bool) if{{ {toggle} {lset(AP_PUSH, 0)} }} "
-            f"(L:{AP_WINDOW}, Number) {parts.NOW} - {WINDOW_S + 1} > if{{ 0 (>L:{AP_WINDOW}) }} "
+    return (f"(L:{AP_WINDOW}, Number) {parts.NOW} - {WINDOW_S + 1} > if{{ 0 (>L:{AP_WINDOW}) }} "
             f"(L:{_var('AP')}, Bool) {_open(AP_WINDOW)} and if{{ {_extend(AP_WINDOW)} }} "
             f"{ap.mode} sp0 l0 (L:{AP_MODE}, Number) == ! if{{ {ap.opens} if{{ {_extend(AP_WINDOW)} }} "
             f"els{{ 0 (>L:{AP_WINDOW}) }} l0 (>L:{AP_MODE}) }}")
@@ -867,8 +860,8 @@ def _shared(button):
 
 def _is_down(button):
     """The read of a key's L: variable as a test that it is down: a flag, or the number of the button it went down on
-    where several share it (_key_mark())"""
-    return f"(L:{_key_down(button)}, {'Number' if _shared(button) else 'Bool'})"
+    where several share it (_key_mark()), or the KAP 140's retry deadline (parts.kap140_push)"""
+    return f"(L:{_key_down(button)}, {'Number' if _shared(button) or button == 'Button_AP_CRSR' else 'Bool'})"
 
 
 def _went_down(button):
@@ -908,9 +901,9 @@ def knob(name, turn_code, held_code=None, mark=True):
     (but where ⇆ sends nothing at all: not mark). A detent that sends nothing at all is None."""
     on, turned = f"(L:{_var(name)}, Bool)", _var(name, True)
     window = SWAPPED.get(name)
-    held_layer = f"{on} {_open(window)} == !" if window else on   # ⇆ held, or with the window open ⇆ not held
-    if held_code and window:                                       # the window open: open it on
-        held_layer = f"{_open(window)} if{{ {_extend(window)} }} {held_layer}"
+    held_layer = on
+    if held_code and window:       # with the window open, swap the layers and extend it
+        held_layer = f"{_open(window)} s0 if{{ {_extend(window)} }} l0 {on} == !"
     if held_code and turn_code:
         code = f"{held_layer} if{{ {held_code} }} els{{ {turn_code} }}"
     elif held_code:
@@ -979,11 +972,10 @@ def light_name(ifr1_profile, light):
 Use = namedtuple("Use", "source entry reason")   # a source, what it sends in the profile (None: nothing) and why not
 NO_USE = Use(None, None, None)                   # no source: nothing sent, for no reason of the profile's
 # what entry() makes of a button: its table entry (code), the keys whose L: variables clear() lets go of on a change
-# of mode (held: the key's own, by its mode and key, and a second step's), the key-up of a key of TDS's GTN (key_up, a
+# of mode (held: the key's own, by its mode and key), the key-up of a key of TDS's GTN (key_up, a
 # KeyUp, sent by the other FMS key's buttons, build()) and the delay of its hold (hold_ms)
 Sent = namedtuple("Sent", "code held key_up hold_ms", defaults=((), None, None))
 KeyUp = namedtuple("KeyUp", "test code flag")    # a key-up: the test that the key is down, the key-up, the key's flag
-AGAIN = "_Again"            # of a key's L: variable, the one that keeps the second step of its hold of two due
 
 
 def taken(reason):
@@ -1060,11 +1052,11 @@ def holds(used):
     return plain, (hold if hold != plain else None), longer
 
 
-def entry(button, used, inert=False, vnv=False):
+def entry(button, used, inert=False, vnv=None):
     """What an IFR-1 button sends (Sent) from its Uses ({use: Use}), or None where it sends nothing. inert: its mode's
     ⇆ is a modifier with nothing to do (inert()), which sends nothing and whose rings mark no turn for it. A key with
     a hold goes to _with_hold(). One without sends its entry as it is (_plain_key()), so an entry that tells a tap from
-    a hold itself ("long") keeps MobiFlight's long release. vnv marks profiles with the vertical speed calculator."""
+    a hold itself ("long") keeps MobiFlight's long release. vnv gives the vertical speed calculator's inputs."""
     sent = {use: u.entry for use, u in used.items()}
     name = mode(button)
     if sent.get("bezel") is not None and (is_modifier(button) or is_ring(button)):
@@ -1091,11 +1083,11 @@ def entry(button, used, inert=False, vnv=False):
     if bezel is not None and (longer is not None or set(bezel) != {"press", "release"}):
         raise ValueError(f"{button}: a bezel key goes only with a key that has one hold or none: {bezel!r}")
     if hold is not None:
-        return _with_hold(button, used, plain, hold, longer, bezel)
+        return _with_hold(button, used, plain, hold, longer, bezel, vnv)
     return _plain_key(button, sent.get("key"), bezel)
 
 
-def _with_hold(button, used, plain, hold, longer, bezel):
+def _with_hold(button, used, plain, hold, longer, bezel, vnv):
     """A key with a hold (entry()): a tap on its release, a hold at once, each only if the key went down here; with a
     hold of two steps, a bezel key or a longer hold (⇆ of COM1 and COM2) as below"""
     down, mark, mine = _key_down(button), _key_mark(button), _went_down(button)
@@ -1122,28 +1114,24 @@ def _with_hold(button, used, plain, hold, longer, bezel):
     if longer is None and isinstance(two, dict) and set(two) == {"press", "release"}:
         if bezel is not None:
             raise ValueError(f"{button}: a bezel key goes only with a hold of one step: {bezel!r}")
-        # a hold of two steps (the KAP 140's VNV: VS and the rate, then the rate again a frame later, once the
-        # autopilot is in VS): the first at once, the second as the key is let go after it, on any release
-        # (MobiFlight may take a release just past HOLD_MS for a long one before its hold's timer fired: with no long
-        # release a release is a release), its flag (AGAIN) let go on a change of mode as the key's (clear()) and by a
-        # detent of the AP rings (build())
-        again = f"{down}{AGAIN}"
-        return Sent({"press": lset(down, mark),
-                     "release": f"{end(plain)} (L:{again}, Bool) if{{ {two['release']} }} {lset(again, 0)}",
-                     "hold": at_hold(f"{two['press']} {lset(again, 1)}")},
-                    held=own and (key_name, f"{key_name}{AGAIN}"))
+        return Sent(parts.kap140_push(down, plain, **vnv), held=own)
+    # A long release may precede the timer. Both paths consume the same press, so only one fires.
+    # A release after entering shift may reach another button sharing the same key. As for a tap,
+    # consume any mark there. Only the timer needs to check which button started the hold.
     if longer is None and bezel is not None:
         # and a key of TDS's GTN held as long as the key (HOME, whose long press the GTN times itself): its key-down
         # on press, its key-up on any release, after the hold too, by a flag of its own, as the hold lets go of the
         # key's. Its key-up from a button that shares the key's flag (_key_down()), as a GTN key's without a hold
         # (_plain_key()), and clear() leaves the flag alone likewise.
         gtn = f"{down}_Bezel"
+        up = f"(L:{gtn}, Bool) if{{ {bezel['release']} }} {lset(gtn, 0)}"
         return Sent({"press": f"{lset(down, mark)} {lset(gtn, 1)} {bezel['press']}",
-                     "release": f"{end(plain)} (L:{gtn}, Bool) if{{ {bezel['release']} }} {lset(gtn, 0)}",
+                     "release": f"{end(plain)} {up}", "long": f"{end(hold)} {up}",
                      "hold": at_hold(hold)},
                     held=own, key_up=KeyUp(f"(L:{gtn}, Bool)", bezel["release"], gtn))
     if longer is None:
-        return Sent({"press": lset(down, mark), "release": end(plain), "hold": at_hold(hold)}, held=own)
+        return Sent({"press": lset(down, mark), "release": end(plain), "long": end(hold),
+                     "hold": at_hold(hold)}, held=own)
     # ⇆ of COM1 and COM2: the hold when let go after HOLD_MS, the longer hold at once after TALK_MS
     return Sent({"press": lset(down, mark), "release": end(plain), "long": end(hold), "hold": at_hold(longer)},
                 held=own, hold_ms=TALK_MS)
@@ -1195,7 +1183,7 @@ Profile = namedtuple("Profile", "KEY NAME USES DEVICE UNMAPPED LEDS UNITS HOLD_D
 def _ring_lets_go(held_keys):
     """What a detent of the AP rings adds: the AP knob's push let go, and the second step of its hold of two (the
     KAP 140's VNV) too, so neither its tap nor its hold, nor that step on its release, comes with a turn"""
-    return " ".join(lset(_down(key), 0) for key in ("AP_CRSR", f"AP_CRSR{AGAIN}") if key in held_keys)
+    return lset(_down("AP_CRSR"), 0) if "AP_CRSR" in held_keys else ""
 
 
 def build(key, vfr=None):
@@ -1205,7 +1193,7 @@ def build(key, vfr=None):
     table = profile.tables(family, vfr)
     used_by = {button: {use: resolve(table, family, source) for use, source in sources.items()}
                for button, sources in uses(key).items()}
-    made = {button: entry(button, used, inert(button, used_by), vnv=bool(family.VNV_ARGS))
+    made = {button: entry(button, used, inert(button, used_by), vnv=family.VNV_ARGS)
             for button, used in used_by.items()}
     device, unmapped, held_keys, hold_delays, alone = {}, {}, [], {}, []
     for button, sent in made.items():
@@ -1225,7 +1213,9 @@ def build(key, vfr=None):
             alone.append(sent.key_up)
         if sent.key_up and twin and twin.key_up and twin.key_up.flag != sent.key_up.flag:
             test, key_up, flag = twin.key_up
-            device[button] = {**sent.code, "release": f"{sent.code['release']} {test} if{{ {key_up} }} {lset(flag, 0)}"}
+            up = f"{test} if{{ {key_up} }} {lset(flag, 0)}"
+            device[button] = {event: f"{code} {up}" if event in ("release", "long") else code
+                              for event, code in sent.code.items()}
     if lets_go := _ring_lets_go(held_keys):        # a detent lets go of the AP knob's push (_ring_lets_go())
         for ring in KNOB:
             if (ring_button := f"Button_AP_{ring}") in device:
@@ -1254,7 +1244,8 @@ def item_label(ifr1_profile, button, acts):
     if button.endswith("SHIFT_SW"):
         return ifr1_profile.USES[button]["key"].source.name
     return ", ".join(name for name in profile.label(" ".join(acts.values())).split(", ")
-                     if not name.startswith(STATE) or name in (SQUAWK_DIGIT, AP_PUSH)) or "modifier of the rings"
+                     if not name.startswith(STATE) or name == SQUAWK_DIGIT or
+                     (button == "Button_AP_CRSR" and name == AP_WINDOW)) or "modifier of the rings"
 
 
 # a code MobiFlight takes is shorter: its WASM module's message of 1024 bytes holds "MF.SimVars.Set." and the code,
@@ -1293,6 +1284,19 @@ def pieces(code):
     return out
 
 
+def _bindings(button, acts, hold_ms):
+    """The actions, long release delay and GUID suffix of each item, in dispatch order.
+    ButtonInputConfig compares whole milliseconds with > for long releases, but the hold timer uses >=.
+    For COM ⇆, InputEventExecutor walks matching items in project order. Check the talk threshold
+    first on release. Like the timer, it consumes the press before the listen threshold sees it."""
+    if button.endswith("SHIFT_SW"):
+        return [({"onPress": code}, HOLD_MS, f"/{i}" if i else "") for i, code in enumerate(pieces(acts["onPress"]))]
+    bindings = [(acts, HOLD_MS - 1 if "onLongRelease" in acts else HOLD_MS, "")]
+    if hold_ms > HOLD_MS:
+        bindings.insert(0, ({"onLongRelease": acts["onHold"]}, hold_ms - 1, "/talk"))
+    return bindings
+
+
 def project(ifr1_profile, stamp=None, serial=SERIAL):
     """The project of an IFR-1 profile (ifr1.build()) as a dict: an InputConfigItem for each of its buttons, by the
     name MobiFlight gives it (Device {"Type": "Button", "Name": "Button_COM1_OI"}), and an OutputConfigItem for each AP
@@ -1303,7 +1307,8 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
     names the IFR-1 as its controller, which MobiFlight 11 binds to the one connected: SERIAL, or serial (one IFR-1's
     own, so MobiFlight need not bind it, profile.serial()). stamp: the text in brackets after the project's name, as
     the commit of the files (profile.VERSION). Button_SHIFT_SW and Button_UNSHIFT_SW take as many items as their code
-    needs (pieces()). The project is for the aircraft of AIRCRAFT, any for another profile."""
+    needs (pieces()). COM ⇆ has two release thresholds (_bindings()). The project is for the aircraft of AIRCRAFT,
+    any for another profile."""
     controller = {"Name": NAME, "Serial": serial}
     title = f"{profile.NAME} for the IFR-1: {ifr1_profile.NAME}"
     items = []
@@ -1312,17 +1317,16 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
             continue
         acts = profile.actions(ifr1_profile.DEVICE[button])
         label = item_label(ifr1_profile, button, acts)
-        split = [{"onPress": code} for code in pieces(acts["onPress"])] if button.endswith("SHIFT_SW") else [acts]
-        for i, piece in enumerate(split):
+        hold_ms = ifr1_profile.HOLD_DELAYS.get(button, HOLD_MS)
+        split = _bindings(button, acts, hold_ms)
+        for i, (piece, long_ms, suffix) in enumerate(split):
             for event, code in piece.items():
                 _check_size(code, f"{button} {event}")
             of = f" ({i + 1} of {len(split)})" if len(split) > 1 else ""
             items.append({
-                # a key's hold after HOLD_MS, but the longer hold of ⇆ in COM1 and COM2 (entry())
-                "button": profile.button_config(piece, long_delay=HOLD_MS,
-                                                hold_delay=ifr1_profile.HOLD_DELAYS.get(button, HOLD_MS)),
+                "button": profile.button_config(piece, long_delay=long_ms, hold_delay=hold_ms),
                 "Device": {"Type": "Button", "Name": button},
-                "GUID": str(uuid.uuid5(profile.ITEMS, f"ifr1/{ifr1_profile.NAME}/{button}{f'/{i}' if i else ''}")),
+                "GUID": str(uuid.uuid5(profile.ITEMS, f"ifr1/{ifr1_profile.NAME}/{button}{suffix}")),
                 "Active": True,
                 "Name": f"{button.removeprefix('Button_')}: {label}{of}",
                 "Type": "InputConfigItem",

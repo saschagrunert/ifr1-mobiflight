@@ -399,6 +399,8 @@ def descent(before="", after="", distances=(GPS_DISTANCE,), required=None):
 
 
 _STOP = f"0 (>L:{VNV_ACTIVE})"
+_ENGAGED_VS = "(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and"
+_BLOCKED = "l4 0 > l6 and l4 0 < l5 and or"   # the rate in register 4 against the current speed guards
 
 
 def settle():
@@ -417,15 +419,18 @@ def settle():
     flight's first _GRACE seconds is taken as settled without a look: the sim's clock starts anew with each flight,
     so one loaded within seconds of a press in the flight before would find that press ahead, before follow()
     stopped VNV; settled, so the recalculation after it is one. Leaves nothing on the stack."""
-    rate, nxt, last = f"(L:{VNV_RATE}, Number)", f"(L:{VNV_NEXT}, Number)", f"(L:{VNV_SETTLED}, Number)"
-    other = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) {rate} - abs 50 >"
-    settled = f"{nxt} (>L:{VNV_SETTLED})"
-    return (f"(L:{VNV_ACTIVE}, Bool) ! if{{ {last} if{{ 0 (>L:{VNV_SETTLED}) }} }} els{{ {nxt} {last} == ! if{{ "
-            f"{nxt} {last} - {VNV_INTERVAL} > {last} and if{{ {settled} }} els{{ {nxt} {VNV_INTERVAL + _GRACE} > if{{ "
-            f"{nxt} {NOW} - sp0 l0 {VNV_INTERVAL - _SETTLE_S} < l0 0 > and if{{ l0 {VNV_INTERVAL - _GRACE} > if{{ "
-            f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and if{{ "
-            f"{other} if{{ {rate} {_SET_VS} }} {settled} }} }} "
-            f"els{{ {settled} }} }} }} els{{ {settled} }} }} }} }}")
+    # Cache the two deadlines in registers 1 and 2. A retry is a new write, so check the speed again
+    # even inside the grace period. If blocked, leave a different rate alone and stop following.
+    settled = f"l1 (>L:{VNV_SETTLED})"
+    return " ".join([
+        f"(L:{VNV_SETTLED}, Number) sp2 (L:{VNV_ACTIVE}, Bool) ! if{{ l2 if{{ 0 (>L:{VNV_SETTLED}) }} }}",
+        f"els{{ (L:{VNV_NEXT}, Number) s1 l2 == ! if{{",
+        f"l1 l2 - {VNV_INTERVAL} > l2 and l1 {VNV_INTERVAL + _GRACE} > ! or if{{ {settled} }}",
+        f"els{{ l1 {NOW} - sp0 l0 {VNV_INTERVAL - _SETTLE_S} < l0 0 > and if{{",
+        f"l0 {VNV_INTERVAL - _GRACE} > ! if{{ {settled} }} els{{ {_ENGAGED_VS} if{{",
+        f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) (L:{VNV_RATE}, Number) s4 - abs 50 > if{{",
+        f"{_GUARDS} {_BLOCKED} if{{ {_STOP} }} els{{ l4 {_SET_VS} }} }} {settled} }} }} }} }} }} }}",
+    ])
 
 
 def follow(distances=(GPS_DISTANCE,), required=None):
@@ -438,18 +443,17 @@ def follow(distances=(GPS_DISTANCE,), required=None):
     checking the actual rate and autopilot state in the same code. The lights can run in either order. If watch
     runs first it takes the proposal on its next poll. A press or a recalculation moves VNV_NEXT and invalidates
     the old proposal. Each leaves nothing on the stack."""
-    engaged = "(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and"
-    held = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) (L:{VNV_RATE}, Number) s2 - abs 50 <"
-    # Compare deadlines using the same addition as _fly(). Even at the same clock reading (l8),
-    # subtracting it from the stored deadline (l1) can round above VNV_INTERVAL.
-    # The current rate still takes priority over a proposal if the airspeed guard trips.
+    # Compare clock + interval with the deadline to avoid subtraction rounding. Only the test for
+    # disengagement or a different rate has a grace period. A speed guard on the rate actually held
+    # acts immediately. Check a proposed reversal against the new direction too, at the time of writing.
     watch = " ".join([
-        f"(L:{VNV_ACTIVE}, Bool) if{{ {NOW} s8 {VNV_INTERVAL} + (L:{VNV_NEXT}, Number) s1 < if{{ {_STOP} }}",
-        f"els{{ l8 l1 {VNV_INTERVAL - _GRACE} - > if{{ {_GUARDS}",
-        f"{engaged} {held} and ! if{{ {_STOP} }}",
-        f"els{{ l2 0 > l6 and l2 0 < l5 and or if{{ l2 0 < 300 * neg {_SET_VS} {_STOP} }}",
-        f"els{{ l8 l1 > l1 (L:{VNV_DUE}, Number) == and if{{ (L:{VNV_END}, Bool) if{{ {_STOP} }}",
-        f"(L:{VNV_PROPOSED}, Number) sp4 {_fly(start=False, now='l8')} }} }} }} }} }} }}",
+        f"(L:{VNV_ACTIVE}, Bool) if{{ {NOW} s8 {VNV_INTERVAL} + (L:{VNV_NEXT}, Number) s1 <",
+        f"{_ENGAGED_VS} (A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute)",
+        f"(L:{VNV_RATE}, Number) s4 - abs 50 < and s0 ! l8 l1 {VNV_INTERVAL - _GRACE} - > and or if{{ {_STOP} }}",
+        f"els{{ l0 if{{ {_GUARDS} {_BLOCKED} if{{ l4 0 < 300 * neg {_SET_VS} {_STOP} }}",
+        f"els{{ l8 l1 > l1 (L:{VNV_DUE}, Number) == and if{{ (L:{VNV_PROPOSED}, Number) sp4",
+        f"{_BLOCKED} s0 (L:{VNV_END}, Bool) or if{{ {_STOP} }} l0 ! if{{",
+        f"{_fly(start=False, now='l8')} }} }} }} }} }} }}",
     ])
     # If the rate cannot be flown, ease toward the selected altitude at 300 ft/min, or level off in a slow
     # climb. The sign is (climb not too slow) minus (descent). Write the deadline last.
@@ -475,6 +479,25 @@ KAP140_VS = "(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) and if
 def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
     """VNV's entry, of the distances and required rate (part.compose): VS and the rate pressed, the rate again let go"""
     return {"press": descent(before=KAP140_VS, **kwargs), "release": descent(**kwargs)}
+
+
+def kap140_push(flag, tap, distances, required):
+    """The IFR-1 AP push. The flag is 1 until the hold fires, then the deadline of a successful
+    start, or 0 if cancelled or refused. A long release can beat MobiFlight's timer. Start once in
+    that case. Otherwise only repeat the rate of this hold, within the grace period, without
+    restarting VNV or postponing its next check. Register 9 survives _rate()."""
+    read, clear = f"(L:{flag}, Number)", f"0 (>L:{flag})"
+    remember = f"(L:{VNV_NEXT}, Number) (>L:{flag})"
+    start = _fly(KAP140_VS)
+    rate = _rate(distances, required)
+    hold = f"{read} 1 == if{{ {clear} {rate} {_FLYABLE} if{{ {start} {remember} }} }}"
+    retry = (f"l9 (L:{VNV_NEXT}, Number) == (L:{VNV_ACTIVE}, Bool) and "
+             f"l9 {NOW} s8 - {VNV_INTERVAL - _GRACE} > and l8 {VNV_INTERVAL} + l9 < ! and")
+    long = (f"{read} sp9 {clear} l9 1 == {retry} or if{{ {rate} {_FLYABLE} if{{ "
+            f"l9 1 == if{{ {KAP140_VS} 1 (>L:{VNV_ACTIVE}) l8 {VNV_INTERVAL} + (>L:{VNV_NEXT}) }} "
+            f"l4 {_SET_VS} l4 (>L:{VNV_RATE}) }} }}")
+    return {"press": f"1 (>L:{flag})", "hold": hold, "long": long,
+            "release": f"{read} 1 == if{{ {tap} }} {clear}"}
 
 
 # The KAP 140 comes in two kinds, each deaf to the other's H: events. The sim's KAP140.js takes a key as

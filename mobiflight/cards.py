@@ -1,12 +1,13 @@
 """The cards zip (python3 -m mobiflight --cards): the file names of each profile's quick-reference card and cheat
-sheet for the IFR-1 (ifr1_card.py), and the index of them all with each profile's project, which the zip holds
+sheet for the IFR-1 (ifr1_card.py), and the index with a download link to each profile's project
 (README.md#downloads).
 """
 import html
 from urllib.parse import quote
 
-from mobiflight import card, ifr1, ifr1_card
+from mobiflight import card, ifr1
 from mobiflight.families import parts
+from mobiflight.ifr1_card import NAME, files
 
 REPO = "https://github.com/saschagrunert/ifr1-mobiflight"
 # the aircraft a profile for any aircraft with those avionics was built and checked with (README.md#downloads); an
@@ -25,13 +26,6 @@ def docs(tag=None):
     return f"{REPO}/blob/{quote(tag or 'main', safe='')}/README.md"
 
 
-def files(key):
-    """The file names of a profile's pages in the cards zip, named as its project: (the IFR-1's card, its cheat
-    sheet)"""
-    stem = ifr1.filename(key).removesuffix(".mfproj")
-    return f"{stem}-card.html", f"{stem}-sheet.html"
-
-
 def index(families, version=None, tag=None, vfr=None):
     """The index of the cards zip, as a page of HTML: for each profile of families ({key: family}, in their order) its
     cheat sheet, card and project of the release tag, or of the latest build (version: as card.stamps()'s); with a
@@ -45,8 +39,8 @@ def index(families, version=None, tag=None, vfr=None):
         def link(href, text, name=name):                    # read out alone, as a screen reader's list of links
             what = "project, download" if text == "project" else text
             return f'<a href="{href}" aria-label="{name}, {what}">{text}</a>'
-        cell = " · ".join((link(sheet_name, "cheat sheet"), link(card_name, "card"),
-                           link(files_at + ifr1.filename(key), "project")))
+        cell = " ".join((link(sheet_name, "cheat sheet"), link(card_name, "card"),
+                         link(files_at + ifr1.filename(key), "project")))
         built = (f'<br><span class="built">built with the {html.escape(BUILT_WITH[key])}</span>'
                  if key in BUILT_WITH else "")
         rows.append(f'<tr><th>{name}{built}</th><td>{cell}</td></tr>')
@@ -65,30 +59,36 @@ project that squawks {html.escape(vfr)}, write it with <code>--vfr {html.escape(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{ifr1_card.NAME}: cards and cheat sheets{title_stamp}</title>
+<title>{NAME}: cards and cheat sheets{title_stamp}</title>
 <style>
-:root {{ --ink: #1b1b1b; --soft: #6b6b6b; --line: #c9c9c9; --link: #0b57d0; --paper: #ffffff; }}
+:root {{ --ink: #132d42; --soft: #465e70; --line: #cbd9df; --link: #006961; --paper: #f5f9fa; }}
 @media (prefers-color-scheme: dark) {{
   :root {{ --ink: #e6e6e6; --soft: #a0a0a0; --line: #3a3a3a; --link: #8ab4f8; --paper: #1b1c1e; }} }}
 * {{ box-sizing: border-box; }}
 html {{ background: var(--paper); color: var(--ink); color-scheme: light dark; }}
-body {{ margin: 0 auto; max-width: 52rem; padding: 1.5rem 1rem; font: 1rem/1.5 system-ui, sans-serif; }}
-h1 {{ font-size: 1.4rem; margin: 0 0 0.5rem; }}
+body {{ margin: 0 auto; max-width: 60rem; padding: 1.5rem 1rem; font: 1rem/1.5 system-ui, sans-serif; }}
+h1 {{ font-size: clamp(1.35rem, 3vw, 2rem); margin: 0 0 1rem; padding-left: 0.6em;
+  border-left: 0.2em solid #e99527; overflow-wrap: anywhere; }}
 .version {{ font-size: 0.9rem; font-weight: normal; color: var(--soft); }}
 p {{ margin: 0 0 1rem; color: var(--soft); }}
 a {{ color: var(--link); }}
 table {{ border-collapse: collapse; width: 100%; }}
 nav {{ margin-top: 1rem; }}
-th, td {{ text-align: left; vertical-align: top; padding: 0.5rem 0.75rem 0.5rem 0;
+th, td {{ text-align: left; vertical-align: middle; padding: 0.8rem;
   border-bottom: 1px solid var(--line); }}
-thead th {{ border-bottom: 2px solid var(--ink); }}
+thead th {{ background: #19374d; color: white; }}
+td {{ white-space: nowrap; }}
+td a {{ display: inline-block; font-weight: 600; padding: 0.3rem 0.45rem; text-underline-offset: 3px; }}
+td a:first-child {{ background: #006961; color: white; border-radius: 0.3rem; text-decoration: none; }}
+td a:hover {{ text-decoration: underline; }}
+tbody tr:hover {{ background: #809faf18; }}
 .built {{ font-size: 0.9rem; font-weight: normal; color: var(--soft); }}
-@media (max-width: 560px) {{ tr {{ display: block; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }}
-  thead {{ display: none; }} th, td {{ display: block; border: 0; padding: 0.1rem 0; }} }}
+@media (max-width: 680px) {{ tr {{ display: block; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }}
+  td {{ white-space: normal; }} thead {{ display: none; }} th, td {{ display: block; border: 0; padding: 0.1rem 0; }} }}
 </style>
 </head>
 <body>
-<h1>{ifr1_card.NAME}: cards and cheat sheets{stamp}</h1>
+<h1>{NAME}: cards and cheat sheets{stamp}</h1>
 <p>For each profile for the Octavi IFR-1: the cheat sheet (what each control does, in plain words), the card (every
 event and variable a control sends, as MobiFlight lists them) and the MobiFlight project of {of}. Open a cheat sheet
 or card and print it in landscape, on A4 or Letter at 100 %. If you opened this page inside the zip, extract the zip

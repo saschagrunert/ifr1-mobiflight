@@ -85,8 +85,8 @@ W = 1600
 S = 5.2                              # px per mm on the device
 FONT = "Arial, 'Liberation Sans', Helvetica, sans-serif"
 # text on white 4.5:1 or more (WCAG); BLUE and MUTED apart in grey too, as printed in black and white
-INK, MUTED, BLUE, LINE = "#16181b", "#5f646b", "#0b4a80", "#5b6b85"
-LEGEND = "#8fbfe8"                   # the device's blue legends, 4.5:1 or more on its glossy band and its body
+INK, MUTED, BLUE, LINE = "#132d42", "#4b6170", "#114f91", "#357579"
+LEGEND = "#9ccfff"                   # the device's blue legends, 4.5:1 or more on its glossy band and its body
 TEXT_PX, TITLE_PX, LINE_H, PAD = 12.5, 13.5, 15, 6
 BASELINE = 10                        # a box's first line's baseline under its padding
 MARGIN, GAP, STUB = 16, 8, 14        # the page's margin, between boxes, a line's first piece outside the device
@@ -232,6 +232,22 @@ class Sheet:
         self.x0 = (W - BODY[0] * S) / 2
         self.y0 = 0.0
 
+    def controls(self):
+        """A reflowable version of the same boxes, for narrow screens and screen readers."""
+        out = ['<div class="controls">', f'<p>{html.escape(INTRO)}</p>']
+        for key, (title, rows) in self.texts.items():
+            out.append(f'<section id="{key}"><h2>{html.escape(title)}</h2>')
+            for label, cell, colour in rows:
+                label = html.escape(label)
+                if cell is None:
+                    out.append(f'<h3 class="shift">{label}</h3>')
+                else:
+                    style = ' class="shift"' if colour == BLUE else ""
+                    head = f"<b{style}>{label}</b> " if label else ""
+                    out.append(f"<p>{head}{cell}</p>")
+            out.append("</section>")
+        return "\n".join([*out, "</div>"])
+
     def P(self, x, y):
         """A device point (mm, y down) on the page"""
         return self.x0 + x * S, self.y0 + y * S
@@ -258,7 +274,11 @@ class Sheet:
         h = self.height(lines)
         self.boxes[callout], self.drawn[callout] = (x, top, w, h), lines
         self.out.append(f'<rect x="{x:.1f}" y="{top:.1f}" width="{w:.1f}" height="{h:.1f}" rx="6" fill="#ffffff" '
-                        'stroke="#c3c8cf"/>')
+                        'stroke="#bdcfd5"/>')
+        # A tinted title band leaves the original text baselines and line routes intact.
+        tint = "#fcebd2" if callout in ("KNOB", "SWAP") else "#e2edf7" if callout.startswith("B_") else "#dcf1ed"
+        self.out.append(f'<path d="M{x + 1:.1f},{top + 20:.1f} v-14 q0,-5 5,-5 h{w - 12:.1f} q5,0 5,5 v14 Z" '
+                        f'fill="{tint}"/>')
         for i, (line, weight, px) in enumerate(lines):
             merged = []                                        # one span for each run of a style
             for text, style in line:
@@ -287,10 +307,10 @@ class Sheet:
         x, y = points[-1]
         self.out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{LINE}"/>')
 
-    def key(self, cx, cy, w, h, legend, size=13, fill="#d4d5d8", lamp=False):
+    def key(self, cx, cy, w, h, legend, size=13, fill="#f7fbff", lamp=False):
         x, y = self.P(cx - w / 2, cy - h / 2)
         self.out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w * S:.1f}" height="{h * S:.1f}" rx="7" '
-                        'fill="#202225" stroke="#000" stroke-width="1.5"/>')
+                        'fill="url(#key)" stroke="#07111b" stroke-width="2"/>')
         if lamp:                                               # the bottom row's light bar
             lx, ly = self.P(cx - w * 0.355, cy - 0.55)
             self.out.append(f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{w * 0.71 * S:.1f}" height="{1.1 * S:.1f}" '
@@ -299,15 +319,21 @@ class Sheet:
             self.text(*self.P(cx, cy + 1.6), legend, size, fill, "bold", "middle")
 
     def device(self):
+        self.out.append('<defs>')
+        for name, top, bottom in (("deck", "#2c4152", "#101f2e"), ("key", "#384e60", "#0b1722"),
+                                  ("dial", "#485e71", "#172939")):
+            self.out.append(f'<linearGradient id="{name}" x2="0" y2="1"><stop stop-color="{top}"/>'
+                            f'<stop offset="1" stop-color="{bottom}"/></linearGradient>')
+        self.out.append('</defs>')
         w, h, r = BODY
         x, y = self.P(0, 0)
         self.out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w * S:.1f}" height="{h * S:.1f}" rx="{r * S:.1f}" '
-                        'fill="#2b2d31"/>')
+                        'fill="url(#deck)" stroke="#102435" stroke-width="3"/>')
         gloss = [*GLOSS, (w, h), (0, h)]
         d = " ".join(f"{px:.1f},{py:.1f}" for px, py in (self.P(*p) for p in gloss))
         self.out.append(f'<clipPath id="body"><rect x="{x:.1f}" y="{y:.1f}" width="{w * S:.1f}" '
                         f'height="{h * S:.1f}" rx="{r * S:.1f}"/></clipPath>')
-        self.out.append(f'<polygon points="{d}" fill="#45484e" clip-path="url(#body)"/>')
+        self.out.append(f'<polygon points="{d}" fill="#34485b" clip-path="url(#body)"/>')
         gx, gy0 = self.P(DIVIDER[0], DIVIDER[1])
         _, gy1 = self.P(DIVIDER[0], DIVIDER[2])
         self.out.append(f'<line x1="{gx:.1f}" y1="{gy0:.1f}" x2="{gx:.1f}" y2="{gy1:.1f}" stroke="#16171a" '
@@ -315,9 +341,13 @@ class Sheet:
         lx, ly = self.P(LED[0], LED[1])
         self.out.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="{LED[2] * S:.1f}" fill="#141518"/>')
         kx, ky = self.P(KNOB[0], KNOB[1])
-        for radius, fill in ((KNOB[2], "#1b1c1f"), (KNOB[3], "#2f3135")):
-            self.out.append(f'<circle cx="{kx:.1f}" cy="{ky:.1f}" r="{radius * S:.1f}" fill="{fill}" stroke="#000" '
-                            'stroke-width="1.5"/>')
+        centre = f'cx="{kx:.1f}" cy="{ky:.1f}"'
+        for radius in KNOB[2:]:
+            self.out.append(f'<circle {centre} r="{radius * S:.1f}" fill="url(#dial)" stroke="#06121d" '
+                            'stroke-width="3"/>')
+            self.out.append(f'<circle {centre} r="{radius * S - 4:.1f}" fill="none" stroke="#859aab" '
+                            'stroke-width="4" stroke-dasharray="1.6 3.4"/>')
+        self.out.append(f'<circle {centre} r="{KNOB[3] * S - 9:.1f}" fill="url(#key)" stroke="#091824"/>')
         self.key(*SWAP, "")
         # ⇆'s legend as the device prints it: one arrow, both heads filled (a font's ↔ draws too small)
         cx, cy, half, head, tip, shaft = SWAP[0], SWAP[1] + 0.2, 3.3, 1.5, 1.05, 0.28
@@ -416,7 +446,7 @@ class Sheet:
         label = html.escape(f"The Octavi IFR-1 with what each control does in the profile {self.p.NAME}", quote=True)
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height:.0f}" font-family="{FONT}" '
                 f'role="img" aria-label="{label}">\n<title>{label}</title>\n'
-                f'<rect class="paper" width="{W}" height="{height:.0f}" fill="#f6f7f9"/>\n{body}\n</svg>\n')
+                f'<rect class="paper" width="{W}" height="{height:.0f}" fill="#f5f9fa"/>\n{body}\n</svg>\n')
 
 
 INTRO = ("Blue and underlined: the shifted mode (knob push), and in FMS1 and FMS2 the bottom row's keys, as the blue "

@@ -214,7 +214,8 @@ def test_the_keys_on_the_right_share_one_cell_from_dct_down():
     rows = re.findall(r"<tr><th>([^<]*)</th>(.*?)</tr>", page)
     spans = [title for title, cells in rows if "rowspan" in cells]
     assert spans == ["D→"]
-    assert f'<td rowspan="{len(ifr1.RIGHT_KEYS)}">{html.escape(ifr1_grid.like_text())}</td>' in dict(rows)["D→"]
+    assert f'<td rowspan="{len(ifr1.RIGHT_KEYS)}"' in dict(rows)["D→"]
+    assert html.escape(ifr1_grid.like_text()) in dict(rows)["D→"]
 
 
 def test_the_index_names_each_link_for_a_screen_reader():
@@ -246,6 +247,20 @@ def test_the_pages_fit_a4_and_letter_and_name_the_device():
         page = ifr1_card.page(ifr1.build("g3x"), "v", words)
         assert "<title>Octavi IFR-1: GFC 500 and G3X Touch, " in page and "<h1>Octavi IFR-1: GFC 500" in page
     assert "<title>Octavi IFR-1: cards" in cards.index(FAMILIES)
+
+
+@FAMILY
+def test_the_pages_link_to_each_other_and_each_section(key):
+    one = ifr1.build(key)
+    for words, other in zip((True, False), cards.files(key), strict=True):
+        page = parse(ifr1_card.page(one, words=words))
+        links = [attrs["href"] for tag, attrs in page.tags if tag == "a"]
+        ids = [attrs["id"] for _, attrs in page.tags if "id" in attrs]
+        assert len(set(ids)) == len(ids)
+        assert [link for link in links if not link.startswith("#")] == ["index.html", other]
+        assert all(link[1:] in ids for link in links if link.startswith("#"))
+        if words:
+            assert {attrs["id"] for tag, attrs in page.tags if tag == "section"} == set(ifr1_sheet.ROUTES)
 
 
 def test_the_card_breaks_a_name_after_an_underscore():
@@ -313,6 +328,16 @@ def pdf_pages(tmp_path_factory):
         path = folder / name
         path.write_text(text, encoding="utf-8")
         page.goto(path.as_uri())
+        if paper == "A4" and font is None:
+            page.emulate_media(media="screen")
+            for width in (360, 768):
+                page.set_viewport_size({"width": width, "height": 800})
+                assert page.evaluate("document.documentElement.scrollWidth") == width, (name, width)
+                rows = page.locator("section p, tbody td")
+                assert rows.count() and rows.evaluate_all("""rows => rows.every(row =>
+                    row.offsetWidth && row.scrollWidth <= row.clientWidth + 1 &&
+                    parseFloat(getComputedStyle(row).fontSize) >= 14)"""), (name, width)
+            page.set_viewport_size({"width": 1280, "height": 900})
         if font:                                         # the drawing's own font-family attribute too
             page.add_style_tag(content=f"body, svg {{ font-family: {font} !important; }}")
         # 5 mm to spare at the bottom, for fonts that set a little wider than these (another browser's, hinting)
@@ -346,7 +371,8 @@ def test_every_card_prints_on_one_page(pdf_pages, key):
     # text (the Bonanza's) must not spill onto a second page, nor a line of the cheat sheet out of its box
     card_name, sheet_name = cards.files(key)
     one = ifr1.build(key)
-    for name, text in ((card_name, ifr1_card.page(one, "v")), (sheet_name, ifr1_card.page(one, "v", words=True))):
+    stamp = "2026-12-16, 4ad04d7"
+    for name, text in ((card_name, ifr1_card.page(one, stamp)), (sheet_name, ifr1_card.page(one, stamp, words=True))):
         for paper in PAPERS:
             for font in (None, "Arial", "DejaVu Sans"):
                 count, spills = pdf_pages(name, text, paper, font)

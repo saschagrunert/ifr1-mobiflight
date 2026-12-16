@@ -26,8 +26,8 @@ GNS 530 and PMS50's GTN give.
 
 The rate is rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 300 and 2000 ft/min up. VNV
 guards the airspeed by the Bonanza's own speeds in the sim: a climb only at 1.3 times the stall speed or
-faster, a descent only below 95 % of Vne; a recalculated climb that slows below that levels off (0 ft/min),
-and a descent that reaches it eases to 300 ft/min, and VNV stops. VNV sets nothing within 100 ft of the
+faster, a descent only below 95 % of Vne. These limits apply as soon as VS holds the rate. A slow climb
+levels off (0 ft/min), a fast descent eases to 300 ft/min, and VNV stops. VNV sets nothing within 100 ft of the
 selected altitude, without a distance to the active waypoint (none active), or at 30 kt or less over the
 ground.
 

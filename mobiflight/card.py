@@ -48,19 +48,15 @@ class Reasons:
 # Sans Narrow), Arial last: a card fits its page in all of them
 FONTS = ('"Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", '
          '"Bahnschrift SemiCondensed", Arial, sans-serif')
-# the style of the IFR-1's pages: condensed type, the header, the tables and the reasons below; the page's size
-# and width here are the panel's, which ifr1_card.STYLE overrides (landscape, A4 or Letter)
-PAGE_STYLE = """@page { size: A4 landscape; margin: 7mm; }
-:root { --ink: #1b1b1b; --soft: #6b6b6b; --line: #c9c9c9; --amber: #a35f00; --paper: #ffffff; }
+PAGE_STYLE = """@page { size: landscape; margin: 7mm; }
+:root { --ink: #132d42; --soft: #465e70; --line: #cbd9df; --teal: #006961; --blue: #114f91; --tint: #e3f3f0; }
 * { box-sizing: border-box; }
-html { background: var(--paper); color: var(--ink); color-scheme: light; }
-body { margin: 0 auto; width: 283mm; padding: 0; font: 6pt/1.2 FONTS; -webkit-print-color-adjust: exact;
-  print-color-adjust: exact; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm;
-  border-bottom: 0.4mm solid var(--ink); margin-bottom: 1.5mm; }
+html { background: white; color: var(--ink); color-scheme: light; }
+body { margin: 0 auto; font: 6pt/1.2 FONTS; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+header { display: flex; align-items: center; gap: 4mm; border-bottom: 0.45mm solid var(--teal); margin-bottom: 1mm; }
 h1 { font-size: 11pt; margin: 0; white-space: nowrap; }
 .version { font-size: 7pt; font-weight: normal; color: var(--soft); }
-header p { margin: 0; color: var(--soft); text-align: right; }
+header p { margin: 0; color: var(--soft); }
 table { border-collapse: collapse; width: 100%; }
 .off { color: var(--soft); font-style: italic; }
 footer { margin-top: 1mm; }

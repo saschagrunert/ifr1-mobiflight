@@ -58,7 +58,9 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   same value of the sim in one frame and step it once (BARO's inner ring, the dimmers, the G3X's 10° course
   step); if the fast spin above loses detents, those rings step from a value of their own instead.
 - COM1 and COM2: ⇆ let go after 0.7 s and before 2 s turns only that radio's audio on or off, and held for 2 s
-  picks only the radio to talk on, while still held, with nothing more on its release.
+  picks only the radio to talk on, while still held, with nothing more on its release. Try releasing
+  just after 2 s too. MobiFlight runs the two items in order so the talk action has priority if the
+  release reaches it before the hold timer.
 - In G1000 NXi, G3X, GNS and GTN, hold ⇆ first and turn either XPDR ring. The selected digit, squawk and
   saved code should stay unchanged, including on release.
 - In MODE, turn either ring clockwise from standby or off to select ALT. Turn counter-clockwise from ALT
@@ -78,7 +80,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   code watches for the change, as MobiFlight runs it over and over, and the window runs on the sim's clock
   (`E:SIMULATION TIME`), so at a higher sim rate it is shorter, and it stays open while the sim is paused. VS
   or FLC entered from the panel, the cockpit or VNV opens it as the IFR-1's keys do, and the knob push's tap
-  works as it is let go.
+  works as it is let go. Turn immediately after a tap, then again after the lights update. Both turns
+  should adjust the same setting.
   - If they still set the altitude, look at the AP VS light, which reads the VS flag (and blinks on the FLC
     flag): dark in VS, the aircraft keeps VS to itself (in the Bonanza, the KAS 297B's `L:var_VsAdjustMode`
     may tell it); and in developer mode at `L:AvPanelIFR1_APWindow`, the sim's time the window closes at.
@@ -91,7 +94,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   altitude should keep the light blinking.
   - If the rate never updates, watch `L:AvPanel_VNV_Due`. The AP ALT light copies `L:AvPanel_VNV_Next` there
     with the new rate in `L:AvPanel_VNV_Proposed`. The AP VS light checks the rate still held before setting
-    the new one and advancing `L:AvPanel_VNV_Next`.
+    the new one and advancing `L:AvPanel_VNV_Next`. It checks airspeed again for the new direction, even
+    if the selected altitude has changed from below to above the aircraft or vice versa.
 - VNV's recalculation within 100 ft of the selected altitude, or with no distance left, sets 300 ft/min toward
   it, up or down, and stops; a climb too slow levels off (0 ft/min) instead. After that only the autopilot's
   altitude capture ends the climb or descent: check that one ended this way 80 ft below the selected altitude
@@ -215,7 +219,10 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   - If VS from ALT hold leaves the rings on the altitude, or engaging opens the window after all, watch those
     flags and `L:AvPanelIFR1_APMode` (-1 in ALT or GS, 1 in VS) in developer mode.
 - VNV held from ALT hold keeps the rate it set once let go, after the autopilot code entered VS a frame late
-  (as the panel's, [VNV without VNAV][vnv]).
+  (as the panel's, [VNV without VNAV][vnv]). On a second run, hold for more than 5 s and change
+  the rate in the cockpit. Once the AP VS light stops blinking, releasing the knob should leave that rate alone.
+- C182T in FMS1 and FMS2, release VNAV just after 0.7 s. The MFD's Detail softkey should fire once and
+  the autopilot should stay in its previous mode.
 - The VS key sends AP_PANEL_VS_ON past the KAP 140's own keys; its display shows VS and not ALT after it.
 
 ## GTN
