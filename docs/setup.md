@@ -24,16 +24,12 @@ If the frequency does not step:
   names itself "Octavi" as well as "IFR1", but binds a project by the name and GUID it carries.
 - D→, MENU, CLR and ENT do nothing outside FMS1 and FMS2: MobiFlight before 11.3.1.5 reports them only there.
   Update MobiFlight.
-- Octavi's registry fix for the IFR-1's GUID is not needed. The project carries the GUID that fix sets, so with
-  it applied the two match without binding.
 
-To report what does not work, MobiFlight's log helps: in Extras, Settings, General, turn on Show Log Panel and
-set Log Level to Debug, try the control again, then choose Extras, Copy logs to clipboard and paste the log
-into the [report][report].
+Octavi's registry fix for the IFR-1's GUID is not needed. The project carries the GUID that fix sets, so with
+it applied the two match without binding.
 
-The AP keys' lights are meant to show the autopilot's modes in every mode of the IFR-1, from the sim's
-autopilot flags ([To check on the device](checks.md)). The flash of the mode key in shift is
-MobiFlight's own and needs the IFR-1's firmware 1.2 or newer, which Octavi offers as early access only.
+To report what does not work, open a [report][report]. Its form says how to copy MobiFlight's log, which
+helps to find the cause.
 
 ## The VFR code
 
@@ -44,7 +40,7 @@ By hand, in MobiFlight: in the project's list, open the input item named `XPDR_T
 On Release action, change `7000` in the custom code to your code; then the same in the item
 `XPDR^_TOG: XPNDR_SET, …`. The code stands once in each, without leading zeros: 0400 is `400`. Save the project.
 
-Written anew: install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) first. Download
+Written anew: install Python 3.11 or newer from [python.org](https://www.python.org/downloads/) first. Download
 Source code (zip) from the release [Latest build][rolling], unpack it, and in a terminal in its folder run
 `py -m mobiflight --ifr1 cows-da40 --vfr 1200` (`python3` in place of `py` on Linux and macOS), with your
 profile's key in place of `cows-da40`: the part of its file name after `avionics-panel-ifr1-`, or one of what
@@ -59,10 +55,11 @@ links are the release's, which squawk 7000, as the index says: use the one you w
 
 ## Updating
 
-Latest build is replaced with each change, and the date and commit at the end of the project's name in
-MobiFlight say which build is open (watch the repository's releases to hear of a new one). Download the new
-project and open it in place of the old; any change of your own, as another VFR code or a mapping on a control
-that does nothing, is to be made again.
+Latest build is replaced with each change. The date and commit at the end of the project's name in MobiFlight
+say which build is open; compare them with the end of Latest build's title to see whether a newer one is out.
+GitHub sends no release notice for it, as the release is only edited: to hear of changes, follow the
+[commits feed][commits]. Download the new project and open it in place of the old; any change of your own, as
+another VFR code or a mapping on a control that does nothing, is to be made again.
 
 ## With an Avionics Panel too
 
@@ -76,4 +73,5 @@ one may not come back from the other.
 
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [report]: https://github.com/saschagrunert/ifr1-mobiflight/issues/new/choose
+[commits]: https://github.com/saschagrunert/ifr1-mobiflight/commits/main.atom
 [panel-profiles]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#generated-profiles

@@ -1,5 +1,5 @@
 """The rows several parts share: {button: code} rows, and {button: reason} for the buttons a part leaves unmapped,
-joined into the parts' DEVICE and UNMAPPED dicts (part.py); and the parts round the KAP 140, its autopilot and the
+joined into the parts' DEVICE and UNMAPPED dicts (model.py); and the parts round the KAP 140, its autopilot and the
 Bendix/King cockpit.
 
 The radios, ADF, transponder, audio panel and the instruments around a Bendix/King autopilot take the simulator's
@@ -10,33 +10,13 @@ takes the simulator's autopilot key events (GARMIN_SHARED).
 """
 import re
 
-from mobiflight.families.part import GPS_DISTANCE, part
-from mobiflight.families.rpn import h, k, turn
+from mobiflight.families.model import MAP, part
+from mobiflight.families.rpn import h, k, keep, kept, radio, turn
+from mobiflight.families.vnv import KAP140_VNV, KAP140_VS
 
 VFR = "7000"                     # the squawk the VFR key sets (EASA), unless a profile is made with another (--vfr)
-# the sim's clock, as gauges and MobiFlight's own blinking read it: seconds since the flight started, which starts
-# anew with each flight loaded (follow() stops VNV when it went back)
-NOW = "(E:SIMULATION TIME, seconds)"
-# the sim's date and time (seconds since the year 1), which runs with NOW (keep())
-WHEN = "(E:ABSOLUTE TIME, seconds)"
-KEPT_AT = "_KeptAt"              # of an L: variable keep() keeps a value in, the variable it keeps WHEN in
-_SLACK_S = 30                    # how far the two clocks may part in a flight
-
-
-def keep(variable, value):
-    """Keeps a value (an RPN value) in an L: variable, and when (WHEN) in the variable's KEPT_AT, for kept()"""
-    return f"{value} (>L:{variable}) {WHEN} (>L:{variable}{KEPT_AT})"
-
-
-def kept(variable):
-    """The test that keep() kept its value in this flight: no longer ago than the flight has run (NOW), and not
-    ahead, within _SLACK_S. L: variables outlive a flight, so a VFR code or STD of the flight before leaves nothing to
-    return to: one of another date or time is too far off, and one of a flight that started at the same time was
-    kept later in it than this one has run, but for one kept before this flight's own time. Setting the sim's clock
-    by hand forgets a value too, which does no harm. As an interval round half of NOW, without a register."""
-    return f"{WHEN} (L:{variable}{KEPT_AT}, Number) - {NOW} 2 / - abs {NOW} 2 / {_SLACK_S} + <"
-
-
+# hijack, radio failure and emergency: never a VFR code, as a tap of ⇆ would squawk it unasked and alert ATC
+EMERGENCY = ("7500", "7600", "7700")
 def transmit(com):
     """MIC: the pilot and copilot transmit on COM 1 or 2 (the SDK's PILOT_TRANSMITTER_SET and
     COPILOT_TRANSMITTER_SET take 0 for COM 1, 1 for COM 2), and listen to it, as an audio panel's MIC key selects
@@ -59,10 +39,22 @@ def receive(com):
 #
 # VFR toggles the VFR code: from another code it keeps that code in L:AvionicsPanel_Squawk (its digits), squawks the
 # VFR code and selects ALT (alt: the code that selects it); on the VFR code it squawks the code kept, once, as a GTX
-# 327's VFR key does, and leaves the mode as it is. The VFR code goes to register 0 at the start, so it stands in the
+# 327's VFR key does, and leaves the mode as it is; on the VFR code with no code kept in this flight it only selects
+# ALT. The VFR code goes to register 0 at the start, so it stands in the
 # code once (docs/setup.md, The VFR code). L:AvionicsPanel_Squawk_Kept says a code is kept (0000 is a code too), in
 # this flight (kept()).
-ALT = "4 (>A:TRANSPONDER STATE:1, Enum)"         # the simulator's mode ALT (XPDR_MODE below)
+# the simulator's transponder mode, TRANSPONDER STATE:1 (XPDR_MODE below): standby and ALT, and the test that it is
+# past standby (on, ALT or another mode)
+XPDR_STANDBY, XPDR_ALT = 1, 4
+XPDR_PAST_STANDBY = f"(A:TRANSPONDER STATE:1, Enum) {XPDR_STANDBY} >"
+
+
+def xpdr_set(mode):
+    """The transponder set to this mode (XPDR_STANDBY, XPDR_ALT)"""
+    return f"{mode} (>A:TRANSPONDER STATE:1, Enum)"
+
+
+ALT = xpdr_set(XPDR_ALT)                         # the simulator's mode ALT
 CODE = "(A:TRANSPONDER CODE:1, number)"          # the squawk's digits, 1200 for 1200
 _KEPT, _KEEPS = "AvionicsPanel_Squawk", "AvionicsPanel_Squawk_Kept"
 # the digits on the stack (1200) packed a digit to a hex digit (0x1200), register 5 holding them meanwhile
@@ -78,18 +70,20 @@ def vfr(code=VFR, alt=ALT):
     """VFR: toggle this code, four digits of 0 to 7, in any aircraft (above); alt selects ALT"""
     if not re.fullmatch("[0-7]{4}", str(code)):
         raise ValueError(f"not a squawk code (four digits, each 0 to 7): {code!r}")
+    if str(code) in EMERGENCY:
+        raise ValueError(f"not a VFR code: {code} is an emergency code ({', '.join(EMERGENCY)})")
     return (f"{int(code)} sp0 {CODE} l0 == if{{ (L:{_KEEPS}, Bool) {kept(_KEPT)} and "
             f"if{{ {squawk(f'(L:{_KEPT}, Number)')} 0 (>L:{_KEEPS}) }} els{{ {alt} }} }} "
             f"els{{ {keep(_KEPT, CODE)} 1 (>L:{_KEEPS}) {squawk('l0')} {alt} }}")
 
 
-_SQUAWK_ENTRY = re.compile(re.escape(vfr("7777", "@ALT@")).replace("7777", "[0-7]{1,4}", 1)
+_SQUAWK_ENTRY = re.compile(re.escape(vfr("7777", "@ALT@")).replace("7777", "(?P<code>[0-7]{1,4})", 1)
                            .replace("@ALT@", "(?P<alt>.+)", 1).replace("@ALT@", "(?P=alt)"))
 
 
 def vfr_toggle(entry):
-    """A table entry as the VFR toggle vfr() makes, the row --vfr replaces: its match, whose "alt" is the code that
-    selects ALT, or None"""
+    """A table entry as the VFR toggle vfr() makes, the row --vfr replaces: its match, whose "code" is the squawk's
+    digits (as a number: 1200, 400) and "alt" the code that selects ALT, or None"""
     return _SQUAWK_ENTRY.fullmatch(entry) if isinstance(entry, str) else None
 
 
@@ -149,7 +143,7 @@ SQUAWK = {
        for d, step in ((1, 1000), (2, 100), (3, 10), (4, 1)) for way, event in (("UP", "INC"), ("DN", "DEC"))},
     "IDENT": k("XPNDR_IDENT_ON"),
     "VFR": vfr(),
-    "XPDR_MODE": "(A:TRANSPONDER STATE:1, Enum) 1 > if{ 1 } els{ 4 } (>A:TRANSPONDER STATE:1, Enum)",
+    "XPDR_MODE": xpdr_set(f"{XPDR_PAST_STANDBY} if{{ {XPDR_STANDBY} }} els{{ {XPDR_ALT} }}"),
 }
 # the cockpit lighting (device 1): TOGGLE_CABIN_LIGHTS sent without the circuit the SDK lets it name, assumed to
 # toggle the aircraft's cabin lights as a whole
@@ -174,10 +168,8 @@ def toggle(read, writes, on=1):
 
 _DIMMERS = "the dimmers differ by aircraft: their key events take the aircraft's own circuit or potentiometer"
 LIGHTS_UNMAPPED = dict.fromkeys(("PANEL_LT_UP", "PANEL_LT_DN", "FLOOD_LT_UP", "FLOOD_LT_DN"), _DIMMERS)
-# the RANGE knob (device 1): its tilts and push pan the map and work its pointer
-PAN = ("PAN_UP", "PAN_DN", "PAN_LEFT", "PAN_RIGHT", "PTR", "S_PAN_UP", "S_PAN_DN", "S_PAN_LEFT", "S_PAN_RIGHT",
-       "S_PTR")
-RANGE_KNOB = ("RANGE_CW", "RANGE_CCW", "S_RANGE_CW", "S_RANGE_CCW", *PAN)
+# the RANGE knob (device 1), turned, tilted and pushed: unit 1's map, and unit 2's with SHIFT (model.MAP)
+RANGE_KNOB = (*MAP, *(f"S_{b}" for b in MAP))
 
 # ---------------- the heading bug, the course of NAV 1, the autopilot's level mode ----------------
 # the heading bug of slot 1 and the heading indicator of index 1 (Working Title's APPublisher.ts and Ahrs.ts read
@@ -196,7 +188,7 @@ HEADING = {"HDG_1_UP": k("HEADING_BUG_INC"), "HDG_1_DN": k("HEADING_BUG_DEC"), *
 def nav(code):
     """The code for the NAV radio the CDI shows, # for its number, by AUTOPILOT NAV SELECTED, which the G3X Touch
     keeps on its CDI with an autopilot (its ActiveNavSourceManager.ts)"""
-    return f"(A:AUTOPILOT NAV SELECTED, Number) 2 == if{{ {code.replace('#', '2')} }} els{{ {code.replace('#', '1')} }}"
+    return f"(A:AUTOPILOT NAV SELECTED, Number) 2 == if{{ {radio(code, 2)} }} els{{ {radio(code, 1)} }}"
 
 
 def cdi(gps, radio):
@@ -247,13 +239,15 @@ def reference(vs, pitch, alt=None, flc=None):
 _NOSE_UP = reference(k("AP_VS_VAR_INC"), k("AP_PITCH_REF_INC_UP"), flc=k("AP_SPD_VAR_DEC"))
 _NOSE_DN = reference(k("AP_VS_VAR_DEC"), k("AP_PITCH_REF_INC_DN"), flc=k("AP_SPD_VAR_INC"))
 # the autopilot keys, the yaw damper and the ALT/HDG knob
+# the flight director toggled only with the autopilot off: Garmin's FD key does nothing while it is engaged, and the
+# KFC 150's (black_square_bonanza.py) must not take the flight director away from it
+FD = f"(A:AUTOPILOT MASTER, Bool) ! if{{ {k('TOGGLE_FLIGHT_DIRECTOR')} }}"
 GARMIN_SHARED = {
     # autopilot keys
     "AP": k("AP_MASTER"),
     "ALT": k("AP_ALT_HOLD"),
     "HDG": k("AP_HDG_HOLD"),
-    # Garmin's FD key does nothing while the autopilot is engaged
-    "FD": "(A:AUTOPILOT MASTER, Bool) ! if{ (>K:TOGGLE_FLIGHT_DIRECTOR) }",
+    "FD": FD,
     "VS": _VS_KEY,
     "NAV": k("AP_NAV1_HOLD"),
     "UP": _NOSE_UP,
@@ -289,6 +283,7 @@ STD = {"BARO_STD": k("BAROMETRIC_STD_PRESSURE", 1)}         # the altimeter of i
 BARO, KEPT_BARO = "(A:KOHLSMAN SETTING MB:1, millibars)", "AvionicsPanel_Baro"
 AT_STD = "1013.23 - abs 0.1 <"                 # of a setting in millibars: 1 on STD
 FORGET_BARO = f"0 (>L:{KEPT_BARO})"
+KOHLSMAN_STEPS = {"BARO_UP": k("KOHLSMAN_INC"), "BARO_DN": k("KOHLSMAN_DEC")}     # the sim's own altimeter steps
 
 
 def std_toggle(variable, keeps, std, restore, nothing_kept=""):
@@ -308,207 +303,17 @@ STD_TOGGLE = {"BARO_STD": std_toggle(KEPT_BARO, BARO, STD["BARO_STD"], f"16 * ne
 # list them; STD names the first altimeter, and pressed again returns to the setting before: STD_TOGGLE), as the
 # simulator's key events; CRS CTR centres the course of NAV 1
 NAV1_KNOBS = {
-    "CRS_CTR": CENTRE.replace("#", "1"),
+    "CRS_CTR": radio(CENTRE, 1),
     "CRS_1_UP": k("VOR1_OBI_INC"),
     "CRS_1_DN": k("VOR1_OBI_DEC"),
     "CRS_10_UP": turn(COURSE, "VOR1_SET", 10),
     "CRS_10_DN": turn(COURSE, "VOR1_SET", -10),
-    "BARO_UP": f"{k('KOHLSMAN_INC')} {FORGET_BARO}",
-    "BARO_DN": f"{k('KOHLSMAN_DEC')} {FORGET_BARO}",
+    "BARO_UP": f"{KOHLSMAN_STEPS['BARO_UP']} {FORGET_BARO}",
+    "BARO_DN": f"{KOHLSMAN_STEPS['BARO_DN']} {FORGET_BARO}",
     **STD_TOGGLE,
 }
 
-# ---------------- VNV without VNAV: the vertical speed calculator ----------------
-# For an autopilot without VNAV (the KAP 140, the KFC 150), VNV works out the vertical speed that reaches the selected
-# altitude at the navigator's active waypoint: Δ / (distance / ground speed in minutes), up or down. Δ is the selected
-# altitude (AUTOPILOT ALTITUDE LOCK VAR:1, the slot the sim's SimPlane.js names the selected one, which KAP140.js leaves
-# alone in ALT hold, where it holds its altitude in slot 2) less the altimeter's (INDICATED ALTITUDE); the ground speed
-# is the aircraft's own (GROUND VELOCITY), whatever the navigator. It rounds the rate to 100 ft/min, keeps it between
-# 300 and 1500 ft/min down or 2000 ft/min up and sets it with the SDK's AP_VS_VAR_SET_ENGLISH, after the autopilot's
-# code that enters VS (before) or before the one that engages it (after), so the autopilot flies VS at that rate: the
-# KAP 140 takes the present vertical speed as it enters VS, and the KAS 297B's VS ENG takes the rate it shows. These
-# autopilots hold a rate with no care for the airspeed, so VNV guards it by the aircraft's own speeds (_GUARDS): a climb
-# only at 1.3 times the stall speed or faster, a descent only below 95 % of Vne. It does nothing without a distance, at
-# 30 knots or less (below which TDS's GTNXi and Working Title's VNAV work out no times or rates either) or within 100 ft
-# of the selected altitude. After a press it follows: follow() works the rate out anew every 30 s, run over and over by
-# the IFR-1's lights. The distance is the first above 0 of distances (RPN reads, in nautical miles), which the
-# navigators declare: TDS's GTNXi's (gtn.py), or the simulator's GPS WP DISTANCE, which Working Title's GNS and G1000
-# NXi write from their own LNAV (GpsSynchronizer.ts in microsoft/msfs-avionics-mirror's sdk/autopilot, run by the GNS's
-# MainScreen.tsx and the NXi's WTG1000_MFD.tsx); Working Title publishes no L: variable of its own for it. A profile
-# joined from parts reads its navigators' (the autopilot part's VNV, part.compose), the part alone every navigator's
-# (families/__init__.py). A required rate (required: an RPN read in ft/min, 0 for none, as the G1000 NXi gives one,
-# g1000.py) goes first when it is a descent of 300 ft/min or more and the selected altitude is below; a smaller one, as
-# for a constraint far ahead, gives way to the rate worked out. VNV and SHIFT, VNV are the same: the key has no amber
-# legend, so a stray SHIFT changes nothing.
-_SET_VS = k("AP_VS_VAR_SET_ENGLISH")
-_SELECTED = "(A:AUTOPILOT ALTITUDE LOCK VAR:1, feet)"
-# the speed guards, from the aircraft's own data, read once into registers: 6 is 1 for a climb too slow (below 1.3
-# times the stall speed, clean), 5 is 1 for a descent too fast (at 95 % of Vne, the airspeed indicator's barber pole,
-# or faster; register 7 holds that speed). A speed the aircraft does not give (0) guards nothing: a barber pole of 0
-# must not stop every descent
-_GUARDS = ("(A:AIRSPEED INDICATED, knots) s5 (A:DESIGN SPEED VS1, knots) 1.3 * < sp6 "
-           "(A:AIRSPEED BARBER POLE, knots) 0.95 * s7 0 > l5 l7 < ! and sp5")
-# what VNV keeps for the recalculation (follow()): that it follows, the rate it set last (ft/min, signed) and when it
-# next works the rate out (seconds of the sim's clock)
-VNV_ACTIVE, VNV_RATE, VNV_NEXT = "AvPanel_VNV", "AvPanel_VNV_Rate", "AvPanel_VNV_Next"
-# the VNV_NEXT settle() has looked at last, or a recalculation set (follow()), 0 while VNV is off: a press since, of
-# either device's (VNV_NEXT moved), is looked at once more
-VNV_SETTLED = "AvPanel_VNV_Settled"
-# A proposed rate and whether it ends VNV, for this deadline only. Moving VNV_NEXT invalidates it.
-VNV_DUE, VNV_PROPOSED, VNV_END = "AvPanel_VNV_Due", "AvPanel_VNV_Proposed", "AvPanel_VNV_End"
-VNV_TARGET = "AvPanel_VNV_Target"
-VNV_INTERVAL = 30           # seconds between recalculations
-_GRACE = 5                  # seconds after a rate is set before follow() looks whether VS still holds it
-_SETTLE_S = 1               # seconds after a rate is set before settle() looks whether VS took it
-
-
-def _rate(distances, required, selected=_SELECTED):
-    """The vertical speed to the selected altitude at the active waypoint, by registers 0 (Δ, ft), 1 (the distance,
-    nm), 2 (the ground speed, kt) and 3 (the rate, ft/min, signed: below 0 a descent), then register 4: the rate
-    rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 2000 ft/min up; and the speed guards in 5 and 6
-    (_GUARDS). The required rate (a descent) goes first in a descent of 300 ft/min or more; without one the rate is
-    worked out alone, the test that would give way to it left out, so the code stays short. Leaves nothing on the
-    stack."""
-    first, *rest = distances
-    worked_out = "l0 l2 * l1 60 * /"
-    if required:
-        worked_out = f"{required} s3 neg 300 < l0 0 > or if{{ {worked_out} }} els{{ l3 }}"
-    return " ".join([
-        f"{first} sp1", *(f"l1 0 > ! if{{ {d} sp1 }}" for d in rest),
-        f"{selected} (A:INDICATED ALTITUDE, feet) - sp0 (A:GROUND VELOCITY, knots) s2 30 >",
-        f"l1 0 > and if{{ {worked_out} }} els{{ 0 }}",
-        "s3 abs 100 / near 100 * 300 max l3 0 < if{ 1500 min neg } els{ 2000 min } sp4", _GUARDS,
-    ])
-
-
-# a rate worked out by _rate() that VNV may fly: more than 100 ft to go, a descent not too fast, a climb not too slow
-_FLYABLE = "l3 l0 abs 100 > and l3 0 < if{ l5 } els{ l6 } ! and"
-
-
-def _fly(before="", after="", start=True, now=NOW):
-    """Register 4's rate set between the autopilot's codes before and after, kept for follow(); start: also starts
-    following. The periodic recalculation reuses its clock reading (now) and is already following."""
-    return " ".join(filter(None, (before, f"l4 {_SET_VS}", after, f"l4 (>L:{VNV_RATE})",
-                                  f"1 (>L:{VNV_ACTIVE})" if start else "",
-                                  f"{now} {VNV_INTERVAL} + (>L:{VNV_NEXT})")))
-
-
-def descent(before="", after="", distances=(GPS_DISTANCE,), required=None):
-    """VNV's code: the vertical speed to the selected altitude at the active waypoint (_rate()), set between the
-    autopilot's codes before and after when it may be flown (_FLYABLE), and followed from then on (follow())"""
-    return f"{_rate(distances, required)} {_FLYABLE} if{{ {_fly(before, after)} }}"
-
-
-_STOP = f"0 (>L:{VNV_ACTIVE})"
-_ENGAGED_VS = "(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT MASTER, Bool) and"
-_DIFFERENCE = f"(A:AUTOPILOT VERTICAL HOLD VAR:1, feet per minute) (L:{VNV_RATE}, Number) s4 - abs 50 >"
-_BLOCKED = "l4 0 > l6 and l4 0 < l5 and or"   # the rate in register 4 against the current speed guards
-
-
-def settle():
-    """VNV's rate set once more as VS engages with another, run over and over (the IFR-1's AP HDG light): a press
-    from ALT hold enters VS by the autopilot's own key (the KAS 297B's VS ENG), which takes the rate it showed, not
-    VNV's, set in the same code (from ALT hold it shows the altitude); follow() would then stop VNV, its rate never
-    flown, where a second press sets it. So after a press (VNV_NEXT moved since it last looked, VNV_SETTLED), from
-    _SETTLE_S on, as the KAS 297B may write its rate a frame after VS engages, and within _GRACE, once VS is engaged
-    with the autopilot on it looks once. If VS holds another rate it sets VNV's again. After that a turn of
-    yours stays. A recalculation moves VNV_NEXT too, but it runs only once VNV_NEXT has passed, so moves it on by
-    more than VNV_INTERVAL, where a press while VNV follows moves it by less: settle() takes its rate as settled
-    without a look, so a turn of yours in the second after it stays (follow() then stops VNV). After VNV stopped,
-    VNV_SETTLED is 0, so the next press is one. The press's code stays the panel's (the tables), so a press of the
-    panel's flown with the IFR-1 counts too, and the recalculation's code has no room for a mark of its own.
-    Nothing before the rate was set (the sim's clock gone back, a flight loaded: follow() stops VNV), and a press in a
-    flight's first _GRACE seconds is taken as settled without a look: the sim's clock starts anew with each flight,
-    so one loaded within seconds of a press in the flight before would find that press ahead, before follow()
-    stopped VNV; settled, so the recalculation after it is one. Leaves nothing on the stack."""
-    # Cache the two deadlines in registers 1 and 2. A retry is a new write, so check the speed again
-    # even inside the grace period. Don't restore a rate toward an altitude already reached or passed.
-    wrong_way = f"{_SELECTED} (A:INDICATED ALTITUDE, feet) - l4 0 < if{{ neg }} 100 > !"
-    settled = f"l1 (>L:{VNV_SETTLED})"
-    return " ".join([
-        f"(L:{VNV_SETTLED}, Number) sp2 (L:{VNV_ACTIVE}, Bool) ! if{{ l2 if{{ 0 (>L:{VNV_SETTLED}) }} }}",
-        f"els{{ (L:{VNV_NEXT}, Number) s1 l2 == ! if{{",
-        f"l1 l2 - {VNV_INTERVAL} > l2 and l1 {VNV_INTERVAL + _GRACE} > ! or if{{ {settled} }}",
-        f"els{{ l1 {NOW} - sp0 l0 {VNV_INTERVAL - _SETTLE_S} < l0 0 > and if{{",
-        f"l0 {VNV_INTERVAL - _GRACE} > ! if{{ {settled} }} els{{ {_ENGAGED_VS} if{{",
-        f"{_DIFFERENCE} if{{",
-        f"{_GUARDS} {_BLOCKED} {wrong_way} or if{{ {_STOP} }} els{{ l4 {_SET_VS} }} }} {settled} }} }} }} }} }} }}",
-    ])
-
-
-def follow(distances=(GPS_DISTANCE,), required=None):
-    """The recalculation after VNV, in two codes run over and over (the IFR-1's AP lights), each short enough
-    for MobiFlight's message: (watch, update). watch stops at once when the sim's clock has gone back (a flight loaded
-    at an earlier time: VNV_NEXT would otherwise lie far ahead), and from _GRACE seconds after a rate is set when VS
-    ends (the altitude captured, another mode, the autopilot off) or holds another rate than the one set (changed by
-    hand), and with a speed guard: a climb too slow levels off (0 ft/min), a descent too fast eases to 300 ft/min
-    (_GUARDS). update proposes a rate for the current deadline once it passes. Only watch sends it, after
-    checking the actual rate and autopilot state in the same code. The lights can run in either order. If watch
-    runs first it takes the proposal on its next poll. A press or a recalculation moves VNV_NEXT and invalidates
-    the old proposal. A change of selected altitude also needs a fresh proposal. Each leaves nothing on the
-    stack. The AP VS light reuses the clock (8), VS (9) and VS with AP on (2) to fit in the same message."""
-    # Compare clock + interval with the deadline to avoid subtraction rounding. Only the test for
-    # disengagement or a different rate has a grace period. A speed guard on the rate actually held
-    # acts immediately. Check a proposed reversal against the new direction too, at the time of writing.
-    watch = " ".join([
-        f"{NOW} sp8 (A:AUTOPILOT VERTICAL HOLD, Bool) s9 (A:AUTOPILOT MASTER, Bool) and sp2",
-        f"(L:{VNV_ACTIVE}, Bool) if{{ l8 {VNV_INTERVAL} + (L:{VNV_NEXT}, Number) s1 <",
-        f"l2 {_DIFFERENCE} ! and s0 ! l8 l1 {VNV_INTERVAL - _GRACE} - > and or if{{ {_STOP} }}",
-        f"els{{ l0 if{{ {_GUARDS} {_BLOCKED} if{{ l4 0 < 300 * neg {_SET_VS} {_STOP} }}",
-        f"els{{ l8 l1 > l1 (L:{VNV_DUE}, Number) == and",
-        f"{_SELECTED} (L:{VNV_TARGET}, Number) == and if{{ (L:{VNV_PROPOSED}, Number) sp4",
-        f"{_BLOCKED} s0 (L:{VNV_END}, Bool) or if{{ {_STOP} }} l0 ! if{{",
-        f"{_fly(start=False, now='l8')} }} }} }} }} }} }}",
-    ])
-    # If the rate cannot be flown, ease toward the selected altitude at 300 ft/min, or level off in a slow
-    # climb. The sign is (climb not too slow) minus (descent). Write the deadline last.
-    ease = "l0 0 > l6 ! and l0 0 < - 300 * sp4"
-    update = (f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) s8 > and if{{ "
-              f"{_rate(distances, required, _SELECTED + ' s9')} {_FLYABLE} ! if{{ {ease} 1 }} els{{ 0 }} "
-              f"(>L:{VNV_END}) l9 (>L:{VNV_TARGET}) "
-              f"l4 (>L:{VNV_PROPOSED}) l8 (>L:{VNV_DUE}) }}")
-    return watch, update
-
-
 # ---------------- the KAP 140 and the instruments round it (device 1) ----------------
-# the KAP 140 flies VS whenever it is engaged without ALT: VNV leaves ALT hold as its ALT key does, which the sim's
-# KAP140.js turns into AP_PANEL_VS_ON with the autopilot engaged. VNV sends that event itself, ahead of the rate: an
-# H: event runs in the gauge after the code's K: events, so its VS would take the present vertical speed after the
-# rate. The rate it holds is assumed to be the simulator's, which AP_VS_VAR_SET_ENGLISH sets. Behind Working Title's
-# G1000 NXi or GNS, their autopilot state manager takes AP_PANEL_VS_ON and enters VS a frame later, its VS director
-# then writing the present vertical speed over the rate (GarminAPStateManager.ts, APVSDirector.ts in
-# microsoft/msfs-avionics-mirror): VNV sets the rate again as the key is let go (to check in the sim:
-# docs/checks.md, KAP 140).
-_FROM_ALT = "(A:AUTOPILOT ALTITUDE LOCK, Bool) and if{ 0 (>K:AP_PANEL_VS_ON) }"
-KAP140_VS = f"(A:AUTOPILOT MASTER, Bool) {_FROM_ALT}"
-
-
-def KAP140_VNV(**kwargs):    # named as the other autopilots' VNV
-    """VNV's entry, of the distances and required rate (part.compose): VS and the rate pressed, the rate again let go"""
-    return {"press": descent(before=KAP140_VS, **kwargs), "release": descent(**kwargs)}
-
-
-def kap140_push(flag, tap, distances, required):
-    """The IFR-1 AP push. The flag is 1 until the hold fires, then the deadline of a successful
-    start, or 0 if cancelled or refused. A long release can beat MobiFlight's timer. Start once in
-    that case. Otherwise only repeat the rate of this hold, before settle() takes over, without
-    restarting VNV or postponing its next check. Register 9 survives _rate()."""
-    read, clear = f"(L:{flag}, Number)", f"0 (>L:{flag})"
-    remember = f"(L:{VNV_NEXT}, Number) (>L:{flag})"
-    start = _fly(KAP140_VS)
-    rate = _rate(distances, required)
-    hold = f"{read} 1 == if{{ {clear} {rate} {_FLYABLE} if{{ {start} {remember} }} }}"
-    # Keep the press mark on the stack through _rate(). After the first second settle() owns
-    # any correction, so releasing a long hold cannot overwrite an already settled rate.
-    retry = (f"l9 (L:{VNV_NEXT}, Number) == (L:{VNV_ACTIVE}, Bool) and (A:AUTOPILOT MASTER, Bool) s2 and "
-             f"l4 (L:{VNV_RATE}, Number) == and "
-             f"l9 {NOW} s8 - {VNV_INTERVAL - _SETTLE_S} > and l8 {VNV_INTERVAL} + l9 < ! and")
-    long = (f"{read} s9 {clear} {rate} 1 == s7 {retry} or {_FLYABLE} and if{{ "
-            f"l7 if{{ l2 {_FROM_ALT} 1 (>L:{VNV_ACTIVE}) l8 {VNV_INTERVAL} + (>L:{VNV_NEXT}) "
-            f"l4 (>L:{VNV_RATE}) }} l4 {_SET_VS} }}")
-    return {"press": f"1 (>L:{flag})", "hold": hold, "long": long,
-            "release": f"{read} 1 == if{{ {tap} }} {clear}"}
-
 
 # The KAP 140 comes in two kinds, each deaf to the other's H: events. The sim's KAP140.js takes a key as
 # KAP140_Push_<KEY> and the knob as KAP140_Knob_Inner_INC and the like. The newer one, as in WB Sim's Cessna 172
@@ -574,16 +379,16 @@ AUDIO = {
 }
 
 
-def cockpit(key, name, knobs):
+def cockpit(key, name, course, knobs):
     """A cockpit part: the ALT/HDG knob with SHIFT (knobs), the audio panel, transponder and lighting, and the
-    radios and ADF of both units (an aircraft's own lights go over it in its profile: compose(rows=))"""
+    radios and ADF of both units (an aircraft's own lights go over it in its profile: compose(rows=)); course: the
+    course its course knob sets, in words (Part.COURSE)"""
     device = {1: {**knobs, **AUDIO, **SQUAWK, **LIGHTS, **RADIO[1], **ADF}, 2: {**RADIO[2], **ADF}}
     unmapped = {1: {**LIGHTS_UNMAPPED, **RADIO_UNMAPPED}, 2: dict(RADIO_UNMAPPED)}
-    return part(key, name, "cockpit", device, unmapped)
+    return part(key, name, "cockpit", device, unmapped, COURSE=course)
 
 
 # the autopilot and cockpit parts round the KAP 140, as in the Cessna 172 Skyhawk Classic and Carenado's C182T; VNV
-# and SHIFT, VNV are the vertical speed calculator, of the distances the part reads alone (part.alone) or in a profile
-# (part.compose)
+# and SHIFT, VNV are the vertical speed calculator, of the distances the profile reads (model.compose)
 KAP140_AUTOPILOT = part("kap140", "KAP 140", "autopilot", {1: KAP140}, {1: KAP140_UNMAPPED}, VNV=KAP140_VNV)
-BENDIX_KING = cockpit("bendix-king", "Bendix/King", NAV1_KNOBS)
+BENDIX_KING = cockpit("bendix-king", "Bendix/King", "NAV 1 course", NAV1_KNOBS)

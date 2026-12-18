@@ -7,13 +7,15 @@ import json
 import os
 import re
 import shlex
+import tomllib
 
 import pytest
 
-from conftest import ROOT
 from mobiflight import __main__ as cli
-from mobiflight import cards, ifr1
-from mobiflight.families import FAMILIES, parts
+from mobiflight import ifr1, pages
+from mobiflight.families import FAMILIES, shared, vnv
+from mobiflight.ifr1 import autopilots
+from tests.common import FAMILY, ROOT
 
 # the pages by their paths from the repository's folder with "/", as the docs link them, on Windows too
 PAGES = sorted(os.path.relpath(p, ROOT).replace(os.sep, "/")
@@ -68,7 +70,7 @@ def test_every_reference_link_has_its_definition(page):
 
 @pytest.mark.parametrize("template", TEMPLATES)
 def test_every_link_of_a_template_to_the_docs_reaches_its_file_and_heading(template):
-    links = re.findall(rf"{re.escape(cards.REPO)}/blob/main/([^\s#)]+)(?:#([\w-]+))?", raw(template))
+    links = re.findall(rf"{re.escape(pages.home.REPO)}/blob/main/([^\s#)]+)(?:#([\w-]+))?", raw(template))
     for path, anchor in links:
         assert os.path.exists(os.path.join(ROOT, path)), (template, path)
         if anchor:
@@ -76,14 +78,14 @@ def test_every_link_of_a_template_to_the_docs_reaches_its_file_and_heading(templ
 
 
 def test_a_template_links_the_docs():
-    assert any(f"{cards.REPO}/blob/main/docs/" in raw(template) for template in TEMPLATES)
+    assert any(f"{pages.home.REPO}/blob/main/docs/" in raw(template) for template in TEMPLATES)
 
 
 # the delays and periods the docs give, in seconds, by the code that has them, and a page that must give each: the
 # hold (and the first hold of COM1's and COM2's ⇆), the talk hold of COM1's and COM2's ⇆ (the 2 s of a GTN's HOME
 # held, which TDS's GTN times itself, too), the AP rings' window and VNV's recalculation
 SECONDS = {ifr1.HOLD_MS / 1000: "docs/controls.md", ifr1.TALK_MS / 1000: "docs/controls.md",
-           ifr1.WINDOW_S: "docs/controls.md", parts.VNV_INTERVAL: "docs/vnv-bonanza.md"}
+           autopilots.WINDOW_S: "docs/controls.md", vnv.VNV_INTERVAL: "docs/vnv-bonanza.md"}
 # the pages that name the MobiFlight version the profiles need
 MOBIFLIGHT = ("README.md", "docs/setup.md", "docs/controls.md", "docs/checks.md", ".github/ISSUE_TEMPLATE/device.yml")
 
@@ -103,8 +105,23 @@ def test_the_docs_name_one_version_of_mobiflight():
     assert len(set.union(*versions.values())) == 1, versions
 
 
+def test_the_oldest_python_is_one_everywhere():
+    # pyproject.toml's requires-python, which the lints take, is the version the package checks for, the oldest the
+    # build workflow tests on and the one the docs name
+    project = tomllib.loads(raw("pyproject.toml"))
+    oldest = project["project"]["requires-python"].removeprefix(">=")
+    major, minor = map(int, oldest.split("."))
+    assert project["tool"]["ruff"]["target-version"] == f"py{major}{minor}"
+    assert project["tool"]["pyright"]["pythonVersion"] == oldest
+    assert f"sys.version_info < ({major}, {minor})" in raw("mobiflight/__init__.py")
+    assert f"needs Python {oldest} or newer" in raw("mobiflight/__init__.py")
+    assert f"Python {oldest} or newer" in raw("docs/development.md")
+    matrices = re.findall(r"python: \[([^\]]*)\]", raw(".github/workflows/build.yml"))
+    assert matrices and all(m.split(",")[0].strip().strip('"') == oldest for m in matrices), matrices
+
+
 # a placeholder of the docs' command lines, and a value of it the command takes
-PLACEHOLDERS = {"CODE": "1200", "JS-GUID": "JS-00000000-0000-0000-0000-000000000000"}
+PLACEHOLDERS = {"CODE": "1200", "JS-GUID": "JS-00000000-0000-0000-0000-000000000000", "DIR": "."}
 
 
 def commands():
@@ -134,7 +151,7 @@ def holds_table():
 
 def test_the_controls_name_every_profiles_holds():
     # a key's hold: sent on a hold of its own, which sends otherwise than its tap (as the cheat sheet has it,
-    # ifr1_grid.Grid.key())
+    # pages.grid.Grid.key())
     def held(one, button):
         used = one.USES.get(button, {})
         hold, key = used.get("hold"), used.get("key")
@@ -156,4 +173,26 @@ def test_the_vfr_codes_items_are_the_ones_setup_names(key):
     items = ifr1.project(ifr1.build(key))["ConfigFiles"][0]["ConfigItems"]
     for name in named:
         [item] = [i for i in items if i["Name"].startswith(f"{name}, ")]
-        assert json.dumps(item).count(parts.VFR) == 1 and parts.VFR in json.dumps(item["button"]["onRelease"])
+        assert json.dumps(item).count(shared.VFR) == 1 and shared.VFR in json.dumps(item["button"]["onRelease"])
+
+
+CARDS_ZIP = "avionics-panel-ifr1-cards.zip"          # as the build names it (.github/workflows/build.yml)
+SITE = "https://saschagrunert.de/ifr1-mobiflight/"   # the repository's GitHub Pages, under the owner's domain
+
+
+@FAMILY
+def test_the_readme_links_every_profiles_download(key):
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        page = f.read()
+    assert f"{pages.home.REPO}/releases/download/rolling/{ifr1.filename(key)}" in page
+    assert f"{pages.home.REPO}/releases/download/rolling/{CARDS_ZIP}" in page
+    for kind in ("card", "sheet"):                                   # on Pages (the build's pages-pack)
+        assert f"{SITE}avionics-panel-ifr1-{key}-{kind}.html" in page
+
+
+def test_the_readme_links_no_profile_that_is_gone():
+    # the build deletes a removed profile's project from the latest build, so its row would link nothing
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        page = f.read()
+    linked = re.findall(r"avionics-panel-ifr1-([a-z0-9-]+?)(?:-card|-sheet)?\.(?:mfproj|html)", page)
+    assert linked and set(linked) <= set(FAMILIES), sorted(set(linked) - set(FAMILIES))

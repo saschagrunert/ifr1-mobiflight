@@ -3,18 +3,18 @@
 Ready MobiFlight projects that turn the Octavi IFR-1, a desktop knob and key box with eight modes, into the
 controls of several aircraft and avionics in MSFS 2024. All you need is the IFR-1 and MobiFlight 11.3.1.5 or
 newer on Windows. The profiles began as translations of those of the [Avionics Panel][panel], a separate
-home-built panel, whose name stays in the files' and projects' names: you do not need one. Only the Bonanza's
-VNV has been flown on the device yet: what to try first is in [To check on the device](docs/checks.md), and a
-[report][report] of what works and what does not is welcome.
+home-built panel, whose name stays in the files' and projects' names: you do not need one. Most of the profiles
+are not yet tried on the device: [To check on the device](docs/checks.md) says what has been flown and what to
+try first, and a [report][report] of what works and what does not is welcome.
 
 ## Downloads
 
 One project per profile, from the release [Latest build][rolling]: an aircraft's own, or one for any aircraft
-with those avionics, which names the aircraft it was built and checked with. Each comes with a cheat sheet (the
-IFR-1 with what every control does in plain words) and a card (every event and variable a control sends), to
-print in landscape on A4 or Letter at 100 %. All of them are also on [one page][pages] and in
-[avionics-panel-ifr1-cards.zip][cards]. On a phone, use the links above the controls to jump to a group.
-Select **Diagram** on the cheat sheet to see the device and scroll around it.
+with those avionics, which names the aircraft it was built with. Each comes with a cheat sheet (the IFR-1 with
+what every control does in plain words) and a card (every event and variable a control sends), to print in
+landscape on A4 or Letter at 100 %. All of them are also on [one page][pages] and in
+[avionics-panel-ifr1-cards.zip][cards]. On a phone, the cheat sheet's links at the top (Modes, Right keys,
+Bottom row) jump to a group. Select **Diagram** there to see the device and scroll around it.
 
 | Profile | Project | Cheat sheet | Card |
 | --- | --- | --- | --- |
@@ -28,10 +28,11 @@ Select **Diagram** on the cheat sheet to see the device and scroll around it.
 
 ## Quick start
 
-1. Install MobiFlight 11.3.1.5 or newer, and its WASM module when it offers it (with the sim closed).
-2. Quit Octavi's own plugin and configuration tool: only one program can open the IFR-1.
-3. Plug in the IFR-1 and open the project in MobiFlight (File, Open). It binds to the IFR-1 by itself.
-4. Start a flight with the avionics on and choose Run: in COM1, one detent of the inner ring steps COM 1's
+1. Download your aircraft's project from the Project column above, or the one in the row of its avionics.
+2. Install MobiFlight 11.3.1.5 or newer, and its WASM module when it offers it (with the sim closed).
+3. Quit Octavi's own plugin and configuration tool: only one program can open the IFR-1.
+4. Plug in the IFR-1 and open the project in MobiFlight (File, Open). It binds to the IFR-1 by itself.
+5. Start a flight with the avionics on and choose Run: in COM1, one detent of the inner ring steps COM 1's
    standby frequency. Save the project, so that MobiFlight keeps the binding.
 
 For another VFR code than 7000 and what to do when nothing happens: [Setting up](docs/setup.md).

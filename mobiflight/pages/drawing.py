@@ -1,6 +1,6 @@
-"""The IFR-1's cheat sheet of a profile as a drawing (ifr1_card.page(words=True)): the IFR-1 in the middle, to scale
+"""The IFR-1's cheat sheet of a profile as a drawing (render.page(words=True)): the IFR-1 in the middle, to scale
 from a photo of the device, and round it a box of plain words for each mode key, each key, the knob and ⇆, with a
-leader line from the box to its control. The words are the cheat sheet's (ifr1_grid.Grid with words); this module
+leader line from the box to its control. The words are the cheat sheet's (Grid with words); this module
 lays them out.
 
 Where the boxes go: the knob, ⇆ and the left column of mode keys but COM1 (NAV1, FMS1, AP) on the left; COM1, COM2 and
@@ -13,9 +13,10 @@ tests.
 import html
 from html.parser import HTMLParser
 
-from mobiflight import ifr1, ifr1_grid
+from mobiflight import ifr1
 from mobiflight.ifr1 import RIGHT_KEYS
-from mobiflight.ifr1_grid import BOTTOM, SHIFTS
+from mobiflight.pages import common
+from mobiflight.pages.grid import BOTTOM, NBSP, SHIFTS, TITLES, Grid, hold_rules, like_text, listed
 
 # ---------------- the device, in mm from its top left corner (y down), measured on Octavi's top-down photo ----------
 # (octavi.net/ifr-1) with its width taken as 110: the device is 112 x 74 mm, so the drawing is 2 % small throughout
@@ -80,12 +81,19 @@ SIDES = {side: sorted((c for c, (s, _) in ROUTES.items() if s == side), key=lamb
          for side, axis in (("left", 1), ("top", 0), ("right", 1), ("bottom", 0))}
 
 
-# ---------------- the page, in SVG units (px), as wide as the page's body (ifr1_card.STYLE) ----------------
+# the drawing's line above the device, and the list's for a screen, where shifted names are blue alone
+INTRO = ("Blue and underlined: the shifted mode (knob push) and, in FMS1 and FMS2, the bottom row's keys (the blue "
+         "legends). A ring: clockwise / counter-clockwise where they differ.")
+SCREEN_INTRO = INTRO.replace("Blue and underlined", "Blue")
+NOTHING = " \"nothing\": the profile sends nothing for it, for the reason below."     # where a reason is below
+
+# ---------------- the page, in SVG units (px), as wide as the page's body (render.SHEET_STYLE) ----------------
 W = 1600
 S = 5.2                              # px per mm on the device
 FONT = "Arial, 'Liberation Sans', Helvetica, sans-serif"
-# text on white 4.5:1 or more (WCAG); BLUE and MUTED apart in grey too, as printed in black and white
-INK, MUTED, BLUE, LINE = "#132d42", "#4b6170", "#114f91", "#357579"
+# text on white 4.5:1 or more (WCAG, common.PALETTE); BLUE and MUTED apart in grey too, as printed in black and white
+INK, MUTED, BLUE, AMBER = (common.PALETTE[name] for name in ("ink", "soft", "blue", "amber"))
+LINE = "#357579"
 LEGEND = "#9ccfff"                   # the device's blue legends, 4.5:1 or more on its glossy band and its body
 TEXT_PX, TITLE_PX, LINE_H, PAD = 12.5, 13.5, 15, 6
 BASELINE = 10                        # a box's first line's baseline under its padding
@@ -101,12 +109,15 @@ HEAD_Y, HEAD_PX = 18, 12             # the legend line's baseline and size
 TITLE_BOTTOM = 30                    # the legend line ends here (the page's header has the title)
 SLACK = 4                            # px a line keeps free in its box, for kerning and hinting width() leaves out
 SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-# the text of a run, by style (_Cell): its colour, and its weight or slant where not the line's
-FILLS = {"title": INK, "blue": BLUE, "label": INK, "ink": INK, "muted": MUTED, "off": MUTED}
+# the text of a run, by style (_Cell): its colour, and its weight or slant where not the line's; "tag" the words
+# before a part of a cell ("tap:", "⇆ held:"), bold in the colour the page gives them
+FILLS = {"title": INK, "blue": BLUE, "label": INK, "ink": INK, "tag": AMBER, "off": MUTED}
 # a blue run underlined too: bold blue prints near the bold black labels in grey
 ATTRS = {"label": ' font-weight="bold"', "blue": ' font-weight="bold" text-decoration="underline"',
-         "off": ' font-style="italic"'}
-BOLD = ("title", "label", "blue")
+         "tag": ' font-weight="bold"', "off": ' font-style="italic"'}
+BOLD = ("title", "label", "blue", "tag")
+# the box titles' tints, by the box: the knob's and ⇆'s amber, the bottom row's blue, the rest the page's tint
+TINTS = {"KNOB": "amber-tint", "SWAP": "amber-tint", "B_": "blue-tint"}
 # a character's rough advance in em (regular, bold), the wider of Arial's and DejaVu Sans's, by kind: the first
 # group that has it, else a capital, a digit, beyond ASCII (as → and ⇆), or the rest (a small letter, mostly)
 EMS = ((" \u00a0", 0.35, 0.35), ("ijl.,;:'|", 0.35, 0.4), ("frt()-/!", 0.43, 0.49), ("#&+<=>^~", 0.84, 0.88),
@@ -131,18 +142,26 @@ def _clamp(value, lo, hi):
     return min(max(value, lo), hi)
 
 
+VOID = ("br", "wbr", "img", "hr")                # tags without an end tag
+
+
 class _Cell(HTMLParser):
-    """A cell of ifr1_grid.Grid (a little HTML) as runs of (text, style): "ink", "muted" (<i>), "off" (nothing)"""
+    """A cell of grid.Grid (a little HTML) as runs of (text, style): "ink", "tag" (<i>), "off" (nothing, its
+    reason's number a link)"""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.runs, self.stack = [], ["ink"]
 
     def handle_starttag(self, tag, attrs):
-        self.stack.append("off" if tag == "span" else "sup" if tag == "sup" else "muted")
+        if tag in VOID:
+            return
+        styles = {"span": "off", "sup": "sup", "i": "tag"}
+        self.stack.append(styles.get(tag, self.stack[-1]))      # a link keeps the style round it
 
     def handle_endtag(self, tag):
-        self.stack.pop()
+        if tag not in VOID:
+            self.stack.pop()
 
     def handle_data(self, data):
         style = self.stack[-1]
@@ -189,13 +208,13 @@ def wrap(row_runs, room):
 
 def boxes_of(ifr1_profile):
     """{callout: (title, [(label, cell HTML, label colour)])}, and the Grid that numbered the reasons: what each
-    box says, from the cheat sheet's cells (ifr1_grid.Grid with words)"""
-    grid = ifr1_grid.Grid(ifr1_profile, words=True)
-    shifts = ifr1_grid.listed([f"{m} to {SHIFTS[m]}" for m in ifr1.SHIFTED])
-    out = {"KNOB": ("Knob", [
-        ("", (f"Its rings and push do what each mode key's box says. The push shifts {shifts}, the blue legends "
-              "over their keys, and back"), INK)]),
-        "SWAP": ("⇆", [("", f"What each mode key's box says. {html.escape(ifr1_grid.hold_rules())}", INK)])}
+    box says, from the cheat sheet's cells (Grid with words)"""
+    grid = Grid(ifr1_profile, words=True)
+    shifts = listed([f"{m} to {SHIFTS[m]}" for m in ifr1.SHIFTED])
+    out: dict[str, tuple[str, list]] = {"KNOB": ("Knob", [
+        ("", html.escape(f"Its rings and push do what each mode key's box says. The push shifts {shifts}, the blue "
+                         "legends over their keys, and back"), INK)]),
+        "SWAP": ("⇆", [("", f"What each mode key's box says. {html.escape(hold_rules())}", INK)])}
 
     def mode_rows(mode, colour):
         outer, inner = grid.rings(mode)
@@ -210,9 +229,9 @@ def boxes_of(ifr1_profile):
                 rows += mode_rows(f"{mode}^", BLUE)
             out[mode] = (grid.title(mode), rows)
     for key in RIGHT_KEYS:
-        out[key] = (ifr1_grid.TITLES.get(key, key), [("FMS1", grid.key(f"Button_FMS1_{key}"), INK),
+        out[key] = (TITLES.get(key, key), [("FMS1", grid.key(f"Button_FMS1_{key}"), INK),
                                                       ("FMS2", grid.key(f"Button_FMS2_{key}"), INK),
-                                                      ("other modes", html.escape(ifr1_grid.like_text()), INK)])
+                                                      ("other modes", html.escape(like_text()), INK)])
     for white, blue in BOTTOM:
         out[f"B_{white}"] = (f"{white} / {blue}", [
             ("other modes", grid.key(f"Button_AP_{white}"), INK),
@@ -234,11 +253,11 @@ class Sheet:
 
     def controls(self):
         """A reflowable version of the same boxes, for all screen widths and screen readers."""
-        out = ['<div class="controls">', f'<p>{html.escape(INTRO)}</p>']
+        out = ['<div class="controls">', f'<p>{html.escape(SCREEN_INTRO)}</p>']
         for key, (title, rows) in self.texts.items():
-            out.append(f'<section id="{key}"><h2>{html.escape(title)}</h2>')
+            out.append(f'<section id="{key}"><h2>{common.spoken(title)}</h2>')
             for label, cell, colour in rows:
-                label = html.escape(label)
+                label = common.spoken(label)
                 if cell is None:
                     out.append(f'<h3 class="shift">{label}</h3>')
                 else:
@@ -276,7 +295,7 @@ class Sheet:
         self.out.append(f'<rect x="{x:.1f}" y="{top:.1f}" width="{w:.1f}" height="{h:.1f}" rx="6" fill="#ffffff" '
                         'stroke="#bdcfd5"/>')
         # A tinted title band leaves the original text baselines and line routes intact.
-        tint = "#fcebd2" if callout in ("KNOB", "SWAP") else "#e2edf7" if callout.startswith("B_") else "#dcf1ed"
+        tint = common.PALETTE[next((t for c, t in TINTS.items() if callout.startswith(c)), "tint")]
         self.out.append(f'<path d="M{x + 1:.1f},{top + 20:.1f} v-14 q0,-5 5,-5 h{w - 12:.1f} q5,0 5,5 v14 Z" '
                         f'fill="{tint}"/>')
         for i, (line, weight, px) in enumerate(lines):
@@ -440,18 +459,16 @@ class Sheet:
         self._sides(side_w, bottom_top)
         self._bottom(bottom_lines, bottom_top, bottom_w)
         height = bottom_top + max(self.height(lines) for lines in bottom_lines.values()) + MARGIN
+        intro = INTRO + (NOTHING if self.grid.reasons else "")
+        if width(intro, HEAD_PX) > W - 2 * MARGIN:
+            raise ValueError(f"the drawing's line above the device is wider than the page: {intro!r}")
         head = [(f'<text x="{W / 2:.1f}" y="{HEAD_Y}" font-size="{HEAD_PX}" fill="{MUTED}" text-anchor="middle">'
-                 f'{html.escape(INTRO + (NOTHING if self.grid.reasons else ""))}</text>')]
+                 f'{html.escape(intro)}</text>')]
         body = "\n".join(head + self.out)
         label = html.escape(f"The Octavi IFR-1 with what each control does in the profile {self.p.NAME}", quote=True)
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height:.0f}" font-family="{FONT}" '
                 f'role="img" aria-label="{label}">\n<title>{label}</title>\n'
                 f'<rect class="paper" width="{W}" height="{height:.0f}" fill="#f5f9fa"/>\n{body}\n</svg>\n')
-
-
-INTRO = ("Blue and underlined: the shifted mode (knob push), and in FMS1 and FMS2 the bottom row's keys, as the blue "
-         "legends.  A ring: clockwise / counter-clockwise where they differ.")
-NOTHING = "  \"nothing\": the profile sends nothing for it, for the reason below."     # where a reason is below
 
 
 def plain(ifr1_profile):
@@ -462,7 +479,7 @@ def plain(ifr1_profile):
     for callout, (title, rows) in texts.items():
         out[callout] = [title] + [(label if cell is None else
                                    (f"{label}: " if label else "") + "".join(t for t, _ in runs(cell)))
-                                  .replace(ifr1_grid.NBSP, " ") for label, cell, _ in rows]
+                                  .replace(NBSP, " ") for label, cell, _ in rows]
     return out
 
 

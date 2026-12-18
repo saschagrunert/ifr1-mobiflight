@@ -1,15 +1,16 @@
-"""The grid of an IFR-1 profile's controls, which its quick-reference card and cheat sheet print (ifr1_card.py,
-ifr1_sheet.py): what each ring, push and key sends, as MobiFlight lists the item (profile.label()) or in a few words
-(the panel's cheat sheet words, sheet_text.SHEETS, for the panel button it sends, words of its own for the rings the
+"""The grid of an IFR-1 profile's controls, which its quick-reference card and cheat sheet print (render.py,
+drawing.py): what each ring, push and key sends, as MobiFlight lists the item (families.label()) or in a few words
+(the panel's cheat sheet words, wording.WORDS, for the panel button it sends, words of its own for the rings the
 IFR-1 turns otherwise than the panel, words_of(), and an Own code's name for code no panel button sends), "nothing"
 and the number of its reason for a control that sends nothing; and the rules of ⇆ and of a held key both pages state.
 """
 import html
 import re
 
-from mobiflight import card, ifr1, profile, sheet
-from mobiflight.families import FAMILIES, parts
-from mobiflight.sheet_text import SHEETS
+from mobiflight import families, ifr1
+from mobiflight.families import FAMILIES, shared
+from mobiflight.pages import common, panel
+from mobiflight.pages.wording import WORDS
 
 NBSP = "\u00a0"
 _UNIT = re.compile(r"(\d) (s|ft|kt|%)(?!\w)")
@@ -36,8 +37,8 @@ def hold_rules():
     return (f"⇆ in {listed(ifr1.MODIFIED)}, held while turning a ring (press ⇆ first, then turn): the ring does what "
             "follows \"⇆ held\", and ⇆ sends nothing; otherwise ⇆ sends its tap when let go, however long it was "
             f"held (in {listed(ifr1.QUICK)} only within {hold}). A key with a hold sends its tap when let go, and its "
-            f"hold at once when held {hold}; ⇆ in COM1 and COM2 its hold when let go after {hold}, and its {talk} "
-            "hold at once.")
+            f"hold at once when held {hold}. ⇆ in COM1 and COM2 sends its hold when let go after {hold}, and its "
+            f"{talk} hold at once when held {talk}.")
 
 
 # the device's legends: the blue one over each mode key with a shift, its shifted mode; the keys on the right as the
@@ -53,19 +54,20 @@ MODES = (*((mode, mode) for mode in ifr1.MODES),
 # which does there what it does in FMS1 or FMS2: like_text())
 KEYS = (*((TITLES.get(key, key), key, None) for key in ifr1.RIGHT_KEYS),
         *((f"{white} / {blue}", blue, white) for white, blue in BOTTOM))
-# the units of the navigators of both units, and of the Bonanza's tablet selections, by name (the navigators of one
-# unit by their part's NAME)
-UNIT_NAMES = {"navigator-g1000": {1: "MFD", 2: "PFD"}, "navigator-g3x": {1: "PFD", 2: "MFD"},
-              "navigator-black-square-bonanza-unit1": {1: "primary: GNS 530, GTN 750 or KLN 90B"},
-              "navigator-black-square-bonanza-unit2": {2: "secondary: GNS 430 or GTN 650"}}
-# the panel's words for a key of both units that name unit 1's navigators, for unit 2 (FMS2 or FMS1)
-UNIT2_WORDS = {"black-square-bonanza": {"CDI": "GNS 430 CDI: GPS or VLOC", "MENU": "MENU"}}
-# the course of the IFR-1's CRS1, by the cockpit part
-COURSE = {"g1000": "course of the CDI (PFD CRS knob)", "g3x": "course of the CDI", "bendix-king": "NAV 1 course"}
 # the panel's words name its unit 1, which the IFR-1's boxes say by FMS1 and FMS2
 _PANEL_UNIT = re.compile(r" \(unit \d\)|, unit \d(?=\))")
-# an Own's name that says too little in a box of its own, by the profile: the EDM 800's holds (ifr1.bonanza_extra())
-OWN_WORDS = {("black-square-bonanza", "long press"): "EDM 800 long press"}
+# the columns of the modes and the keys, as the card's head and a stacked row's labels on a narrow screen name them
+MODE_COLUMNS = (f"Outer ring {common.TURN}", f"Inner ring {common.TURN}", "Knob push", "⇆")
+KEY_COLUMNS = (*ifr1.FMS_MODES, "Every other mode")
+_DEGREES = re.compile(r"(.*\D)(\d+)°")
+
+
+def times_words(text, count):
+    """A step's words sent count times at once: its degrees multiplied ("heading bug 1°" ten times: 10°), else
+    ×count after them"""
+    if degrees := _DEGREES.fullmatch(text):
+        return f"{degrees[1]}{int(degrees[2]) * count}°"
+    return f"{text}{NBSP}×{count}"
 
 
 def like_text():
@@ -75,10 +77,11 @@ def like_text():
 
 
 def unit_name(family, unit):
-    """What a unit of the profile is ("PFD", "GNS 430")"""
-    for part in family.PARTS:
-        if part in UNIT_NAMES and unit in UNIT_NAMES[part]:
-            return UNIT_NAMES[part][unit]
+    """What a unit of the profile is ("PFD", "GNS 430"): its navigator's SCREENS, else the navigator of the unit
+    alone by its NAME"""
+    for p in family.PIECES:
+        if p.KIND == "navigator" and unit in p.SCREENS:
+            return p.SCREENS[unit]
     return next(p.NAME for p in family.PIECES if p.KIND == "navigator" and (unit,) == p.UNITS)
 
 
@@ -89,16 +92,17 @@ def _radio(device, kind):
 
 def words_of(key):
     """{(device, panel button): words} for the IFR-1's rows of this profile: the panel's cheat sheet words of the
-    control the button belongs to (sheet.CONTROLS), the rings the IFR-1 turns otherwise than the panel by its own
+    control the button belongs to (panel.CONTROLS), the rings the IFR-1 turns otherwise than the panel by its own
     words; a ring's own words under its _UP name stand for its _DN too"""
-    texts = SHEETS[key]
+    words = WORDS[key]
+    texts = words.SHEET
     family = FAMILIES[key]
-    course = COURSE[ifr1.part(family, "cockpit")]
+    course = next(p.COURSE for p in family.PIECES if p.KIND == "cockpit")       # what CRS1 sets
     out = {}
-    for control, buttons in sheet.CONTROLS.items():
+    for control, buttons in panel.CONTROLS.items():
         for button in buttons:
             out[1, button] = out[2, button] = texts.get(control)
-    for button, text in UNIT2_WORDS.get(key, {}).items():
+    for button, text in words.UNIT2.items():
         out[2, button] = text
     for device in (1, 2):               # the panel's amber legend names its key, which the IFR-1's "hold:" says
         if out.get((device, "MAP")):
@@ -126,54 +130,47 @@ def words_of(key):
     return out
 
 
-def vfr_code(ifr1_profile):
-    """The squawk the profile's VFR toggle sets, as four digits (parts.vfr(), whose code starts with it); None for a
-    profile without one"""
-    return next((f"{int(u.entry.split()[0]):04d}" for used in ifr1_profile.USES.values() for u in used.values()
-                 if u.source == ifr1.Panel(1, "VFR") and parts.vfr_toggle(u.entry)), None)
-
-
-class Grid(card.Reasons):
+class Grid(common.Reasons):
     """The grid of a profile's IFR-1 controls; knob(), key() and push() give a cell's text as HTML from the Uses of
     its buttons (a ring's one per way: ↻ then ↺), the reasons of what sends nothing numbered as they come"""
 
     def __init__(self, ifr1_profile, words=False):
         super().__init__()
         self.p = ifr1_profile
-        self.words = words_of(ifr1_profile.KEY) if words else None
-        code = vfr_code(ifr1_profile)
-        if self.words and code not in (None, parts.VFR):         # the panel's words say the default code
-            self.words = {at: text and text.replace(f"squawk {parts.VFR}", f"squawk {code}")
-                          for at, text in self.words.items()}
+        said = words_of(ifr1_profile.KEY) if words else None
+        code = said and ifr1_profile.VFR
+        if said and code and code != shared.VFR:                   # the panel's words say the default code
+            said = {at: text and text.replace(f"squawk {shared.VFR}", f"squawk {code}") for at, text in said.items()}
+        self.words = said
 
     def own(self, source):
-        """An Own's words"""
-        return unbroken(OWN_WORDS.get((self.p.KEY, source.name), source.name))
+        """An Own's words: BARO's ten steps at once (ifr1.baro_coarse()) in the words of one step, ten times"""
+        if source.name == ifr1.BARO_COARSE and self.words is not None:
+            return times_words(self.words[1, "BARO_UP"], ifr1.TENFOLD_STEPS)
+        return unbroken(WORDS[self.p.KEY].OWN.get(source.name, source.name))
+
+    def text(self, use, at_once):
+        """What a Use that sends something sends, as text: its words or its label"""
+        source = use.source.panel if isinstance(use.source, ifr1.Times) else use.source   # so many times at once
+        count = use.source.count if isinstance(use.source, ifr1.Times) else 1
+        if self.words is None:
+            text = families.label(ifr1.tapped(use.entry)) if at_once else common.describe(use.entry)
+            return f"{text}{NBSP}×{count}" if count > 1 else text
+        if isinstance(source, ifr1.Plus):                         # the panel's words, then the IFR-1's own
+            device, button = source.panel
+            sent = button in FAMILIES[self.p.KEY].DEVICE[device]  # the panel's words only where it sends
+            return "; ".join(filter(None, (self.words[device, button] if sent else None, self.own(source.own))))
+        text = self.own(source) if isinstance(source, ifr1.Own) else self.words[source.device, source.button]
+        if not text:
+            raise ValueError(f"{self.p.KEY}: no words for {source}, which the profile maps")
+        return times_words(text, count) if count > 1 else text
 
     def say(self, use, at_once=False):
         """What one Use sends, as HTML: its words or its label, or nothing with its reason; at_once: as the IFR-1
         sends it on one event (ifr1.tapped()), a key's press and release together"""
         if use.entry is None:
             return self.nothing(use.reason) if use.reason else None
-        repeats = isinstance(use.source, ifr1.Times)                       # a step sent so many times at once
-        times = f"{NBSP}×{use.source.count}" if repeats else ""
-        if self.words is not None:
-            if isinstance(use.source, ifr1.Own):
-                return html.escape(self.own(use.source))
-            if isinstance(use.source, ifr1.Plus):                 # the panel's words, then the IFR-1's own
-                device, button = use.source.panel
-                sent = button in FAMILIES[self.p.KEY].DEVICE[device]  # the panel's words only where it sends
-                panel = self.words[device, button] if sent else None
-                return html.escape("; ".join(filter(None, (panel, self.own(use.source.own)))))
-            source = use.source.panel if repeats else use.source
-            if isinstance(source, ifr1.Own):                 # the IFR-1's own, so many times (the autopilot's rings)
-                return html.escape(self.own(source) + times)
-            text = self.words[source.device, source.button]
-            assert text, (self.p.KEY, source)          # a mapped control has words (tests/test_ifr1.py)
-            return html.escape(text + times)
-        if at_once:
-            return html.escape(profile.label(ifr1.tapped(use.entry)) + times)
-        return html.escape(card.describe(use.entry) + times)
+        return html.escape(self.text(use, at_once))
 
     def ways(self, used, use, mapped=False):
         """The texts of one use of a pair of buttons (↻, ↺) joined, one text where both say the same; None where
@@ -210,7 +207,7 @@ class Grid(card.Reasons):
 
         def sends(u):                                        # a hold that does more than the tap
             return u is not None and u.entry is not None and (key is None or u.entry != key.entry)
-        if longer is not None and not sends(hold):           # the longer hold in its place (ifr1.holds())
+        if longer is not None and not sends(hold):           # the longer hold in its place (ifr1.hold_codes())
             hold, longer = longer, None
         bezel = used.get("bezel")
         if bezel is not None and bezel.entry is None:
@@ -229,7 +226,7 @@ class Grid(card.Reasons):
     def push(self, mode):
         """The knob push: CRSR, or MobiFlight's shift in a mode that has one"""
         if mode.rstrip("^") in ifr1.SHIFTED:
-            return "shift: back to " + mode.rstrip("^") if mode.endswith("^") else "shift: " + dict(MODES)[mode + "^"]
+            return f"back to {mode.rstrip('^')}" if mode.endswith("^") else f"shift to {SHIFTS[mode]}"
         return self.key(f"Button_{mode}_CRSR")
 
     def title(self, mode):
@@ -247,15 +244,14 @@ class Grid(card.Reasons):
     def cell(label, text, span=1):
         """Keep a visible column label when each row stacks on a narrow screen."""
         rows = f' rowspan="{span}"' if span > 1 else ""
-        return f'<td{rows} data-label="{label}"><span>{text}</span></td>'
+        return f'<td{rows} data-label="{html.escape(label, quote=True)}"><span>{text}</span></td>'
 
     def modes(self):
         """The modes' rows, as HTML"""
         rows = []
         for mode, _ in MODES:
             cells = [*self.rings(mode), self.push(mode), self.key(f"Button_{mode}_TOG")]
-            labels = (f"Outer {card.TURN}", f"Inner {card.TURN}", "Knob push", "⇆")
-            values = "".join(self.cell(k, v) for k, v in zip(labels, cells, strict=True))
+            values = "".join(self.cell(k, v) for k, v in zip(MODE_COLUMNS, cells, strict=True))
             rows.append(f"<tr><th>{html.escape(self.title(mode))}</th>{values}</tr>")
         return "\n".join(rows)
 
@@ -267,8 +263,8 @@ class Grid(card.Reasons):
         for i, (title, fms, other) in enumerate(KEYS):
             cells = [self.cell(mode, self.key(f"Button_{mode}_{fms}")) for mode in ifr1.FMS_MODES]
             if other:
-                cells.append(self.cell("Other modes", self.key(f"Button_AP_{other}")))
+                cells.append(self.cell(KEY_COLUMNS[-1], self.key(f"Button_AP_{other}")))
             elif i == right[0]:
-                cells.append(self.cell("Other modes (all four keys)", html.escape(like_text()), len(right)))
+                cells.append(self.cell(f"{KEY_COLUMNS[-1]} (all four keys)", html.escape(like_text()), len(right)))
             rows.append(f"<tr><th>{html.escape(title)}</th>" + "".join(cells) + "</tr>")
         return "\n".join(rows)

@@ -1,42 +1,31 @@
-"""What each control of the panel does in each profile, in a few plain words, as the panel's cheat sheets say it,
-for the IFR-1's cheat sheets (ifr1_grid.words_of()): an IFR-1 control that sends what a panel control sends says it
-in these words. The words are written by hand from the profiles' tables and the panel's docs/using/mapping.md. A
-text is None where the profile maps nothing.
+"""What each control of the panel does in each profile, in a few plain words, as the panel's cheat sheets say it, for
+the IFR-1's cheat sheets (grid.words_of()): an IFR-1 control that sends what a panel control sends says it in these
+words. A profile's words on its pages are a record (Words, WORDS by the profile's key). The words are written by hand
+from the profiles' tables and the panel's docs/using/mapping.md. A text is None where the profile maps nothing.
 
-The texts are keyed by the panel's controls (sheet.CONTROLS): a key by its button and its shifted button
+The texts are keyed by the panel's controls (panel.CONTROLS): a key by its button and its shifted button
 (buttonmap.py's names), a knob by its rings and push, plain and with SHIFT. They come in blocks as the
 families are built from parts: the radios and audio every profile shares, then an autopilot, a cockpit and a
 navigator. The details and the reasons are in the panel's docs/using/mapping.md.
 """
-from mobiflight.families.parts import VFR
+from dataclasses import dataclass, field
+
+from mobiflight.families.shared import VFR
 
 # ---------------- every profile: audio, radios, transponder, the FREQ knob ----------------
 RADIOS = {
     "MIC1": "talk on, hear COM 1",
-    "ADF_AUDIO": "listen to the ADF ident",
-    "COM1": "listen, on or off; kept if talked on",
+    "COM1": "COM 1 receive on or off (stays on while transmitting on COM 1)",
     "NAV1_AUDIO": "listen to the NAV 1 ident",
-    "COM_SWAP": "COM flip-flop",
-    "COM_121_5": "tune COM to 121.5",
     "MIC2": "talk on, hear COM 2",
     "DME_AUDIO": "listen to the DME ident",
-    "COM2": "listen, on or off; kept if talked on",
+    "COM2": "COM 2 receive on or off (stays on while transmitting on COM 2)",
     "NAV2_AUDIO": "listen to the NAV 2 ident",
     "VFR": f"squawk {VFR} and ALT; again: the code before",
-    "IDENT": "IDENT",
-    "NAV_SWAP": "NAV flip-flop",
-    "ADF_SWAP": "ADF flip-flop",
-    "FREQ_OUTER": "MHz (COM, NAV); ADF 100 kHz",
-    "FREQ_INNER": "kHz (COM, NAV); ADF 1 kHz, quick turn 10 kHz",
-    "FREQ_PUSH": "COM, NAV, ADF (green light: off, on, blinks); held 1 s: COM",
-    "SQUAWK": "outer picks a digit, inner sets it; then VFR: IDENT",
-    "XPDR": "transponder standby or ALT",
 }
 
 # the ALT/HDG knob as the simulator's autopilot and instruments have it
 ALT_HDG = {
-    "ALT_KNOB": "selected altitude: 100 ft, quick turn 1000 ft",
-    "HDG_KNOB": "heading bug: 1°, quick turn 10°",
     "SYNC": "heading bug to the heading",
     "BARO": "altimeter setting",
 }
@@ -51,19 +40,14 @@ GFC700 = {
     "FD": "flight director (only with AP off)",
     "YD": "yaw damper",
     "VNV": "VNAV",
-    "S_VNV": "VNAV",
     "NAV": "NAV mode",
     "GPSS": None,
     "UP": "nose up: VS, IAS or pitch",
-    "S_UP": "nose up, no repeat",
     "VS": "VS mode",
-    "S_VS": "VS mode",
     "APR": "approach",
     "BC": "back course",
     "DN": "nose down: VS, IAS or pitch",
-    "S_DN": "nose down, no repeat",
     "FLC": "FLC mode",
-    "S_FLC": "FLC mode",
     "LVL": "wings and pitch level, engages AP",
     "HALF_BANK": None,
 }
@@ -73,7 +57,6 @@ GFC500 = {
     "ARM": None,
     "BC": None,
     "FLC": "IAS mode",
-    "S_FLC": "IAS mode",
 }
 
 KAP140 = {
@@ -85,27 +68,21 @@ KAP140 = {
     "FD": None,
     "YD": None,
     "VNV": "to waypoint: works out, sets VS",
-    "S_VNV": "to waypoint: works out, sets VS",
     "NAV": "NAV mode",
     "GPSS": None,
     "UP": "VS rate up",
-    "S_UP": "UP, no repeat",
     "VS": "VS: leaves ALT hold for VS",
-    "S_VS": "VS: leaves ALT hold for VS",
     "APR": "APR mode",
     "BC": "REV (back course)",
     "DN": "VS rate down",
-    "S_DN": "DN, no repeat",
     "FLC": None,
     "S_FLC": None,
     "LVL": None,
     "HALF_BANK": None,
 }
-KAP140_KNOB = {"ALT_KNOB": "KAP 140 altitude: 100 ft, quick turn 1000 ft"}
 
 KFC150 = {
     "AP": "KFC 150 AP ENG",
-    "TEST": "self-test, AP off only; held: MD41 lamp test",
     "ALT": "ALT hold",
     "ARM": "KAS 297B ALT ARM",
     "HDG": "HDG mode",
@@ -115,7 +92,6 @@ KFC150 = {
     "NAV": "NAV mode",
     "UP": "rocker: ALT, VS or pitch up",
     "VS": "KAS 297B VS ENG",
-    "S_VS": "KAS 297B VS ENG",
     "APR": "APR mode",
     "BC": "BC mode",
     "DN": "rocker: ALT, VS or pitch down",
@@ -124,11 +100,7 @@ KFC150 = {
     "LVL": None,
     "HALF_BANK": None,
     "GPSS": None,
-    "S_VNV": "to waypoint: sets VS, VS ENG",
-    "S_UP": "rocker up",
-    "S_DN": "rocker down",
 }
-KFC150_KNOB = {"ALT_KNOB": "KAS 297B altitude (rate with its knob pulled)"}
 
 # ---------------- cockpits: the knobs round the autopilot, lighting ----------------
 NO_DIMMERS = {"PANEL": None, "FLOOD": None, "CABIN": "cabin lights"}
@@ -136,23 +108,18 @@ NO_DIMMERS = {"PANEL": None, "FLOOD": None, "CABIN": "cabin lights"}
 G1000_COCKPIT = {
     "CRS_CTR": "centre the course (CRS push)",
     "STD": "PFD top menu only: STD and back",
-    "CRS": "PFD CRS knob; quick turn 10°",
     "BARO": "PFD BARO knob",
     **NO_DIMMERS,
 }
 
 BENDIX_KING = {
     "CRS_CTR": "NAV 1 course to the VOR or LOC",
-    "CRS": "NAV 1 course: 1°, quick turn 10°",
-    "XPDR": "KT 76: SBY or ALT",
     "STD": "STD; again: the setting before",
     **NO_DIMMERS,
 }
 G3X_COCKPIT = {
     "CRS_CTR": "centre a VOR or LOC course",
-    "CRS": "course of the CDI; quick turn 10°",
     "STD": "STD",
-    "XPDR": "standby or ALT (G3X may pick ground mode)",
     **NO_DIMMERS,
 }
 
@@ -172,18 +139,14 @@ G1000_NAV = {
     "CLR": "CLR",
     "MAP": "MFD map: Charts",
     "ENT": "ENT",
-    "S_ENT": "ENT",
     "FMS_OUTER": "FMS outer knob",
     "FMS_INNER": "FMS inner knob",
     "CRSR": "cursor (FMS push)",
     "RANGE": "MFD map range",
     "PAN_UD": "pan the MFD map",
     "PAN_LR": "pan the MFD map",
-    "PTR": "map pointer",
     "S_RANGE": "PFD inset map range",
     "S_PAN_UD": "pan the PFD inset map",
-    "S_PAN_LR": "pan the PFD inset map",
-    "S_PTR": "inset map pointer",
 }
 
 G3X_NAV = {
@@ -230,7 +193,6 @@ GNS_NAV = {
     "CLR": "CLR",
     "MAP": "CLR held: default map page",
     "ENT": "ENT",
-    "S_ENT": "ENT",
     "FMS_OUTER": "large right knob",
     "FMS_INNER": "small right knob",
     "CRSR": "CRSR (knob push)",
@@ -266,11 +228,9 @@ GTN_NAV = {
     "RANGE": "GTN 750 map zoom (clockwise out)",
     "PAN_UD": "GTN 750 volume",
     "PAN_LR": None,
-    "PTR": "GTN 750 volume push: squelch, or ident with NAV",
     "S_RANGE": "GTN 650 map zoom",
     "S_PAN_UD": "GTN 650 volume",
     "S_PAN_LR": None,
-    "S_PTR": "GTN 650 volume push: squelch, or ident with NAV",
 }
 
 BONANZA_NAV = {
@@ -288,57 +248,61 @@ BONANZA_NAV = {
     "CLR": "CLR",
     "MAP": "CLR held: default map page",
     "ENT": "ENT",
-    "S_ENT": "ENT",
     "FMS_OUTER": "navigator's outer right knob",
     "FMS_INNER": "navigator's inner right knob",
     "CRSR": "CRSR (GTN: COM or NAV)",
     "RANGE": "map range; KLN 90B left inner knob",
     "PAN_UD": "COM 1 / GTN volume",
     "PAN_LR": "KLN 90B left outer knob",
-    "PTR": "GTN volume push; KLN 90B left CRSR",
     "S_RANGE": "map range of the secondary",
     "S_PAN_UD": "COM 2 / GTN 650 volume",
-    "S_PAN_LR": "weather radar range",
-    "S_PTR": "GTN 650 volume push",
 }
 
 BONANZA = {
     "BARO": "both altimeters' setting, 0.01 inHg",
     "STD": "STD on both; again: the setting before",
-    "XPDR": "GTX 327: ALT or STBY",
     "VFR": f"squawk {VFR} and GTX ALT; again: the code before",
     "MIC1": "talk on, hear COM 1 (and the selector)",
     "MIC2": "talk on, hear COM 2 (and the selector)",
     "GPSS": "HSI source: NAV 1 or RNAV",
     "FLC": "radar antenna down 5 %",
-    "S_FLC": "KR 87 ADF (antenna) key",
-    "S_VNV": "KR 87 BFO key",
     "LVL": "KDI 572R DME selector, next",
-    "HALF_BANK": "radar antenna up 5 %",
-    "S_UP": "EDM 800 STEP; held: long press",
-    "S_DN": "EDM 800 LEAN FIND; held: long press",
-    "ADF_SWAP": "KR 87 FRQ",
     "PANEL": "instrument lights, 5 % steps",
     "FLOOD": "glareshield flood and yoke light",
     "CABIN": "reading lights",
 }
 
 # ---------------- the profiles ----------------
-SHEETS = {
-    "g1000": {**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV},
-    "g3x": {**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV},
-    "gns": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GNS_NAV},
-    "gtn": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **BENDIX_KING, **GTN_NAV},
-    "black-square-bonanza": {**RADIOS, **ALT_HDG, **KFC150, **KFC150_KNOB, **BENDIX_KING, **BONANZA_NAV,
-                             **BONANZA},
-    "cows-da40": {**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
-                  "BARO": "PFD BARO knob and the standby",
-                  "STD": "PFD top menu only: STD on both and back",
-                  "PANEL": "panel lights, 5 % steps", "FLOOD": "glareshield lights, 5 % steps",
-                  "CABIN": "the three cabin lights"},
-    "carenado-c182t": {**RADIOS, **ALT_HDG, **KAP140, **KAP140_KNOB, **G1000_COCKPIT, **G1000_NAV,
-                       "VNV": "to waypoint: NXi VSR or works it out",
-                       "S_VNV": "to waypoint: NXi VSR or works it out",
-                       "PANEL": "panel lights, 5 % steps (displays stay full)", "FLOOD": "cabin lights, 5 % steps",
-                       "CABIN": "the two cabin lights"},
+@dataclass(frozen=True)
+class Words:
+    """A profile's words on its pages: SHEET, the panel's cheat sheet words of each control ({control: text},
+    panel.CONTROLS); UNIT2, the words for a key of both units that name unit 1's navigators, for unit 2 (FMS2 or
+    FMS1: {panel button: text}); OWN, the words of an Own source whose name says too little in a box of its own
+    ({name: text}); BUILT_WITH, the aircraft a profile for any aircraft with those avionics was built and checked with
+    (README.md#downloads), None for an aircraft's own profile, which is named after it"""
+    SHEET: dict
+    UNIT2: dict = field(default_factory=dict)
+    OWN: dict = field(default_factory=dict)
+    BUILT_WITH: str | None = None
+
+
+WORDS = {
+    "g1000": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV},
+                   BUILT_WITH="Cessna 172 Skyhawk G1000"),
+    "g3x": Words({**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV}, BUILT_WITH="CubCrafters XCub and Draco X"),
+    "gns": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GNS_NAV}, BUILT_WITH="Cessna 172 Skyhawk Classic"),
+    "gtn": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GTN_NAV},
+                 BUILT_WITH="Cessna 172 Skyhawk Classic with TDS's GTNs"),
+    "black-square-bonanza": Words({**RADIOS, **ALT_HDG, **KFC150, **BENDIX_KING, **BONANZA_NAV, **BONANZA},
+                                  UNIT2={"CDI": "GNS 430 CDI: GPS or VLOC", "MENU": "MENU"},
+                                  OWN={"long press": "EDM 800 long press"}),        # the EDM 800's holds
+    "cows-da40": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
+                        "BARO": "PFD BARO knob and the standby",
+                        "STD": "PFD top menu only: STD on both and back",
+                        "PANEL": "panel lights, 5 % steps", "FLOOD": "glareshield lights, 5 % steps",
+                        "CABIN": "the three cabin lights"}),
+    "carenado-c182t": Words({**RADIOS, **ALT_HDG, **KAP140, **G1000_COCKPIT, **G1000_NAV,
+                             "VNV": "to waypoint: NXi VSR or works it out",
+                             "PANEL": "panel lights, 5 % steps (displays stay full)",
+                             "FLOOD": "cabin lights, 5 % steps", "CABIN": "the two cabin lights"}),
 }

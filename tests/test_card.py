@@ -1,5 +1,5 @@
-"""The cards zip (python3 -m mobiflight --cards, mobiflight/cards.py): each profile's card and cheat sheet for the
-IFR-1 (mobiflight/ifr1_card.py) and their index, the same bytes each time; what the card and the index say; the
+"""The cards zip (python3 -m mobiflight --cards, mobiflight/pages/home.py): each profile's card and cheat sheet for the
+IFR-1 (mobiflight/pages/render.py) and their index, the same bytes each time; what the card and the index say; the
 command's errors, which leave no file half written; and every page printed on one sheet of A4 or Letter in
 landscape."""
 import html
@@ -11,17 +11,9 @@ from html.parser import HTMLParser
 import pytest
 
 from mobiflight import __main__ as cli
-from mobiflight import card, cards, ifr1, ifr1_card, ifr1_grid, ifr1_sheet, profile
-from mobiflight.families import FAMILIES, parts
-
-FAMILY = pytest.mark.parametrize("key", sorted(FAMILIES))
-
-
-@pytest.fixture(autouse=True)
-def unstamped(monkeypatch):
-    # the command line's default stamp is the commit of mobiflight/version.py, which git archive fills in: none, as
-    # in a git checkout, so the cards read the same in an archive too
-    monkeypatch.setattr(profile, "VERSION", None)
+from mobiflight import ifr1, pages
+from mobiflight.families import FAMILIES, shared
+from tests.common import FAMILY, PROFILES
 
 
 class Page(HTMLParser):
@@ -59,13 +51,13 @@ def test_the_command_writes_the_cards_of_every_profile(tmp_path):
     assert out.read_bytes() == again.read_bytes()                 # the same profiles make the same zip
     with zipfile.ZipFile(out) as z:
         # each profile's card, then its cheat sheet, then the index of them all, the profiles in one order
-        assert z.namelist() == [name for key in sorted(FAMILIES) for name in cards.files(key)] + ["index.html"]
-        assert z.read("index.html").decode() == cards.index(dict(sorted(FAMILIES.items())))
+        assert z.namelist() == [name for key in sorted(FAMILIES) for name in pages.render.files(key)] + ["index.html"]
+        assert z.read("index.html").decode() == pages.home.index(dict(sorted(FAMILIES.items())))
         for key in FAMILIES:
-            card_name, sheet_name = cards.files(key)
+            card_name, sheet_name = pages.render.files(key)
             one = ifr1.build(key)
-            assert z.read(card_name).decode() == ifr1_card.page(one), key
-            assert z.read(sheet_name).decode() == ifr1_card.page(one, words=True), key
+            assert z.read(card_name).decode() == pages.render.page(one), key
+            assert z.read(sheet_name).decode() == pages.render.page(one, words=True), key
             # the profiles' tables name the panel's docs in some reasons, which are not in this repository
             assert "docs/" not in z.read(card_name).decode() + z.read(sheet_name).decode(), key
             for name in (card_name, sheet_name):
@@ -75,17 +67,18 @@ def test_the_command_writes_the_cards_of_every_profile(tmp_path):
 
 
 def test_the_index_links_every_page_and_project_of_every_profile():
-    page = cards.index(FAMILIES, "v1")
+    page = pages.home.index(FAMILIES, "v1")
     for key, family in FAMILIES.items():
         assert html.escape(family.NAME) in page, key
-        for name in cards.files(key):
+        for name in pages.render.files(key):
             assert f'href="{name}"' in page, name
         project = ifr1.filename(key)                                 # the latest build's
-        assert f'href="{cards.REPO}/releases/download/rolling/{project}"' in page, project
-    assert "<title>Octavi IFR-1: cards and cheat sheets (v1)</title>" in page and "(v1)" not in cards.index(FAMILIES)
+        assert f'href="{pages.home.REPO}/releases/download/rolling/{project}"' in page, project
+    assert "<title>Octavi IFR-1: cards and cheat sheets (v1)</title>" in page
+    assert "(v1)" not in pages.home.index(FAMILIES)
     parse(page)                                                 # every tag closed in order
     assert "\u2014" not in page and "\u2013" not in page
-    assert f'href="{cards.REPO}/blob/main/README.md"' in page    # the docs
+    assert f'href="{pages.home.REPO}/blob/main/README.md"' in page    # the docs
 
 
 def test_a_releases_index_links_its_own_projects_and_docs(tmp_path):
@@ -94,34 +87,35 @@ def test_a_releases_index_links_its_own_projects_and_docs(tmp_path):
     cli.main(["--cards", str(out), "--tag", "v1.0"])
     with zipfile.ZipFile(out) as z:
         page = z.read("index.html").decode()
-    assert f"{cards.REPO}/releases/download/v1.0/{ifr1.filename('g1000')}" in page and "/rolling/" not in page
-    assert f"{cards.REPO}/blob/v1.0/README.md" in page and "/blob/main/" not in page
+    assert f"{pages.home.REPO}/releases/download/v1.0/{ifr1.filename('g1000')}" in page and "/rolling/" not in page
+    assert f"{pages.home.REPO}/blob/v1.0/README.md" in page and "/blob/main/" not in page
     assert "the MobiFlight project of the release v1.0." in " ".join(page.split())
     # a tag with characters a URL or HTML takes otherwise, as git allows them, reaches the links quoted and the page
     # escaped
-    page = cards.index(FAMILIES, tag='v1#&"')
-    assert f"{cards.REPO}/releases/download/v1%23%26%22/" in page and f"{cards.REPO}/blob/v1%23%26%22/README" in page
+    page = pages.home.index(FAMILIES, tag='v1#&"')
+    assert f"{pages.home.REPO}/releases/download/v1%23%26%22/" in page
+    assert f"{pages.home.REPO}/blob/v1%23%26%22/README" in page
     assert 'v1#&"' not in page and "the release v1#&amp;&quot;." in page
 
 
 def test_the_cards_take_the_stamp_as_the_profiles(tmp_path):
     out = tmp_path / "cards.zip"
     cli.main(["--cards", str(out), "--stamp", "test1"])
-    card_name, sheet_name = cards.files("g1000")
+    card_name, sheet_name = pages.render.files("g1000")
     with zipfile.ZipFile(out) as z:
-        assert z.read(card_name).decode() == ifr1_card.page(ifr1.build("g1000"), "test1")
+        assert z.read(card_name).decode() == pages.render.page(ifr1.build("g1000"), "test1")
         assert "(test1)" in z.read(sheet_name).decode() and "(test1)" in z.read("index.html").decode()
 
 
 def test_a_failed_write_leaves_no_cards(tmp_path, monkeypatch):
     # as a project that fails to write: no zip with some cards
-    real = ifr1_card.page
+    real = pages.render.page
 
     def fail(one, version=None, words=False):
         if one.KEY == "gns":
             raise ValueError("no card")
         return real(one, version, words)
-    monkeypatch.setattr(ifr1_card, "page", fail)
+    monkeypatch.setattr(pages.render, "page", fail)
     with pytest.raises(ValueError, match="no card"):                 # a bug, not a usage error: its traceback
         cli.main(["--cards", str(tmp_path / "cards.zip")])
     assert not os.listdir(tmp_path)
@@ -135,7 +129,7 @@ def test_any_failure_leaves_a_file_there_as_it_was(tmp_path, monkeypatch):
 
     def fail(one, version=None, words=False):
         raise KeyError("FREQ_PUSH")
-    monkeypatch.setattr(ifr1_card, "page", fail)
+    monkeypatch.setattr(pages.render, "page", fail)
     with pytest.raises(KeyError):
         cli.main(["--cards", str(out)])
     assert os.listdir(tmp_path) == ["cards.zip"] and out.read_bytes() == b"old"
@@ -157,9 +151,9 @@ def test_a_read_only_file_there_is_refused_and_kept(tmp_path, capsys):
 def test_every_cheat_sheet_fits_its_height_unscaled(key):
     # the drawing is as wide as the page and at most so high: one that is higher is scaled down, its words smaller,
     # with nothing to say so
-    drawing, _ = ifr1_sheet.svg(ifr1.build(key))
+    drawing, _ = pages.drawing.svg(ifr1.build(key))
     [(width, height)] = re.findall(r'viewBox="0 0 (\d+) (\d+)"', drawing)
-    assert int(height) * ifr1_card.PAGE_W / int(width) <= ifr1_card.SHEET_H, (key, height)
+    assert int(height) * pages.render.PAGE_W / int(width) <= pages.render.SHEET_H, (key, height)
 
 
 def test_the_cards_take_the_vfr_code(tmp_path):
@@ -167,25 +161,26 @@ def test_the_cards_take_the_vfr_code(tmp_path):
     out, default, again = tmp_path / "1200.zip", tmp_path / "default.zip", tmp_path / "7000.zip"
     cli.main(["--cards", str(out), "--vfr", "1200"])
     cli.main(["--cards", str(default)])
-    cli.main(["--cards", str(again), "--vfr", parts.VFR])
+    cli.main(["--cards", str(again), "--vfr", shared.VFR])
     assert default.read_bytes() == again.read_bytes()
-    _, sheet_name = cards.files("gns")
+    _, sheet_name = pages.render.files("gns")
     with zipfile.ZipFile(out) as z:
         sheet = z.read(sheet_name).decode()
         index = z.read("index.html").decode()
-    assert sheet == ifr1_card.page(ifr1.build("gns", "1200"), words=True)
-    assert "squawk 1200 and ALT" in sheet and f"squawk {parts.VFR}" not in sheet
+    assert sheet == pages.render.page(ifr1.build("gns", "1200"), words=True)
+    assert "squawk 1200 and ALT" in sheet and f"squawk {shared.VFR}" not in sheet
     # the index links the release's projects, which squawk the default: it says so, and where to write another
-    assert index == cards.index(dict(sorted(FAMILIES.items())), vfr="1200")
-    assert f"name the VFR code 1200, but the projects linked here squawk {parts.VFR}" in " ".join(index.split())
-    assert f'href="{cards.REPO}/blob/main/docs/setup.md#the-vfr-code"' in index
-    assert "VFR code" not in cards.index(FAMILIES) and cards.index(FAMILIES) == cards.index(FAMILIES, vfr=parts.VFR)
+    assert index == pages.home.index(dict(sorted(FAMILIES.items())), vfr="1200")
+    assert f"name the VFR code 1200, but the projects linked here squawk {shared.VFR}" in " ".join(index.split())
+    assert f'href="{pages.home.REPO}/blob/main/docs/setup.md#the-vfr-code"' in index
+    assert "VFR code" not in pages.home.index(FAMILIES)
+    assert pages.home.index(FAMILIES) == pages.home.index(FAMILIES, vfr=shared.VFR)
 
 
 def test_a_pages_file_is_named_as_its_project():
     for key in FAMILIES:
         stem = ifr1.filename(key).removesuffix(".mfproj")
-        assert cards.files(key) == (f"{stem}-card.html", f"{stem}-sheet.html")
+        assert pages.render.files(key) == (f"{stem}-card.html", f"{stem}-sheet.html")
 
 
 # ---------------- what the card and the index say ----------------
@@ -198,41 +193,43 @@ def test_a_pages_file_is_named_as_its_project():
     ({"long": "(>K:B)"}, "hold: B"),                                           # a hold alone
 ])
 def test_the_card_says_what_an_entry_sets(entry, said):
-    assert card.describe(entry) == said
+    assert pages.common.describe(entry) == said
 
 
 def test_the_hold_rules_say_the_delays():
-    assert ifr1_grid.hold_rules() == (
+    assert pages.grid.hold_rules() == (
         "⇆ in FMS1, FMS2, AP and XPDR, held while turning a ring (press ⇆ first, then turn): the ring does what "
         "follows \"⇆ held\", and ⇆ sends nothing; otherwise ⇆ sends its tap when let go, however long it was held "
         "(in XPDR only within 0.7\u00a0s). A key with a hold sends its tap when let go, and its hold at once when "
-        "held 0.7\u00a0s; ⇆ in COM1 and COM2 its hold when let go after 0.7\u00a0s, and its 2\u00a0s hold at once.")
+        "held 0.7\u00a0s. ⇆ in COM1 and COM2 sends its hold when let go after 0.7\u00a0s, and its 2\u00a0s hold at "
+        "once when held 2\u00a0s.")
 
 
 def test_the_keys_on_the_right_share_one_cell_from_dct_down():
-    page = ifr1_card.page(ifr1.build("gns"))
+    page = pages.render.page(ifr1.build("gns"))
     rows = re.findall(r"<tr><th>([^<]*)</th>(.*?)</tr>", page)
     spans = [title for title, cells in rows if "rowspan" in cells]
     assert spans == ["D→"]
     assert f'<td rowspan="{len(ifr1.RIGHT_KEYS)}"' in dict(rows)["D→"]
-    assert html.escape(ifr1_grid.like_text()) in dict(rows)["D→"]
+    assert html.escape(pages.grid.like_text()) in dict(rows)["D→"]
 
 
 def test_the_index_names_each_link_for_a_screen_reader():
-    page = cards.index(FAMILIES)
+    page = pages.home.index(FAMILIES)
     name = html.escape(FAMILIES["g1000"].NAME)
-    card_name, sheet_name = cards.files("g1000")
+    card_name, sheet_name = pages.render.files("g1000")
     assert f'<a href="{sheet_name}" aria-label="{name}, cheat sheet">cheat sheet</a>' in page
     assert f'<a href="{card_name}" aria-label="{name}, card">card</a>' in page
     assert f'aria-label="{name}, project, download">project</a>' in page
 
 
 def test_the_index_names_the_aircraft_a_profile_was_built_with():
-    page = cards.index(FAMILIES)
-    assert set(cards.BUILT_WITH) <= set(FAMILIES)
+    page = pages.home.index(FAMILIES)
     with open(os.path.join(os.path.dirname(__file__), "..", "README.md"), encoding="utf-8") as f:
         readme = f.read()
-    for key, aircraft in cards.BUILT_WITH.items():
+    built = {key: words.BUILT_WITH for key, words in pages.wording.WORDS.items() if words.BUILT_WITH}
+    assert built
+    for key, aircraft in built.items():
         assert f"built with the {html.escape(aircraft)}</span>" in page, key
         assert f"| {FAMILIES[key].NAME}, built with the {aircraft} |" in readme, key       # as the README says
     assert ("If you opened this page inside the zip, extract the zip first so that the links work."
@@ -242,41 +239,42 @@ def test_the_index_names_the_aircraft_a_profile_was_built_with():
 def test_the_pages_fit_a4_and_letter_and_name_the_device():
     # landscape on either paper at 100 %: the body no wider than Letter's 279.4 mm in 7 mm margins (the print test
     # prints them)
-    assert ifr1_card.PAGE_W <= 279.4 - 2 * 7
+    assert pages.render.PAGE_W <= 279.4 - 2 * 7
     for words in (False, True):
-        page = ifr1_card.page(ifr1.build("g3x"), "v", words)
+        page = pages.render.page(ifr1.build("g3x"), "v", words)
         assert "<title>Octavi IFR-1: GFC 500 and G3X Touch, " in page and "<h1>Octavi IFR-1: GFC 500" in page
-    assert "<title>Octavi IFR-1: cards" in cards.index(FAMILIES)
+    assert "<title>Octavi IFR-1: cards" in pages.home.index(FAMILIES)
 
 
 @FAMILY
 def test_the_pages_link_to_each_other_and_each_section(key):
     one = ifr1.build(key)
-    for words, other in zip((True, False), cards.files(key), strict=True):
-        page = parse(ifr1_card.page(one, words=words))
+    for words, other in zip((True, False), pages.render.files(key), strict=True):
+        page = parse(pages.render.page(one, words=words))
         links = [attrs["href"] for tag, attrs in page.tags if tag == "a"]
         ids = [attrs["id"] for _, attrs in page.tags if "id" in attrs]
         assert len(set(ids)) == len(ids)
         assert [link for link in links if not link.startswith("#")] == ["index.html", other]
         assert all(link[1:] in ids for link in links if link.startswith("#"))
         if words:
-            assert {attrs["id"] for tag, attrs in page.tags if tag == "section"} == set(ifr1_sheet.ROUTES)
+            assert {attrs["id"] for tag, attrs in page.tags if tag == "section"} == set(pages.drawing.ROUTES)
 
 
 def test_the_card_breaks_a_name_after_an_underscore():
     # an event's name is one word to a browser, wider than its cell: the card lets it break after each underscore,
     # in its text only; the cheat sheet's words keep theirs
-    page = ifr1_card.page(ifr1.build("g1000"))
+    page = pages.render.page(ifr1.build("g1000"))
     assert "AP_<wbr>MASTER" in page and "AP_MASTER" not in page
-    assert ifr1_card.breakable('<td><span class="a_b">X_Y</span></td>') == '<td><span class="a_b">X_<wbr>Y</span></td>'
-    assert "<wbr>" not in ifr1_card.page(ifr1.build("g1000"), words=True)
+    broken = '<td><span class="a_b">X_<wbr>Y</span></td>'
+    assert pages.render.breakable('<td><span class="a_b">X_Y</span></td>') == broken
+    assert "<wbr>" not in pages.render.page(ifr1.build("g1000"), words=True)
 
 
 def test_the_sheets_drawing_has_a_title_and_prints_on_white():
-    drawing, _ = ifr1_sheet.svg(ifr1.build("g3x"))
+    drawing, _ = pages.drawing.svg(ifr1.build("g3x"))
     label = "The Octavi IFR-1 with what each control does in the profile GFC 500 and G3X Touch"
     assert f'role="img" aria-label="{label}"' in drawing and f"<title>{label}</title>" in drawing
-    assert '<rect class="paper"' in drawing and ".paper" in ifr1_card.STYLE          # its grey, white in print
+    assert '<rect class="paper"' in drawing and ".paper" in pages.render.SHEET_STYLE          # its grey, white in print
 
 
 # ---------------- printed ----------------
@@ -284,8 +282,8 @@ CALL_MS = 60_000                 # a browser call that takes longer fails
 SPARE_MM = 5                     # what a page must leave free at its bottom
 
 
-# the lines of the cheat sheet's boxes (ifr1_sheet.Sheet.box(), the only rects with rx 6) that end past their box,
-# as the browser sets them: their width is ifr1_sheet's estimate, which nothing else checks
+# the lines of the cheat sheet's boxes (pages.drawing.Sheet.box(), the only rects with rx 6) that end past their box,
+# as the browser sets them: their width is pages.drawing's estimate, which nothing else checks
 SPILLS = """() => {
   const out = [];
   for (const box of document.querySelectorAll('figure svg rect[rx="6"]')) {
@@ -303,7 +301,7 @@ SPILLS = """() => {
 
 # the paper in landscape, in pt (the PDF's MediaBox), and its width in mm
 PAPERS = {"A4": ((842, 595), 297), "Letter": ((792, 612), 279.4)}
-MARGIN_MM = 7                    # the page's margin (card.PAGE_STYLE)
+MARGIN_MM = 7                    # the page's margin (pages.common.PAGE_STYLE)
 
 
 @pytest.fixture(scope="module")
@@ -377,16 +375,16 @@ def missing(why):
 
 
 @FAMILY
-def test_every_card_prints_on_one_page(pdf_pages, key):
+@pytest.mark.parametrize("paper", PAPERS)
+@pytest.mark.parametrize("font", [None, "Arial", "DejaVu Sans"])
+def test_every_card_prints_on_one_page(pdf_pages, key, paper, font):
     # the card and the cheat sheet, on A4 and Letter, in their own fonts, in Arial and in DejaVu Sans, which a browser
     # without Arial and Liberation Sans takes: a long label or a profile of much
     # text (the Bonanza's) must not spill onto a second page, nor a line of the cheat sheet out of its box
-    card_name, sheet_name = cards.files(key)
-    one = ifr1.build(key)
+    card_name, sheet_name = pages.render.files(key)
     stamp = "2026-12-16, 4ad04d7"
-    for name, text in ((card_name, ifr1_card.page(one, stamp)), (sheet_name, ifr1_card.page(one, stamp, words=True))):
-        for paper in PAPERS:
-            for font in (None, "Arial", "DejaVu Sans"):
-                count, spills = pdf_pages(name, text, paper, font)
-                assert count == 1, (name, paper, font)
-                assert not spills, (name, paper, font, spills)
+    texts = (pages.render.page(PROFILES[key], stamp), pages.render.page(PROFILES[key], stamp, words=True))
+    for name, text in zip((card_name, sheet_name), texts, strict=True):
+        count, spills = pdf_pages(name, text, paper, font)
+        assert count == 1, (name, paper, font)
+        assert not spills, (name, paper, font, spills)

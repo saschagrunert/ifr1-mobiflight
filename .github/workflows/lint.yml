@@ -1,17 +1,19 @@
 name: lint
-# Markdown (.markdownlint-cli2.yaml), spelling (.typos.toml), the workflows (actionlint, .github/actionlint.yaml,
-# with the runner's shellcheck for their run: steps) and their security (zizmor), without nix: each tool and its
-# dependencies pinned with their hashes (.github/requirements-lint.txt, .github/markdownlint/package-lock.json,
-# actionlint's release by the hash below). Python is linted by ruff in the build workflow.
+# Python (ruff and pyright, as pyproject.toml sets them), Markdown (.markdownlint-cli2.yaml), spelling
+# (.typos.toml), the workflows (actionlint, .github/actionlint.yaml, with the runner's shellcheck for their run:
+# steps) and their security (zizmor), without nix: each tool and its dependencies pinned with their hashes
+# (.github/requirements-lint.txt, .github/markdownlint/package-lock.json, .github/pyright/package-lock.json,
+# actionlint's release by the hash below).
 on:
   push:
     branches:
       - main
   pull_request:
   workflow_dispatch:
-# Pull requests cancel their outdated runs; every push to main gets a group of its own.
+# Pull requests cancel their outdated runs. Every other run (a push to main, a manual run) is a group of its own, so
+# none replaces another pending one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions: {}
 jobs:
@@ -38,11 +40,26 @@ jobs:
         run: |
           python -m pip install --require-hashes --only-binary :all: -r .github/requirements-lint.txt
           url=https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tar.gz" "$url/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "$url/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c --strict
           mkdir "$RUNNER_TEMP/bin"
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/bin" actionlint
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      - name: ruff
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: ruff check .
+      # with the packages the code and the tests import, so it resolves them; installed outside the checkout, as
+      # markdownlint-cli2 is
+      - name: pyright
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          python -m pip install --require-hashes --only-binary :all: \
+            -r .github/requirements-test.txt -r .github/requirements-print.txt
+          mkdir "$RUNNER_TEMP/pyright"
+          cp .github/pyright/package.json .github/pyright/package-lock.json "$RUNNER_TEMP/pyright/"
+          npm ci --prefix "$RUNNER_TEMP/pyright" --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/pyright/node_modules/.bin/pyright"
       # installed outside the checkout, whose Markdown it lints
       - name: markdownlint-cli2
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}

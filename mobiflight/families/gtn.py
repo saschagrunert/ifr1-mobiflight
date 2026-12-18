@@ -1,4 +1,4 @@
-"""TDS's GTN 750Xi and 650Xi as navigator parts (part.py), in MSFS 2024: what each button does with them
+"""TDS's GTN 750Xi and 650Xi as navigator parts (model.py), in MSFS 2024: what each button does with them
 (docs/using/controls.md, docs/using/compatibility.md), each as TDS's unit 1 or unit 2 in the panel's unit 1 or 2, and
 PMS50's GTN 750 and 650. The GTN profile (families/__init__.py) joins the KAP 140 autopilot and the Bendix/King cockpit,
 as in the Cessna 172 Skyhawk Classic with TDS's GTNs, with the GTN 750Xi unit 1 in unit 1 (COM 1, NAV 1) and the GTN
@@ -17,14 +17,14 @@ Simulator COM and NAV radio frequencies", and that they show frequencies set fro
 """
 from functools import partial
 
-from mobiflight.families import part
+from mobiflight.families import model
 from mobiflight.families.rpn import h, k
 
 # TDS's value of each unit in its key events (the manual's "Interfacing with Hardware": the GTN 750Xi and the GTN
 # 650Xi, each as unit 1 and unit 2), and what a key adds to it: down, up; the volume knob adds the same to turn down
 # and up
 TDS = {("750", 1): 0, ("650", 1): 8, ("750", 2): 16, ("650", 2): 24}
-# the GTNXi's distance to the next waypoint (TDS's manual, "Reading specific TDS GTNXi Data"), for VNV (parts.descent)
+# the GTNXi's distance to the next waypoint (TDS's manual, "Reading specific TDS GTNXi Data"), for VNV (vnv.descent)
 TDS_DISTANCE = "(L:TDSGTNXI_NextWaypointDistanceNM, Number)"
 KEY_DOWN, KEY_UP = 2, 4
 
@@ -68,16 +68,15 @@ _TOUCH = "a touchscreen function of the GTN: it takes only its bezel (HOME, D→
 _TOUCH_KEYS = ("CDI", "OBS", "FPL", "MENU", "PROC", "CLR", "ENT", "S_ENT", "VNAV", "MSG", "NRST", "TERR", "MAP")
 _PAN = ("PAN_LEFT", "PAN_RIGHT")
 # what the GTN has on its touchscreen only (docs/using/compatibility.md), for unit 1 (unit 2's map with SHIFT)
-TOUCHSCREEN = (*_TOUCH_KEYS, *_PAN, *(f"S_{b}" for b in _PAN))     # unit 2's tilt with SHIFT too
 _UNMAPPED = {**dict.fromkeys(_TOUCH_KEYS, _TOUCH), **dict.fromkeys(_PAN, "the GTN pans its map on the touchscreen")}
 
 
-def tds(model, tds_unit, unit):
+def tds(number, tds_unit, unit):
     """TDS's GTN 750Xi or 650Xi ("750", "650") as TDS's unit 1 or 2 (tds_unit: how the aircraft loads it), in the
     panel's unit 1 or 2"""
-    value = TDS[model, tds_unit]
-    return part.navigator(f"gtn{model}-tds{tds_unit}", f"TDS GTN {model}Xi (TDS unit {tds_unit})",
-                          {**_bezel(value), **_map(value)}, _UNMAPPED, unit, (TDS_DISTANCE,))
+    value = TDS[number, tds_unit]
+    return model.navigator(f"gtn{number}-tds{tds_unit}", f"TDS GTN {number}Xi (TDS unit {tds_unit})",
+                          {**_bezel(value), **_map(value)}, _UNMAPPED, unit, (TDS_DISTANCE,), VOLUME_ON_TILT=True)
 
 
 # PMS50's GTN: its bezel (PMS50's "GTN750 events", which Black Square's guide follows), its contextual keys, which it
@@ -107,18 +106,18 @@ _PMS50 = {
 _PMS50_TOUCH = "on the PMS50 GTN's touchscreen: the profile sends none of its page or contextual events for it"
 
 
-def pms50(model, unit, also=()):
+def pms50(number, unit, also=()):
     """PMS50's GTN 750 or 650 by its H: events (_PMS50). PMS50 names the instrument on COM 1 / NAV 1 GTN750_ or
     GTN650_ and the one on COM 2 / NAV 2 GTN750_2_ or GTN650_2_, by the panel's unit; also: more prefixes it sends
     beside that one, for an aircraft whose own documentation names the instrument otherwise (the Bonanza's)."""
-    prefixes = (f"GTN{model}_" if unit == 1 else f"GTN{model}_2_", *also)
+    prefixes = (f"GTN{number}_" if unit == 1 else f"GTN{number}_2_", *also)
     rows = {button: " ".join(h(prefix + name) for prefix in prefixes) for button, name in _PMS50.items()}
     unmapped = {button: _PMS50_TOUCH if reason == _TOUCH else reason
                 for button, reason in _UNMAPPED.items() if button not in _PMS50}
-    return part.navigator(f"gtn{model}-pms50", f"PMS50 GTN {model}", rows, unmapped, unit)
+    return model.navigator(f"gtn{number}-pms50", f"PMS50 GTN {number}", rows, unmapped, unit, VOLUME_ON_TILT=True)
 
 
 NAVIGATORS = {
-    **{f"gtn{model}-tds{t}": partial(tds, model, t) for model in ("750", "650") for t in (1, 2)},
-    **{f"gtn{model}-pms50": partial(pms50, model) for model in ("750", "650")},
+    **{f"gtn{number}-tds{t}": partial(tds, number, t) for number in ("750", "650") for t in (1, 2)},
+    **{f"gtn{number}-pms50": partial(pms50, number) for number in ("750", "650")},
 }

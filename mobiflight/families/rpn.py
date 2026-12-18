@@ -6,6 +6,9 @@ value (MSFS2020CustomInputAction.cs), so no code holds one.
 - h(): an H: event, which the SDK's RPN page describes as going to an instrument's JavaScript only;
 - bezel(): a unit's buttons as H: events of one prefix, the instrument's, as {button: h(prefix + suffix)};
 - lset(): an L: variable set to a value, which an aircraft's own code, or the profile itself, reads;
+- flip(): an L: variable of a switch flipped (Boolean);
+- radio(): a code written for any NAV radio, its number as "#", for one of them;
+- keep() and kept(): a value kept in an L: variable for the flight it was kept in, and the test that it was;
 - turn(): a step of so many degrees from a reading, rounded to whole degrees (near: the SDK's HEADING_BUG_SET
   takes whole ones) and wrapped to 0 to 360 (dnor), set with a key event that takes degrees (HEADING_BUG_SET,
   VOR1_SET, GPS_OBS_SET).
@@ -28,5 +31,36 @@ def lset(variable, value):
     return f"{value} (>L:{variable})"
 
 
+def flip(variable):
+    return f"(L:{variable}, Bool) ! (>L:{variable})"
+
+
+def radio(code, number):
+    return code.replace("#", str(number))
+
+
 def turn(reading, event, degrees):
     return f"(A:{reading}, degrees) {abs(degrees)} {'+' if degrees > 0 else '-'} near dnor (>K:{event})"
+
+
+# the sim's clock, as gauges and MobiFlight's own blinking read it: seconds since the flight started, which starts
+# anew with each flight loaded (follow() stops VNV when it went back)
+NOW = "(E:SIMULATION TIME, seconds)"
+# the sim's date and time (seconds since the year 1), which runs with NOW (keep())
+WHEN = "(E:ABSOLUTE TIME, seconds)"
+KEPT_AT = "_KeptAt"              # of an L: variable keep() keeps a value in, the variable it keeps WHEN in
+_SLACK_S = 30                    # how far the two clocks may part in a flight
+
+
+def keep(variable, value):
+    """Keeps a value (an RPN value) in an L: variable, and when (WHEN) in the variable's KEPT_AT, for kept()"""
+    return f"{value} (>L:{variable}) {WHEN} (>L:{variable}{KEPT_AT})"
+
+
+def kept(variable):
+    """The test that keep() kept its value in this flight: no longer ago than the flight has run (NOW), and not
+    ahead, within _SLACK_S. L: variables outlive a flight, so a VFR code or STD of the flight before leaves nothing to
+    return to: one of another date or time is too far off, and one of a flight that started at the same time was
+    kept later in it than this one has run, but for one kept before this flight's own time. Setting the sim's clock
+    by hand forgets a value too, which does no harm. As an interval round half of NOW, without a register."""
+    return f"{WHEN} (L:{variable}{KEPT_AT}, Number) - {NOW} 2 / - abs {NOW} 2 / {_SLACK_S} + <"

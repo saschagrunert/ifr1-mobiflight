@@ -4,3 +4,18 @@ root = true
 end_of_line = lf
 insert_final_newline = true
 charset = utf-8
+indent_style = space
+
+[*.py]
+indent_size = 4
+max_line_length = 120
+
+[*.{yml,yaml,json,toml}]
+indent_size = 2
+
+[*.md]
+max_line_length = 110
+
+# the latest build's notes (.github/scripts/rolling.sh): a paragraph per line, as GitHub shows the release's text
+[.github/rolling-notes.md]
+max_line_length = off
