@@ -5,7 +5,7 @@
 [default.extend-identifiers]
 HSI = "HSI"                       # horizontal situation indicator
 VOR = "VOR"                       # VHF omnidirectional range
-VOR1_OBI_INC = "VOR1_OBI_INC"     # the simulator's key events in mobiflight/families/parts.py
+VOR1_OBI_INC = "VOR1_OBI_INC"     # the simulator's key events in mobiflight/families/shared.py
 VOR1_OBI_DEC = "VOR1_OBI_DEC"
 VOR1_SET = "VOR1_SET"
 VOR2_OBI_INC = "VOR2_OBI_INC"     # ... and the ones of NAV 2

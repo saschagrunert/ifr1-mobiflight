@@ -8,12 +8,12 @@ Sources, in Working Title's msfs-avionics-mirror for MSFS 2024 (SU5): the G3X To
 Event List"; case-sensitive, UiInteractionMapper.ts) and the code that takes them (src/workingtitle-instruments-
 g3x-touch, src/garminsdk, src/sdk). The G3X Touch builds the GFC 500 from Garmin's autopilot (GarminAutopilot,
 GarminAPStateManager), which takes the sim's key events, so the autopilot keys send what the G3X's own AFCS page
-sends (MFD/Views/AfcsControlsView/AfcsControlsView.tsx, parts.GARMIN_SHARED) and the knobs what its PFD knobs send
+sends (MFD/Views/AfcsControlsView/AfcsControlsView.tsx, shared.GARMIN_SHARED) and the knobs what its PFD knobs send
 (GduDisplay/Gdu460/PfdInstruments/Gdu460PfdInstrumentsView.tsx). Key events and simulation variables as in the
-MSFS 2024 SDK. The radios, ADF, transponder, audio panel and cabin light are the parts the tables share (parts.py).
+MSFS 2024 SDK. The radios, ADF, transponder, audio panel and cabin light are the parts the tables share (shared.py).
 """
-from mobiflight.families import parts
-from mobiflight.families.part import part
+from mobiflight.families import shared
+from mobiflight.families.model import part
 from mobiflight.families.rpn import bezel, k
 
 
@@ -38,8 +38,8 @@ def _gdu(index):
 _CDI = {"CDI": k("TOGGLE_GPS_DRIVES_NAV1"), "OBS": k("GPS_OBS")}
 
 # the GFC 500: the autopilot keys, the GMC 507's wheel as UP and DN, the yaw damper and the ALT/HDG knob, whose push
-# syncs the heading bug as the G3X's knob does (parts.py)
-AUTOPILOT = part("gfc500", "GFC 500", "autopilot", {1: parts.GARMIN_SHARED}, {1: {
+# syncs the heading bug as the G3X's knob does (shared.py)
+AUTOPILOT = part("gfc500", "GFC 500", "autopilot", {1: shared.GARMIN_SHARED}, {1: {
     "TEST": "the GFC 500 tests itself at power-up: it has no TEST key",
     "ARM": "the GFC 500 has no ARM key",
     "GPSS": "the GFC 500 flies GPS steering in NAV mode",
@@ -51,24 +51,23 @@ AUTOPILOT = part("gfc500", "GFC 500", "autopilot", {1: parts.GARMIN_SHARED}, {1:
 # knob push sets it; with SHIFT the course of what the CDI shows and the altimeter of index 1, the G3X's
 # (GduDefsConfig.ts), and STD, which only sets STD: Working Title's G3X is taken to keep STD as a mode of its own,
 # as the G1000 NXi does (g1000.py), which KOHLSMAN_SET would not leave, so the push does not toggle it as
-# parts.STD_TOGGLE does; the G3X's GPS follows the sim's GPS OBS (use-sim-obs by default: FmsConfig.ts,
+# shared.STD_TOGGLE does; the G3X's GPS follows the sim's GPS OBS (use-sim-obs by default: FmsConfig.ts,
 # GarminObsLNavModule.ts). KOHLSMAN_INC and _DEC with the altimeter's index, as the G3X's own knob sends them
 # (Gdu460PfdInstrumentsView.tsx), though the SDK's Key Events list no parameter for them. The radios, ADF,
-# transponder and audio panel are the sim's own, on its data bar (parts.py).
-COCKPIT = parts.cockpit("g3x", "G3X Touch", {
-    "CRS_CTR": f"(A:GPS DRIVES NAV1, Bool) ! if{{ {parts.nav(parts.CENTRE)} }}",
-    "CRS_1_UP": parts.cdi(k("GPS_OBS_INC"), k("VOR#_OBI_INC")),
-    "CRS_1_DN": parts.cdi(k("GPS_OBS_DEC"), k("VOR#_OBI_DEC")),
-    **parts.course_fast(parts.cdi),
+# transponder and audio panel are the sim's own, on its data bar (shared.py).
+COCKPIT = shared.cockpit("g3x", "G3X Touch", "course of the CDI", {
+    "CRS_CTR": f"(A:GPS DRIVES NAV1, Bool) ! if{{ {shared.nav(shared.CENTRE)} }}",
+    "CRS_1_UP": shared.cdi(k("GPS_OBS_INC"), k("VOR#_OBI_INC")),
+    "CRS_1_DN": shared.cdi(k("GPS_OBS_DEC"), k("VOR#_OBI_DEC")),
+    **shared.course_fast(shared.cdi),
     "BARO_UP": k("KOHLSMAN_INC", 1),
     "BARO_DN": k("KOHLSMAN_DEC", 1),
-    **parts.STD,
+    **shared.STD,
 })
 
 _TOUCH = "a touchscreen function of the G3X Touch: its bezel has only D→, MENU, BACK (CLR), NRST and the knobs"
 _TOUCH_KEYS = ("FPL", "ENT", "S_ENT", "VNAV", "MSG", "TERR", "MAP")
-# what the G3X Touch has on its touchscreen only (docs/using/compatibility.md)
-TOUCHSCREEN = (*_TOUCH_KEYS, *parts.RANGE_KNOB)
+# the unit's keys the G3X Touch lacks on its bezel (docs/using/compatibility.md)
 _UNIT_UNMAPPED = {
     "HOME": "the G3X Touch has no HOME key: free for your own mapping (docs/using/compatibility.md)",
     "PROC": "the G3X Touch is VFR only: it loads no procedures",
@@ -77,8 +76,8 @@ _UNIT_UNMAPPED = {
 
 # the navigator: unit 1 the G3X Touch of index 1, unit 2 the one of index 2, each with its bezel and the one CDI
 NAVIGATOR = part("g3x", "G3X Touch", "navigator", {1: {**_gdu(1), **_CDI}, 2: {**_gdu(2), **_CDI}}, {
-    1: {**dict.fromkeys(parts.RANGE_KNOB, "the G3X Touch zooms its map with the inner FMS knob on the map page and "
+    1: {**dict.fromkeys(shared.RANGE_KNOB, "the G3X Touch zooms its map with the inner FMS knob on the map page and "
                                           "pans it on the touchscreen"),
         **_UNIT_UNMAPPED},
     2: _UNIT_UNMAPPED,
-})
+}, SCREENS={1: "PFD", 2: "MFD"})

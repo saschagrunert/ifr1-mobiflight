@@ -2,17 +2,17 @@
 COWS DA40 and of Carenado's C182T, as the projects these aircraft are flown with set it, by the simulator's input
 events (B:, MSFS 2024), whose value runs from 0 to 100 for a dimmer, or is 0 or 1 for a switch as the DA40's cabin
 lights, and which a _Set event sets; the C182T's KAP 140; and the DA40's standby altimeter, set with the PFD's."""
-from mobiflight.families import g1000, parts
+from mobiflight.families import g1000, rpn, shared
 from mobiflight.families.rpn import lset
 
 # COWS DA40: the outer ring the panel lights, the inner ring the glareshield lights, the cabin light push the three
 # cabin lights, on (1) or off as the first goes
 DA40_LIGHTS = {
-    "PANEL_LT_UP": parts.dimmer("(B:LIGHTING_PANEL_1)", ("B:LIGHTING_PANEL_1_Set",), 5),
-    "PANEL_LT_DN": parts.dimmer("(B:LIGHTING_PANEL_1)", ("B:LIGHTING_PANEL_1_Set",), -5),
-    "FLOOD_LT_UP": parts.dimmer("(B:LIGHTING_GLARESHIELD_1)", ("B:LIGHTING_GLARESHIELD_1_Set",), 5),
-    "FLOOD_LT_DN": parts.dimmer("(B:LIGHTING_GLARESHIELD_1)", ("B:LIGHTING_GLARESHIELD_1_Set",), -5),
-    "CABIN_LT": parts.toggle("(B:LIGHTING_CABIN_1)", tuple(f"B:LIGHTING_CABIN_{n}_Set" for n in (1, 2, 3))),
+    "PANEL_LT_UP": shared.dimmer("(B:LIGHTING_PANEL_1)", ("B:LIGHTING_PANEL_1_Set",), 5),
+    "PANEL_LT_DN": shared.dimmer("(B:LIGHTING_PANEL_1)", ("B:LIGHTING_PANEL_1_Set",), -5),
+    "FLOOD_LT_UP": shared.dimmer("(B:LIGHTING_GLARESHIELD_1)", ("B:LIGHTING_GLARESHIELD_1_Set",), 5),
+    "FLOOD_LT_DN": shared.dimmer("(B:LIGHTING_GLARESHIELD_1)", ("B:LIGHTING_GLARESHIELD_1_Set",), -5),
+    "CABIN_LT": shared.toggle("(B:LIGHTING_CABIN_1)", tuple(f"B:LIGHTING_CABIN_{n}_Set" for n in (1, 2, 3))),
 }
 
 # Carenado C182T: one dimmer for its panel lights on the outer ring (its first potentiometer, the panel and the
@@ -23,14 +23,14 @@ _C182T_PANEL = ("B:LIGHTING_POTENTIOMETER_3_Set", "B:LIGHTING_PANEL_1_Set", "B:L
 _C182T_CABIN = ("B:LIGHTING_CABIN_1_Set", "B:LIGHTING_CABIN_2_Set")
 C182T_DISPLAYS = "(B:LIGHTING_POTENTIOMETER_4) 100 < if{ 100 (>B:LIGHTING_POTENTIOMETER_4_Set) }"
 C182T_LIGHTS = {
-    "PANEL_LT_UP": f"{parts.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, 5)} {C182T_DISPLAYS}",
-    "PANEL_LT_DN": f"{parts.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, -5)} {C182T_DISPLAYS}",
-    "FLOOD_LT_UP": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 5),
-    "FLOOD_LT_DN": parts.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, -5),
-    "CABIN_LT": parts.toggle("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 100),
+    "PANEL_LT_UP": f"{shared.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, 5)} {C182T_DISPLAYS}",
+    "PANEL_LT_DN": f"{shared.dimmer('(B:LIGHTING_POTENTIOMETER_3)', _C182T_PANEL, -5)} {C182T_DISPLAYS}",
+    "FLOOD_LT_UP": shared.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 5),
+    "FLOOD_LT_DN": shared.dimmer("(B:LIGHTING_CABIN_1)", _C182T_CABIN, -5),
+    "CABIN_LT": shared.toggle("(B:LIGHTING_CABIN_1)", _C182T_CABIN, 100),
 }
 
-# Carenado C182T: its KAP 140 takes none of the sim's KAP 140 events (parts.KAP140), but its own, as its mouse code
+# Carenado C182T: its KAP 140 takes none of the sim's KAP 140 events (shared.KAP140), but its own, as its mouse code
 # sends them (the sim's Behaviors window): a key toggles its input event, but UP and DN push theirs, the inner ring
 # pulses the KAP 140's altitude wheel and turns the knob, and the outer ring steps the G1000's control pad's selected
 # altitude 1000 ft
@@ -78,14 +78,15 @@ C182T_AUTOPILOT = {
 # a detent steps the standby from that setting: the one kept while the standby still reads the 29.92 the panel's
 # STD gave it, else the standby's own, which STD Baro in the cockpit leaves as it was. STD toggles the standby with
 # the PFD: from another setting it keeps the PFD's setting, which the NXi returns to, in
-# L:AvionicsPanel_Standby_Baro and sets 29.92; on STD it sets the setting kept, once (parts.STD_TOGGLE's test), and
+# L:AvionicsPanel_Standby_Baro and sets 29.92; on STD it sets the setting kept, once (shared.STD_TOGGLE's test), and
 # with none kept (STD from the cockpit, or a QNH of 29.92, which the push takes for STD) leaves the standby as it
 # is. A push that misses STD Baro, from another menu of the PFD's softkeys, sets the standby all the same; the
 # next detents set it again, as above. A detent forgets the setting kept, as the NXi leaves STD with it.
 _STANDBY, _STANDBY_KEPT = "KOHLSMAN SETTING HG:2", "AvionicsPanel_Standby_Baro"
 _PFD_HUNDREDTHS = "(A:KOHLSMAN SETTING HG:1, inHg) 100 * near"
 _KEPT = f"(L:{_STANDBY_KEPT}, Number)"
-_ON_STD_FROM = (f"(L:{_STANDBY}, Number) 100 * near sp0 l0 2992 == {_KEPT} 0 > and {parts.kept(_STANDBY_KEPT)} and "
+FORGET_STANDBY = lset(_STANDBY_KEPT, 0)          # the setting STD kept forgotten, as a detent forgets it
+_ON_STD_FROM = (f"(L:{_STANDBY}, Number) 100 * near sp0 l0 2992 == {_KEPT} 0 > and {rpn.kept(_STANDBY_KEPT)} and "
                 f"if{{ {_KEPT} 100 * near }} els{{ l0 }}")
 
 
@@ -100,13 +101,15 @@ def _standby_step(button, step, back, ahead):
     in the turn's direction (ahead, of l1 and l2)"""
     off_std = (f"{_PFD_HUNDREDTHS} sp1 (L:{_STANDBY}, Number) 100 * near sp2 {ahead} sp3 l3 1 > l3 4 < and "
                f"if{{ l2 {back} }} els{{ l1 }}")
-    base = f"{parts.BARO} {parts.AT_STD} if{{ {_ON_STD_FROM} }} els{{ {off_std} }}"
-    return f"{g1000.COCKPIT.DEVICE[1][button]} {_standby(f'{base} {step}')} {lset(_STANDBY_KEPT, 0)}"
+    base = f"{shared.BARO} {shared.AT_STD} if{{ {_ON_STD_FROM} }} els{{ {off_std} }}"
+    return f"{g1000.COCKPIT.DEVICE[1][button]} {_standby(f'{base} {step}')} {FORGET_STANDBY}"
 
 
+# the standby set to the PFD's setting, to 0.01 inHg (the IFR-1's BARO outer ring has it follow the PFD a while)
+STANDBY_TO_PFD = _standby(_PFD_HUNDREDTHS)
 DA40_STANDBY = {
     "BARO_UP": _standby_step("BARO_UP", "1 +", "1 -", "l2 l1 -"),
     "BARO_DN": _standby_step("BARO_DN", "1 -", "1 +", "l1 l2 -"),
-    "BARO_STD": f"{g1000.COCKPIT.DEVICE[1]['BARO_STD']} " + parts.std_toggle(
+    "BARO_STD": f"{g1000.COCKPIT.DEVICE[1]['BARO_STD']} " + shared.std_toggle(
         _STANDBY_KEPT, f"{_PFD_HUNDREDTHS} 100 /", _standby(2992), _standby("100 * near")),
 }

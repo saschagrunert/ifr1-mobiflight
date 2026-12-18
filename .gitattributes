@@ -1,1 +1,5 @@
+# Text with LF line endings everywhere, Windows' checkout too, so a file reads the same on every system; the
+# fonts of the print test are binary.
+* text=auto eol=lf
+*.ttf binary
 mobiflight/version.py export-subst

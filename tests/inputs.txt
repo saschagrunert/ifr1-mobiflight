@@ -261,14 +261,6 @@ H:GTN750_VolInc
 H:GTN750_VolPush
 
 # the profiles' own
-L:AvionicsPanel_Baro
-L:AvionicsPanel_Baro_KeptAt
-L:AvionicsPanel_G1000_Engine
-L:AvionicsPanel_Squawk
-L:AvionicsPanel_Squawk_Kept
-L:AvionicsPanel_Squawk_KeptAt
-L:AvionicsPanel_Standby_Baro
-L:AvionicsPanel_Standby_Baro_KeptAt
 L:AvPanel_VNV
 L:AvPanel_VNV_Due
 L:AvPanel_VNV_End
@@ -277,6 +269,15 @@ L:AvPanel_VNV_Proposed
 L:AvPanel_VNV_Rate
 L:AvPanel_VNV_Settled
 L:AvPanel_VNV_Target
+L:AvionicsPanel_Baro
+L:AvionicsPanel_Baro_KeptAt
+L:AvionicsPanel_G1000_Engine
+L:AvionicsPanel_G1000_Engine_KeptAt
+L:AvionicsPanel_Squawk
+L:AvionicsPanel_Squawk_Kept
+L:AvionicsPanel_Squawk_KeptAt
+L:AvionicsPanel_Standby_Baro
+L:AvionicsPanel_Standby_Baro_KeptAt
 
 # TDS's GTNXi manual (Reading specific TDS GTNXi Data)
 L:TDSGTNXI_NextWaypointDistanceNM

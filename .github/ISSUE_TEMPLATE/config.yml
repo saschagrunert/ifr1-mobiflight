@@ -1,5 +1,2 @@
-# a profile for another aircraft is asked for here: the IFR-1's tables are this repository's own
-contact_links:
-  - name: Profile for another aircraft or avionics
-    url: https://github.com/saschagrunert/ifr1-mobiflight/issues/new
-    about: Ask for a new one in a blank issue, naming the aircraft and its avionics.
+# a profile for another aircraft is asked for with profile.yml: the IFR-1's tables are this repository's own
+blank_issues_enabled: true

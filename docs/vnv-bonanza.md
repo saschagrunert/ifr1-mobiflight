@@ -19,17 +19,10 @@ GNS 530 and PMS50's GTN give.
    does. For 5 s after VS engages (VNV's VS too) the AP rings set the rate, not the altitude: hold ⇆ while
    turning to set the altitude then. VNV stops when the altitude is captured or VS ends, or when you set the
    rate yourself (the AP rings in those 5 s or after a tap of the knob push: inner 100 ft/min, outer
-   500 ft/min; or with ⇆ held). It also stops with 100 ft or less to go, with no distance left to read, or at
-   30 kt or less over the ground, first setting 300 ft/min toward the selected altitude (0 ft/min in a climb
-   too slow, below); the autopilot's capture then ends the climb or descent. The AP VS light then shows VS
-   steady again. Press VNAV again to start it anew.
+   500 ft/min; or with ⇆ held). The AP VS light then shows VS steady again. Press VNAV again to start it anew.
 
-The rate is rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 300 and 2000 ft/min up. VNV
-guards the airspeed by the Bonanza's own speeds in the sim: a climb only at 1.3 times the stall speed or
-faster, a descent only below 95 % of Vne. These limits apply as soon as VS holds the rate. A slow climb
-levels off (0 ft/min), a fast descent eases to 300 ft/min, and VNV stops. VNV sets nothing within 100 ft of the
-selected altitude, without a distance to the active waypoint (none active), or at 30 kt or less over the
-ground.
+The rate's limits, the speed guards (by the Bonanza's own speeds in the sim) and when VNV sets nothing or stops
+on its own are the same as on the KAP 140: [How VNV works out the rate](controls.md#how-vnv-works-out-the-rate).
 
 Passing the waypoint does not stop VNV by itself. Where a source reads 0 nm as it passes, VNV takes the next
 one in the order above, down to the sim's distance to the active waypoint, and stops only where every one

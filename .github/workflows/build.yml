@@ -1,10 +1,12 @@
 name: build
-# Lints and tests the generator on every Python it runs on, from 3.10 (docs/development.md) to the newest, the
-# cards' print test in Chromium too, and on Windows, whose projects must be Linux's to the byte; writes every
-# profile's project, the cards zip and their SHA256SUMS, with a provenance attestation. ci-ok passes once every
-# check has. Then a push to main, or a manual run on main, replaces the files of the latest build (the release on
-# the tag rolling), at the links README.md gives, and publishes the cards on GitHub Pages; a tag v* pushed on main
-# gets a release with the same files, published once they are all up (docs/development.md#releases).
+# Tests the generator on every Python it runs on, from 3.11 (docs/development.md) to the newest, with its coverage
+# and the cards' print test in Chromium on the newest, and on Windows, whose projects must be Linux's to the byte;
+# writes every profile's project, the cards zip and their SHA256SUMS, with a provenance attestation. ci-ok passes
+# once every check has. Then a push to main, or a manual run on main, replaces the files of the latest build (the
+# release on the tag rolling), at the links README.md gives, and publishes the cards on GitHub Pages; a tag v*
+# pushed on main gets a release with the same files, published once they are all up
+# (docs/development.md#releases). The lint workflow lints the Python (ruff, pyright). The release's and the latest
+# build's updates are .github/scripts/release.sh and rolling.sh.
 on:
   push:
     branches:
@@ -23,9 +25,10 @@ env:
   STABLE_TAG: '^v[0-9]+([.][0-9]+)*$'
 jobs:
   # -rs lists what skips, with the reason; REQUIRE_BROWSER fails the print test where it would skip. The suite
-  # takes seconds, so every Python version from the floor to the newest runs it.
+  # takes seconds, so every Python version from the floor to the newest runs it; the newest, which also runs the
+  # print test, measures the coverage, whose threshold pyproject.toml sets.
   test:
-    name: lint and tests (Python ${{ matrix.python }})
+    name: tests (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -33,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
           - python: "3.15"
             browser: true
@@ -58,17 +61,20 @@ jobs:
               { echo "::error::no $family in .github/fonts.conf's folders"; exit 1; }
           done
           echo "FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf" >>"$GITHUB_ENV"
-      # once: ruff lints for Python 3.10 on either (ruff.toml)
+      - if: ${{ !matrix.browser }}
+        run: python -m pytest -v -rs
       - if: matrix.browser
-        run: ruff check .
-      - run: python -m pytest -v -rs
         env:
-          REQUIRE_BROWSER: ${{ matrix.browser && '1' || '' }}
+          REQUIRE_BROWSER: "1"
+        run: |
+          python -m coverage run -m pytest -v -rs
+          python -m coverage report
   # Every profile for the Octavi IFR-1, which MobiFlight binds to the one connected, a zip with the quick-reference
-  # card and cheat sheet of every profile, and SHA256SUMS, their hashes. Built on Python 3.10, the floor, which the
-  # Windows job compares with the newest. Each project's name ends in the commit's date and short hash: git
-  # archive fills in mobiflight/version.py, as in a release's source code. Kept 90 days, so a re-run of the
-  # latest build's or a release's update finds them.
+  # card and cheat sheet of every profile, and SHA256SUMS, their hashes; profiles.tsv (each profile's key and name,
+  # for the latest build's notes) and version.txt (the commit's date and short hash, for its title) beside them.
+  # Built on Python 3.11, the floor, which the windows-files job compares with the newest. Each project's name ends
+  # in the commit's date and short hash: git archive fills in mobiflight/version.py, as in a release's source code.
+  # Kept 90 days, so a re-run of the latest build's or a release's update finds them.
   profiles:
     name: MobiFlight profiles
     runs-on: ubuntu-24.04
@@ -84,22 +90,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       # a v* tag's cards zip links that release's projects and docs, every other run's the latest build's
       - env:
           TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: |
           git -c core.abbrev=7 archive HEAD mobiflight/version.py | tar -x
-          # each profile's key and name, for the latest build's notes
-          python -c "from mobiflight.families import FAMILIES as F; [print(k, F[k].NAME, sep='\t') for k in sorted(F)]" >profiles.tsv
-          # the commit's date and short hash, for the latest build's title
           python -c "from mobiflight.version import VERSION; print(VERSION)" >version.txt
           grep -qx '[0-9-]*, [0-9a-f]\{7\}' version.txt
-          while IFS=$'\t' read -r family _; do
-            python -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
-          done <profiles.tsv
-          python -m mobiflight --cards avionics-panel-ifr1-cards.zip ${TAG:+--tag "$TAG"}
-          grep -q '"Name": "Avionics Panel for the IFR-1: .* ([0-9-]*, [0-9a-f]\{7\})"' avionics-panel-ifr1-g1000.mfproj
+          python -m mobiflight --all . ${TAG:+--tag "$TAG"}
+          test -s profiles.tsv
+          grep -q '"Name": "Avionics Panel for the IFR-1: .* ([0-9-]*, [0-9a-f]\{7\})"' \
+            avionics-panel-ifr1-g1000.mfproj
           sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip >SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -138,12 +140,9 @@ jobs:
             avionics-panel-ifr1-cards.zip
             SHA256SUMS
   # The tests on Windows, where users run the generator (`py -m mobiflight`), on the floor and the newest Python,
-  # on the commit the Linux tests run on (a pull request's merge commit); then every profile built there from the
-  # profiles job's commit (a pull request's head), version.py and tag must be its project to the byte, and the
-  # cards zip must hold the same files (Windows' Python may compress them otherwise).
+  # on the commit the Linux tests run on (a pull request's merge commit).
   windows:
-    name: Windows (Python ${{ matrix.python }})
-    needs: profiles
+    name: tests on Windows (Python ${{ matrix.python }})
     runs-on: windows-2025
     timeout-minutes: 20
     permissions:
@@ -151,7 +150,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.15"]
+        python: ["3.11", "3.15"]
     defaults:
       run:
         shell: bash
@@ -165,49 +164,50 @@ jobs:
       - run: |
           python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
       - run: python -m pytest -v -rs
+  # Every profile and the cards zip built on Windows, on the floor and the newest Python, from the profiles job's
+  # commit (a pull request's head), version.py and tag: each project must be the one built on Linux to the byte,
+  # and the cards zip must hold the same files (Windows' Python may compress them otherwise;
+  # .github/scripts/compare.py).
+  windows-files:
+    name: Windows files as on Linux (Python ${{ matrix.python }})
+    needs: profiles
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read # checkout
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15"]
+    defaults:
+      run:
+        shell: bash
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: head
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ifr1-mobiflight
-          path: head/linux
-      - working-directory: head
-        env:
+          path: linux
+      - env:
           TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: |
           git -c core.abbrev=7 archive --format=zip -o version.zip HEAD mobiflight/version.py
           python -m zipfile -e version.zip .
-          while IFS=$'\t' read -r family _; do
-            python -m mobiflight --ifr1 "$family" -o "avionics-panel-ifr1-$family.mfproj" </dev/null
-          done <linux/profiles.tsv
-          python -m mobiflight --cards avionics-panel-ifr1-cards.zip ${TAG:+--tag "$TAG"}
+          python -m mobiflight --all . ${TAG:+--tag "$TAG"}
       - name: the files as built on Linux
-        working-directory: head
-        shell: python
-        run: |
-          import pathlib, zipfile
-          linux, here = pathlib.Path("linux"), pathlib.Path()
-          names = sorted(p.name for p in linux.glob("avionics-panel-ifr1-*.mfproj"))
-          built = sorted(p.name for p in here.glob("avionics-panel-ifr1-*.mfproj"))
-          if not names or names != built:
-              raise SystemExit(f"not the profiles built on Linux: {built} for {names}")
-          differ = [n for n in names if (linux / n).read_bytes() != (here / n).read_bytes()]
-          a, b = (zipfile.ZipFile(p / "avionics-panel-ifr1-cards.zip") for p in (linux, here))
-          if a.namelist() != b.namelist():
-              raise SystemExit(f"not the cards zip's files: {b.namelist()} for {a.namelist()}")
-          differ += [n for n in a.namelist() if a.read(n) != b.read(n)]
-          if differ:
-              raise SystemExit(f"not as built on Linux: {differ}")
-          print(f"{len(names)} projects and {len(a.namelist())} files of the cards zip as on Linux")
+        run: python .github/scripts/compare.py linux .
   # The one check a ruleset on main requires: it passes when every job above has, and fails when one failed, was
   # cancelled or skipped, so the matrices above can change without touching the ruleset.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [test, profiles, windows]
+    needs: [test, profiles, windows, windows-files]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -219,11 +219,12 @@ jobs:
           jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
   # The cards and cheat sheets on GitHub Pages, at the links README.md gives, with the commit in their titles as
   # the latest build's: the cards zip of the latest build, unpacked without write access, published by
-  # pages-deploy, once rolling holds this commit's files, which the index links (so where rolling runs, and skipped
-  # with it).
+  # pages-deploy, once rolling holds this commit's files, which the index links: only where rolling replaced them,
+  # and skipped where it was skipped or left a newer build's files as they are.
   pages-pack:
     name: pack the cards
     needs: rolling
+    if: needs.rolling.outputs.updated == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
@@ -259,8 +260,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       # Only the commit whose files the latest build holds (the tag rolling) deploys, so the pages and the
-      # projects they link are one commit's, and a build that finishes late does not replace a newer one's pages;
-      # and only where Pages is on (Settings, Pages, Source: GitHub Actions)
+      # projects they link are one commit's, and a build that finishes late does not replace a newer one's pages
+      # (rolling may have been moved on since it replaced the files); and only where Pages is on (Settings, Pages,
+      # Source: GitHub Actions)
       - id: tip
         name: the latest build's commit, Pages on
         env:
@@ -306,6 +308,11 @@ jobs:
     permissions:
       contents: write # make, fill and publish the release
     steps:
+      # the script (a sparse checkout), without the token
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ifr1-mobiflight
@@ -313,108 +320,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: |
-          # A stray v* tag must never sort above the published versions and become Latest.
-          if ! [[ ${TAG%%-*} =~ $STABLE_TAG && $TAG =~ ^[^-]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$ ]]; then
-            echo "::error::Expected a version tag such as v1.0.0 or v1.1.0-rc.1"
-            exit 1
-          fi
-          # Resolve the full ref to a commit (including annotated tags) again before each write.
-          # A queued run or a rerun can outlive the tag that triggered it.
-          check_tag() {
-            local commit
-            commit=$(gh api "repos/$GH_REPO/commits/$encoded_ref" --jq .sha)
-            if [ "$commit" != "$GITHUB_SHA" ]; then
-              echo "::error::$TAG now names $commit, built $GITHUB_SHA"
-              exit 1
-            fi
-          }
-          encoded_ref=$(jq -rn --arg ref "refs/tags/$TAG" '$ref | @uri')
-          status=$(gh api "repos/$GH_REPO/compare/main...$GITHUB_SHA" --jq .status)
-          if [ "$status" != identical ] && [ "$status" != behind ]; then
-            echo "::error::$TAG names $GITHUB_SHA, which is not on main ($status): no release"
-            exit 1
-          fi
-          # the published versions, pre-releases aside, and this one, lowest first: a tag without a published
-          # release (a stray one, or one whose run failed) counts for nothing
-          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
-            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
-          versions=$({ grep -E "$STABLE_TAG" <<<"$published" | grep -vxF "$TAG" || true; echo "$TAG"; } | sort -V)
-          # a pre-release is never the latest release, and a version only where none is higher, so a fix of an
-          # older line (v1.0.1 after v1.1.0) leaves the latest release as it is
-          if [[ $TAG == *-* ]]; then
-            kind=(--prerelease --latest=false)
-          elif [ "$(tail -n 1 <<<"$versions")" = "$TAG" ]; then
-            kind=(--prerelease=false --latest)
-          else
-            kind=(--prerelease=false --latest=false)
-          fi
-          names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip SHA256SUMS)
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            # the notes of the changes since the published version below this one; without one GitHub would start
-            # them at its latest release, which can be Latest build, so the first version gets notes of its own
-            previous=$(awk -v t="$TAG" '$0 == t { print p; exit } { p = $0 }' <<<"$versions")
-            if [ -n "$previous" ]; then
-              notes=(--generate-notes --notes-start-tag "$previous")
-            else
-              readme=$GITHUB_SERVER_URL/$GH_REPO/blob/$TAG/README.md
-              notes=(--notes "The first version. Which file you need: $readme#downloads")
-            fi
-            check_tag
-            gh release create "$TAG" --draft --verify-tag --title "$TAG" "${notes[@]}"
-          fi
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
-            check_tag
-            gh release upload "$TAG" --clobber "${names[@]}"
-            check_tag
-            gh release edit "$TAG" --draft=false "${kind[@]}" >/dev/null
-            exit 0
-          fi
-          # published already: by hand, before its files, or by a run of the tag before it was moved. The files it
-          # has must be this build's (the projects to the byte, the cards zip by its files); it gets the ones it
-          # lacks, and none it has is replaced, as people may have downloaded them. In published/, the files it
-          # will have: its own, and this build's where it lacks them
-          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-          missing=() differ=()
-          mkdir published
-          for name in "${names[@]}"; do
-            [ "$name" != SHA256SUMS ] || continue
-            if ! grep -qxF "$name" <<<"$assets"; then
-              missing+=("$name")
-              cp "$name" published/
-              continue
-            fi
-            gh release download "$TAG" -p "$name" -D published
-            if [[ $name == *.zip ]]; then
-              python3 -c 'import sys, zipfile; a, b = (zipfile.ZipFile(p) for p in sys.argv[1:])
-          sys.exit(a.namelist() != b.namelist() or any(a.read(n) != b.read(n) for n in a.namelist()))' \
-                "$name" "published/$name" || differ+=("$name")
-            else
-              cmp -s "$name" "published/$name" || differ+=("$name")
-            fi
-          done
-          if [ ${#differ[@]} != 0 ]; then
-            echo "::error::$TAG is published with files of another build (was the tag moved?): ${differ[*]}"
-            exit 1
-          fi
-          # Check the final bytes before any repair. A matching zip by content can still have a different
-          # digest. Only upload this run's attested manifest, never a new, unattested one.
-          if grep -qxF SHA256SUMS <<<"$assets"; then
-            gh release download "$TAG" -p SHA256SUMS -D published
-          else
-            missing+=(SHA256SUMS)
-            cp SHA256SUMS published/
-          fi
-          (cd published && sha256sum avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip) >expected
-          if ! cmp -s expected published/SHA256SUMS; then
-            echo "::error::$TAG SHA256SUMS does not match the final release files, refusing repair"
-            exit 1
-          fi
-          if [ ${#missing[@]} != 0 ]; then
-            echo "::warning::$TAG was published before its files: adding ${missing[*]}"
-            check_tag
-            gh release upload "$TAG" "${missing[@]/#/published/}"
-          fi
+        run: .github/scripts/release.sh
   # Keeps the files of the newest commit on main that passed at releases/download/rolling/<file>. The first run
   # makes the release "Latest build" and its tag rolling; each run replaces the files, then moves the tag to its
   # commit, so the tag, and the release's source code, name the commit the files were built from, and the title
@@ -438,122 +344,21 @@ jobs:
       queue: max
     permissions:
       contents: write # replace the files, move the tag, edit the release
+    # true once the release holds this commit's files, which pages-pack waits for
+    outputs:
+      updated: ${{ steps.update.outputs.updated }}
     steps:
+      # the script and the notes' template (.github/rolling-notes.md: the cone of .github/scripts holds .github's
+      # own files), without the token
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ifr1-mobiflight
-      - env:
+      - id: update
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          # the latest build's commit, if there is one yet: this commit replaces it only from at or ahead of it (or
-          # as main's tip, where main's history was rewritten)
-          rolling=$(gh api "repos/$GH_REPO/git/matching-refs/tags/rolling" \
-            --jq '.[] | select(.ref == "refs/tags/rolling") | .object.sha')
-          if [ -n "$rolling" ]; then
-            status=$(gh api "repos/$GH_REPO/compare/$rolling...$GITHUB_SHA" --jq .status)
-            if [ "$status" = diverged ]; then
-              main=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
-              [ "$main" != "$GITHUB_SHA" ] || status=ahead
-            fi
-            if [ "$status" != ahead ] && [ "$status" != identical ]; then
-              echo "::notice::the latest build is $rolling, newer than $GITHUB_SHA ($status): leaving it as it is"
-              exit 0
-            fi
-          fi
-          title="Latest build ($(<version.txt))"
-          readme=$GITHUB_SERVER_URL/$GH_REPO/blob/main/README.md
-          setup=$GITHUB_SERVER_URL/$GH_REPO/blob/main/docs/setup.md
-          checks=$GITHUB_SERVER_URL/$GH_REPO/blob/main/docs/checks.md
-          notes="Built from main: each push to main, and each manual run on main, replaces the files and moves the"
-          notes+=" tag to its commit, so the tag and the source code here are the commit the files were built from."
-          notes+=$'\n\n'"## Which file you need"
-          notes+=$'\n\n'"- **A MobiFlight profile for your aircraft**, \`avionics-panel-ifr1-<profile>.mfproj\`: a"
-          notes+=" ready project for MSFS 2024 and MobiFlight 11.3.1.5 or newer, with Octavi's plugin closed. MobiFlight"
-          notes+=" binds the project to the IFR-1 by itself; the AP keys' lights are meant to follow the autopilot. Of"
-          notes+=" them only the Bonanza's VNV has been flown on the device yet ([To check on the device]($checks); [Setting up]($setup)). The profiles:"
-          while IFS=$'\t' read -r key name; do
-            notes+=$'\n'"  - $name: \`avionics-panel-ifr1-$key.mfproj\`"
-          done <profiles.tsv
-          notes+=$'\n'"- **Something to print**, \`avionics-panel-ifr1-cards.zip\`: for each profile a quick-reference"
-          notes+=" card (\`avionics-panel-ifr1-<profile>-card.html\`, what every control sends) and a cheat sheet"
-          notes+=" (\`-sheet.html\`, the IFR-1 with what every control does); \`index.html\` lists them all"
-          notes+=" ([Downloads]($readme#downloads)), also to read on [GitHub Pages](https://saschagrunert.de/ifr1-mobiflight/)."
-          notes+=$'\n\n'"\`SHA256SUMS\` holds the files' hashes (\`sha256sum -c SHA256SUMS\`), and"
-          notes+=" \`gh attestation verify <file> -R $GH_REPO --source-ref refs/heads/main\` shows that a file was"
-          notes+=" built here, from main."
-          # GitHub's latest release is this one only until a version is published (docs/development.md#releases)
-          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
-            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
-          if grep -qE "$STABLE_TAG" <<<"$published"; then latest=false; else latest=true; fi
-          gh release view rolling >/dev/null 2>&1 ||
-            gh release create rolling --latest="$latest" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
-          id=$(gh api "repos/$GH_REPO/releases/tags/rolling" --jq .id)
-          assets() {
-            gh api --paginate "repos/$GH_REPO/releases/$id/assets?per_page=100" \
-              --jq '.[] | [.id, .name, .digest] | @tsv'
-          }
-          rename_asset() {
-            gh api -X PATCH "repos/$GH_REPO/releases/assets/$1" -f name="$2" >/dev/null </dev/null
-          }
-          # Only manage the build's files, including retired profiles and interrupted uploads.
-          managed='(avionics-panel-ifr1-([a-z0-9-]+[.]mfproj|cards[.]zip)|SHA256SUMS)'
-          list=$(assets)
-          while IFS=$'\t' read -r asset name _; do
-            if [[ $name =~ ^next[.]$managed$ ]]; then
-              gh api -X DELETE "repos/$GH_REPO/releases/assets/$asset" </dev/null
-            fi
-          done <<<"$list"
-          names=(avionics-panel-ifr1-*.mfproj avionics-panel-ifr1-cards.zip SHA256SUMS)
-          mkdir next
-          for name in "${names[@]}"; do cp "$name" "next/next.$name"; done
-          gh release upload rolling next/*
-          # Verify the entire staged set before touching any live download.
-          list=$(assets)
-          for name in "${names[@]}"; do
-            hash=$(sha256sum "$name")
-            digest=$(awk -F'\t' -v n="next.$name" '$2 == n { print $3 }' <<<"$list")
-            if [ "$digest" != "sha256:${hash%% *}" ]; then
-              echo "::error::next.$name missing or digest mismatch"
-              exit 1
-            fi
-          done
-          # A failed rename should not leave a mix of two builds. Undo completed renames while
-          # the backups are still available. A rerun also repairs a network outage or a killed job.
-          declare -A saved=() promoted=()
-          restore_assets() {
-            local name
-            for name in "${!promoted[@]}"; do
-              rename_asset "${promoted[$name]}" "next.$name" || echo "::warning::Could not unstage $name"
-            done
-            for name in "${!saved[@]}"; do
-              rename_asset "${saved[$name]}" "$name" || echo "::warning::Could not restore $name"
-            done
-          }
-          trap restore_assets EXIT
-          for name in "${names[@]}"; do
-            new=$(awk -F'\t' -v n="next.$name" '$2 == n { print $1 }' <<<"$list")
-            old=$(awk -F'\t' -v n="$name" '$2 == n { print $1 }' <<<"$list")
-            if [ -n "$old" ]; then
-              rename_asset "$old" "previous.$old.$name"
-              saved[$name]=$old
-            fi
-            rename_asset "$new" "$name"
-            promoted[$name]=$new
-          done
-          trap - EXIT
-          # Remove backups and obsolete profiles only after every replacement succeeded.
-          list=$(assets)
-          while IFS=$'\t' read -r asset name _; do
-            if [[ $name =~ ^(previous[.][0-9]+[.])?$managed$ && " ${names[*]} " != *" $name "* ]]; then
-              gh api -X DELETE "repos/$GH_REPO/releases/assets/$asset" </dev/null
-            fi
-          done <<<"$list"
-          # the tag goes last, once every file is in place, so it never names a commit whose files are not all
-          # there (a failed update leaves it on the commit before, and a re-run repairs it). It names this commit
-          # even when main moved on during the update, as the files are this commit's: a newer commit's run waits
-          # for this one and moves it again, and one that fails leaves the tag on the files' commit. A ref this
-          # token moves starts no workflow
-          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/rolling" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit rolling --title "$title" --prerelease=false --latest="$latest" --target "$GITHUB_SHA" \
-            --notes "$notes" >/dev/null
+        run: .github/scripts/rolling.sh

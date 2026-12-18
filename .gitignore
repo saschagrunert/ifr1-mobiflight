@@ -2,7 +2,26 @@
 __pycache__/
 *.pyc
 .ruff_cache/
+.venv/
+
+# coverage's data (build.yml runs the tests under it)
+.coverage
+.coverage.*
+htmlcov/
 
 # what python3 -m mobiflight writes
 /*.mfproj
 /*.zip
+
+# what the build workflow writes beside them, when run by hand
+/SHA256SUMS
+/profiles.tsv
+/version.txt
+/expected
+/site/
+/next/
+/published/
+/linux/
+
+# the lint workflow's npm tools, when installed in their folders
+node_modules/

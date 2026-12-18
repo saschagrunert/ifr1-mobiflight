@@ -1,19 +1,16 @@
-"""The cards zip (python3 -m mobiflight --cards): the file names of each profile's quick-reference card and cheat
-sheet for the IFR-1 (ifr1_card.py), and the index with a download link to each profile's project
-(README.md#downloads).
+"""The cards zip's index (python3 -m mobiflight --cards): each profile's quick-reference card and cheat sheet for
+the IFR-1 (named by render.files()), with a download link to each profile's project (README.md#downloads).
 """
 import html
 from urllib.parse import quote
 
-from mobiflight import card, ifr1
-from mobiflight.families import parts
-from mobiflight.ifr1_card import NAME, files
+from mobiflight import ifr1
+from mobiflight.families import shared
+from mobiflight.pages import common
+from mobiflight.pages.render import NAME, files
+from mobiflight.pages.wording import WORDS
 
 REPO = "https://github.com/saschagrunert/ifr1-mobiflight"
-# the aircraft a profile for any aircraft with those avionics was built and checked with (README.md#downloads); an
-# aircraft's own profile is named after it
-BUILT_WITH = {"g1000": "Cessna 172 Skyhawk G1000", "g3x": "CubCrafters XCub and Draco X",
-              "gns": "Cessna 172 Skyhawk Classic", "gtn": "Cessna 172 Skyhawk Classic with TDS's GTNs"}
 
 
 def release(tag=None):
@@ -28,7 +25,7 @@ def docs(tag=None):
 
 def index(families, version=None, tag=None, vfr=None):
     """The index of the cards zip, as a page of HTML: for each profile of families ({key: family}, in their order) its
-    cheat sheet, card and project of the release tag, or of the latest build (version: as card.stamps()'s); with a
+    cheat sheet, card and project of the release tag, or of the latest build (version: as common.stamps()'s); with a
     VFR code other than the projects' (vfr, as --vfr), a word that the pages name it and the projects do not"""
     # escaped as every attribute value is, though release() and docs() quote the tag already
     files_at, docs_at, rows = html.escape(release(tag)), html.escape(docs(tag)), []
@@ -41,17 +38,17 @@ def index(families, version=None, tag=None, vfr=None):
             return f'<a href="{href}" aria-label="{name}, {what}">{text}</a>'
         cell = " ".join((link(sheet_name, "cheat sheet"), link(card_name, "card"),
                          link(files_at + ifr1.filename(key), "project")))
-        built = (f'<br><span class="built">built with the {html.escape(BUILT_WITH[key])}</span>'
-                 if key in BUILT_WITH else "")
+        aircraft = WORDS[key].BUILT_WITH            # the aircraft it was built with, if not its own profile
+        built = f'<br><span class="built">built with the {html.escape(aircraft)}</span>' if aircraft else ""
         rows.append(f'<tr><th>{name}{built}</th><td>{cell}</td></tr>')
-    stamp, title_stamp = card.stamps(version)
+    stamp, title_stamp = common.stamps(version)
     body = "\n".join(rows)
     of = f"the release {html.escape(tag)}" if tag else "the latest build"
     other = ""
-    if vfr is not None and vfr != parts.VFR:
+    if vfr is not None and vfr != shared.VFR:
         setup = html.escape(docs(tag).removesuffix("README.md") + "docs/setup.md#the-vfr-code")
         other = f"""
-<p>The cheat sheets name the VFR code {html.escape(vfr)}, but the projects linked here squawk {parts.VFR}. For a
+<p>The cheat sheets name the VFR code {html.escape(vfr)}, but the projects linked here squawk {shared.VFR}. For a
 project that squawks {html.escape(vfr)}, write it with <code>--vfr {html.escape(vfr)}</code> or change it by hand
 (<a href="{setup}">Setting up</a>).</p>"""
     return f"""<!doctype html>
@@ -61,14 +58,15 @@ project that squawks {html.escape(vfr)}, write it with <code>--vfr {html.escape(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{NAME}: cards and cheat sheets{title_stamp}</title>
 <style>
-:root {{ --ink: #132d42; --soft: #465e70; --line: #cbd9df; --link: #006961; --paper: #f5f9fa; }}
+:root {{ --ink: {common.PALETTE["ink"]}; --soft: {common.PALETTE["soft"]}; --line: {common.PALETTE["line"]};
+  --link: {common.PALETTE["teal"]}; --paper: #f5f9fa; }}
 @media (prefers-color-scheme: dark) {{
   :root {{ --ink: #e6e6e6; --soft: #a0a0a0; --line: #3a3a3a; --link: #8ab4f8; --paper: #1b1c1e; }} }}
 * {{ box-sizing: border-box; }}
 html {{ background: var(--paper); color: var(--ink); color-scheme: light dark; }}
 body {{ margin: 0 auto; max-width: 60rem; padding: 1.5rem 1rem; font: 1rem/1.5 system-ui, sans-serif; }}
 h1 {{ font-size: clamp(1.35rem, 3vw, 2rem); margin: 0 0 1rem; padding-left: 0.6em;
-  border-left: 0.2em solid #e99527; overflow-wrap: anywhere; }}
+  border-left: 0.2em solid {common.PALETTE["accent"]}; overflow-wrap: anywhere; }}
 .version {{ font-size: 0.9rem; font-weight: normal; color: var(--soft); }}
 p {{ margin: 0 0 1rem; color: var(--soft); }}
 a {{ color: var(--link); }}
@@ -79,7 +77,7 @@ th, td {{ text-align: left; vertical-align: middle; padding: 0.8rem;
 thead th {{ background: #19374d; color: white; }}
 td {{ white-space: nowrap; }}
 td a {{ display: inline-block; font-weight: 600; padding: 0.3rem 0.45rem; text-underline-offset: 3px; }}
-td a:first-child {{ background: #006961; color: white; border-radius: 0.3rem; text-decoration: none; }}
+td a:first-child {{ background: {common.PALETTE["teal"]}; color: white; border-radius: 0.3rem; text-decoration: none; }}
 td a:hover {{ text-decoration: underline; }}
 tbody tr:hover {{ background: #809faf18; }}
 .built {{ font-size: 0.9rem; font-weight: normal; color: var(--soft); }}
@@ -88,6 +86,7 @@ tbody tr:hover {{ background: #809faf18; }}
 </style>
 </head>
 <body>
+<main>
 <h1>{NAME}: cards and cheat sheets{stamp}</h1>
 <p>For each profile for the Octavi IFR-1: the cheat sheet (what each control does, in plain words), the card (every
 event and variable a control sends, as MobiFlight lists them) and the MobiFlight project of {of}. Open a cheat sheet
@@ -99,6 +98,7 @@ first so that the links work.</p>{other}
 {body}
 </tbody>
 </table>
+</main>
 <nav><a href="{docs_at}">Docs</a></nav>
 </body>
 </html>

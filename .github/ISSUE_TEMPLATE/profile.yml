@@ -1,0 +1,43 @@
+name: Profile for another aircraft or avionics
+description: Ask for a profile for an aircraft or avionics the IFR-1 has none for yet
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        The profiles there are now are listed in the
+        [README](https://github.com/saschagrunert/ifr1-mobiflight#downloads). For one more, name the aircraft and
+        its avionics; a link to the aircraft's documentation of its controls helps the most.
+  - type: input
+    id: aircraft
+    attributes:
+      label: Aircraft
+      description: The aircraft as the simulator lists it, and who makes it.
+      placeholder: Cessna 172 Skyhawk (Asobo)
+    validations:
+      required: true
+  - type: input
+    id: avionics
+    attributes:
+      label: Avionics
+      description: The avionics the profile is for, as the autopilot, the GPS or the radios.
+      placeholder: G1000 NXi
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: The aircraft's page, or the documentation of its events and variables, if there is one.
+      placeholder: https://
+  - type: input
+    id: mobiflight
+    attributes:
+      label: MobiFlight version
+      description: MobiFlight's version (Help, About).
+      placeholder: MobiFlight 11.3.1.5
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

@@ -1,0 +1,70 @@
+# The generator's tools, in one place. The generator runs from source (`python3 -m mobiflight`), so nothing here
+# builds or installs it: [project] only states the Python it needs.
+[project]
+name = "ifr1-mobiflight"
+description = "MobiFlight profiles, cards and cheat sheets for the Octavi IFR-1"
+requires-python = ">=3.11"
+dynamic = ["version"]
+
+# Python lint for every Python file of the repository (`ruff check .`, in CI), for Python 3.11, the oldest the
+# generator runs on (docs/development.md), and a few more rules: ISC catches a missing comma that joins two strings
+# of a part table, RUF and PT the common slips of Python and pytest.
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "ISC", "RUF", "PT"]
+ignore = [
+    "E702",   # short statements share a line on purpose, as in the panel's code
+    "C408",   # dict(key=value) reads better for the part tables
+    "RUF001", "RUF002", "RUF003",  # the cards' text and the comments use × and − on purpose
+    "PT018",  # an assert of several conditions reads as one fact, with one message
+]
+
+# The tests, in tests/: each file's docstring says what it checks. A warning fails the test that gives it, so a
+# deprecation shows on the Python version that brings it, not once the call is gone. A misspelt marker or option,
+# an xfail that passes and a parametrize over nothing fail too.
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = ["--import-mode=importlib", "-p", "no:cacheprovider", "--strict-markers", "--strict-config"]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["error"]
+xfail_strict = true
+empty_parameter_set_mark = "fail_at_collect"
+
+# The tests' coverage of the generator (build.yml, on the newest Python): every branch, and a floor under it.
+[tool.coverage.run]
+branch = true
+source = ["mobiflight"]
+omit = ["mobiflight/version.py"]          # read for its text (files.version()), never run
+
+[tool.coverage.report]
+fail_under = 98
+show_missing = true
+skip_covered = true
+
+# Type checks (lint.yml): pyright's basic rules over the generator, the tests and the workflows' scripts.
+[tool.pyright]
+include = ["mobiflight", "tests", ".github/scripts"]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+# In the tests pyright checks the names: what they import and the attributes they read. They index a match or a
+# lookup that must be there (a None fails the test, as it should), keep the sim's state in a dict of numbers of any
+# kind, and call a function wrongly on purpose, which its argument and call checks would flag.
+[[tool.pyright.executionEnvironments]]
+root = "tests"
+extraPaths = ["."]
+reportOptionalSubscript = false
+reportOptionalMemberAccess = false
+reportOptionalOperand = false
+reportOptionalIterable = false
+reportOptionalCall = false
+reportArgumentType = false
+reportCallIssue = false
+reportOperatorIssue = false
+
+# the rest (the package and .github/scripts) as the defaults above set it
+[[tool.pyright.executionEnvironments]]
+root = "."
