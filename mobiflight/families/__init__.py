@@ -11,8 +11,9 @@
 
 Every profile joins one autopilot, one cockpit and the navigators of both units (model.compose), an aircraft's own
 rows over them (aircraft.py, or the aircraft's own module); Black Square's Bonanza, whose tablet selects among
-several navigators at once, joins them in each unit (model.joined, black_square_bonanza.py). Each module names the
-source of its events; codes beyond a plain key or H: event say theirs where they are written.
+several navigators at once, joins them in each unit (model.joined, black_square_bonanza.py), as the GTN profile does
+the GTNs its second may be (gtn.tds_second()). Each module names the source of its events; codes beyond a plain key
+or H: event say theirs where they are written.
 
 A navigator of one unit is an entry in UNIT_NAVIGATORS (a function of the unit it goes in, as gns.NAVIGATORS and
 gtn.NAVIGATORS give them). A new profile is a line in FAMILIES, its words on the pages (pages.wording.WORDS) and
@@ -36,7 +37,7 @@ FAMILIES = {
     "g3x": compose("GFC 500 and G3X Touch", g3x.AUTOPILOT, g3x.COCKPIT, g3x.NAVIGATOR),
     "gns": compose("GNS 530/430", shared.KAP140_AUTOPILOT, shared.BENDIX_KING, *navigators("gns530", "gns430")),
     "gtn": compose("TDS GTN 750Xi/650Xi", shared.KAP140_AUTOPILOT, shared.BENDIX_KING,
-                   *navigators("gtn750-tds1", "gtn650-tds2")),
+                   gtn.tds("750", 1, 1), gtn.tds_second()),
     "black-square-bonanza": black_square_bonanza.PROFILE,
     "cows-da40": compose("COWS DA40", g1000.AUTOPILOT, g1000.COCKPIT, g1000.NAVIGATOR,
                          rows={1: {**aircraft.DA40_LIGHTS, **aircraft.DA40_STANDBY}}),

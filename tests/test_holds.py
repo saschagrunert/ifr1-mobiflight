@@ -131,7 +131,8 @@ def test_the_da40_holds_fpl_for_the_ngs_fuel_transfer_pump_and_obs_for_pitot_hea
     display = "PFD" if fms == "FMS1" else "MFD"
     assert press(state, device[f"Button_{fms}_FPL"], "release") == [(f"H:AS1000_{display}_FPL_Push", None)]
     assert f"{fms} FPL: tap: FPL; hold: NG fuel transfer pump on or off" in said("cows-da40")["B_APR"]
-    assert f"{fms} OBS: tap: GPS OBS mode; hold: pitot heat on or off" in said("cows-da40")["B_HDG"]
+    assert (f"{fms} OBS: tap: GPS OBS mode (in SUSP use the PFD's SUSP softkey instead); hold: pitot heat on or off"
+            in said("cows-da40")["B_HDG"])
 
 
 def test_the_c182ts_own_uses_are_cdi_held_and_vnav():
@@ -166,7 +167,10 @@ def test_the_button_for_a_change_of_mode_lets_go_of_every_held_key_of_the_profil
     assert state[f"L:{hardware.SQUAWK_DIGIT}"] == 0
     for button in sorted(set(device) - held):                         # a GTN key held down as long as the key
         entry = p.USES.get(button, {}).get("key", sources.Use(None, None, None)).entry
-        if not (isinstance(entry, dict) and "release" in entry) or codegen.shared_key(button):
+        if not (isinstance(entry, dict) and "release" in entry):
+            continue
+        if codegen.shared_key(button):                        # let go of where the other unit has no such key
+            let_go.add(f"L:{codegen.key_down(button)}")
             continue
         state = {}
         press(state, device[button])
@@ -612,7 +616,7 @@ def test_a_modifier_with_nothing_to_do_is_unmapped_with_a_reason(monkeypatch):
     # AP's ⇆ has no tap; were UP and DN unmapped, its rings would take nothing with it held: unmapped, with a reason
     uses = layout.uses
 
-    def without_up_and_dn(key, table=None):
+    def without_up_and_dn(key, table):
         out = uses(key, table)
         for ring in hardware.KNOB:
             out[f"Button_AP_{ring}"].pop("held", None)
@@ -661,7 +665,7 @@ def test_the_errors_of_a_profile_the_tables_do_not_fit():
     # a part missing, an XPDR MODE of another shape, parts that make no profile
     family = FAMILIES["g1000"]
     with pytest.raises(ValueError, match="has no navigator part"):
-        ifr1.part(type("F", (), {"NAME": "X", "PIECES": ()}), "navigator")
+        ifr1.part(type("F", (), {"NAME": "X", "PIECES": family.PIECES[:2]}), "navigator")
     odd = type("F", (), {"NAME": "X", "DEVICE": {1: {"XPDR_MODE": "1 (>K:XPDR_ON)"}}})
     with pytest.raises(ValueError, match="X: XPDR_MODE is not the tables' standby and ALT"):
         layout.transponder_mode(odd, True)
@@ -669,6 +673,28 @@ def test_the_errors_of_a_profile_the_tables_do_not_fit():
     assert layout.transponder_mode(unmapped, True) == ifr1.Panel(1, "XPDR_MODE")      # its reason, as any panel key's
     with pytest.raises(ValueError, match="needs one autopilot, one cockpit"):
         compose("x", *(p for p in family.PIECES if p.KIND != "cockpit"))
+
+
+@pytest.mark.parametrize(("button", "use", "why"), [
+    ("COM1_OI", "held", "takes no held: only turn"),                       # a ring whose ⇆ is no modifier
+    ("FMS1_OI", "key", "takes no key: only held, turn"), ("AP_TOG", "key", "takes no key: only hold, tap"),
+    ("AP_TOG", "hold", "a modifier has no hold"), ("SHIFT_SW", "hold", "takes no hold: only key"),
+    ("FMS1_ENT", "turn", "takes no turn"), ("AP_AP", "hodl", "takes no hodl")])
+def test_a_use_a_button_cannot_send_is_refused(monkeypatch, button, use, why):
+    # an aircraft's own use on the wrong kind of button, or misspelt, would be dropped without a word
+    monkeypatch.setattr(settings, "extra", lambda key: {(f"Button_{button}", use): ifr1.Own("x", "1 (>K:A)")})
+    with pytest.raises(ValueError, match=f"Button_{button}:? {why}"):
+        ifr1.build("g1000")
+
+
+def test_a_layout_that_leaves_a_button_out_or_steps_another_ring_is_refused(monkeypatch):
+    with monkeypatch.context() as patch:                    # a button a new MobiFlight adds
+        patch.setattr(layout, "BUTTONS", (*hardware.BUTTONS, "Button_NAV3_OI"))
+        with pytest.raises(ValueError, match=r"none for one: \['Button_NAV3_OI'\]"):
+            ifr1.build("g1000")
+    monkeypatch.setitem(layout.TENFOLD, ("Button_NAV1^_OI", "HDG_10_UP"), "HDG_1_UP")   # HDG's step on CRS1's ring
+    with pytest.raises(ValueError, match=r"Button_NAV1\^_OI turns .*, not the panel's HDG_10_UP"):
+        ifr1.build("g1000")
 
 
 def test_the_buttons_that_let_go_are_named_by_what_they_do():
@@ -720,7 +746,8 @@ def test_a_gtn_key_sends_its_key_up_only_where_it_went_down(key, name):
     # whose keys on the right are its), after a change of mode with the key down, sends the key-up to the unit the
     # key went down on, once, and the other unit's key-up nowhere; also for a key with a hold and a bezel key (the
     # Bonanza's MENU, the GTN's HOME). The knob push, which no other mode's button shares, sends it with the change
-    # of mode (AP's push is its own).
+    # of mode (AP's push is its own). MobiFlight can send the later release as a long one: it times it from an earlier
+    # press of the same button whose release went to another mode.
     device = PROFILES[key].DEVICE
 
     def gtn(sent):
@@ -738,6 +765,9 @@ def test_a_gtn_key_sends_its_key_up_only_where_it_went_down(key, name):
             assert changed == ([] if name != "CRSR" else up), (first, second)
             let_go = f"Button_{second}_{name}"
             if let_go in device:
+                late = device[let_go]
+                if name != "CRSR" and isinstance(late, dict) and "long" in late:
+                    assert gtn(press(dict(state), late, "long")) == up, (first, second)
                 assert gtn(press(state, device[let_go], "release")) == (up if name != "CRSR" else []), (first, second)
                 assert gtn(press(state, device[let_go], "release")) == []
             assert gtn(press(state, device[f"Button_{first}_{name}"], "release")) == []

@@ -170,7 +170,7 @@ def unit(variable):
     if variable == "AUTOPILOT VERTICAL HOLD VAR":
         return "feet per minute"
     if variable.endswith((vnv.VNV_RATE, vnv.VNV_NEXT, vnv.VNV_SETTLED, vnv.VNV_DUE,
-                          vnv.VNV_PROPOSED, vnv.VNV_TARGET, KEPT_AT)):
+                          vnv.VNV_PROPOSED, vnv.VNV_TARGET, "Constraint_Leg_Index", KEPT_AT)):
         return "number"                                  # and the sim's time a setting was kept at (keep())
     if variable == "GPS WP DISTANCE":
         return "nmiles"

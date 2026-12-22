@@ -308,8 +308,8 @@ def test_the_cells_say_what_the_controls_do():
     assert "other modes: tap: VS mode; hold: FLC mode" in da40["B_VS"]
     assert ("inner: selected altitude 100 ft; ⇆ held: VS up, IAS faster or pitch up / VS down, IAS "
             "slower or pitch down") in da40["AP"]
-    assert ("outer: selected altitude 1000 ft; ⇆ held: VS up, IAS faster or pitch up ×5 / VS down, "
-            "IAS slower or pitch down ×5; for 5 s after VS or FLC engages or a tap of the knob push, the rings "
+    assert ("outer: selected altitude 1000 ft; ⇆ held: VS up or IAS faster ×5, or pitch up / VS down or "
+            "IAS slower ×5, or pitch down; for 5 s after VS or FLC engages or a tap of the knob push, the rings "
             "swap: the rate or speed without ⇆, the altitude with it; each turn restarts the 5 s") in da40["AP"]
     assert said("black-square-bonanza")["AP"][2].startswith("inner: selected altitude 100 ft; ⇆ held: rocker")
     assert {"outer: COM 2 MHz", "inner: COM 2 kHz",
@@ -327,7 +327,7 @@ def test_the_cells_say_what_the_controls_do():
     assert "its hold at once when held 0.7 s" in da40["SWAP"][1]
     card = pages.render.page(PROFILES["cows-da40"]).replace("<wbr>", "")         # the card breaks names at _
     assert ('<td data-label="⇆"><span><i>tap:</i> COM1_RADIO_SWAP; <i>hold:</i> COM1_RECEIVE_SELECT; '
-            "<i>hold 2\u00a0s:</i> PILOT_TRANSMITTER_SET, COPILOT_TRANSMITTER_SET, "
+            "<i>hold 2\u00a0s:</i> 0\u00a0PILOT_TRANSMITTER_SET, 0\u00a0COPILOT_TRANSMITTER_SET, 1\u00a0"
             "COM1_RECEIVE_SELECT</span></td>") in card
     assert "<span><i>tap:</i> AP_APR_HOLD; <i>hold:</i> AP_BC_HOLD</span>" in card
     assert "FMS1: PFD" in pages.render.page(PROFILES["g3x"]) and "FMS2: MFD" in pages.render.page(PROFILES["g3x"])
@@ -366,7 +366,9 @@ def test_the_g3x_sheet_says_what_the_right_knob_does_on_a_full_screen_pfd():
         "outer: right knob, outer (full-screen PFD: BARO)", "inner: right knob, inner (full-screen PFD: course)",
         "push: right knob push (full-screen PFD: centres the course)"]
     assert [row for row in sheet["FMS2"] if "right knob" in row] == [
-        "outer: right knob, outer", "inner: right knob, inner", "push: right knob push"]
+        "outer: right knob, outer (selects the page)", "inner: right knob, inner (map page: zoom, clockwise in)",
+        "push: right knob push"]
+    assert sheet["FMS2"][0] == "FMS2: MFD (none in the XCub)"
     assert "⇆: tap: STD; again: the setting before; hold: pitot heat on or off" in sheet["COM2"]
 
 
@@ -386,8 +388,18 @@ def test_the_card_says_where_the_keys_on_the_right_do_what():
 
 def test_the_gtn_sheet_says_which_key_is_home():
     sheet = said("gtn")
-    assert sheet["MENU"][1:3] == ["FMS1: GTN 750 HOME (held 2 s: the map)", "FMS2: GTN 650 HOME (held 2 s: the map)"]
+    assert sheet["MENU"][1:3] == ["FMS1: GTN 750 HOME (held 2 s: the map)", "FMS2: GTN HOME (held 2 s: the map)"]
     assert sheet["FMS1"][1] == "outer: large knob; ⇆ held: GTN 750 volume"
+    assert sheet["FMS2"][:2] == ["FMS2: TDS GTN 650Xi or second GTN 750Xi", "outer: large knob; ⇆ held: GTN volume"]
+
+
+def test_the_sheets_name_the_autopilot_and_the_reasons_as_they_are():
+    # the GNS and GTN profiles' autopilot is the KAP 140, whatever autopilot the aircraft has; the G3X loads approaches
+    for key in ("gns", "gtn"):
+        assert pages.wording.WORDS[key].BUILT_WITH.endswith("the KAP 140")
+        assert "other modes: KAP 140 on or off" in said(key)["B_AP"], key
+        assert "newer KAP 140's KAP140_ARM_PRESS is not mapped" in PROFILES[key].USES["Button_AP_ALT"]["hold"].reason
+    assert "touchscreen, from the flight plan page" in PROFILES["g3x"].USES["Button_FMS1_PROC"]["key"].reason
 
 
 def test_the_hold_rules_name_the_modes_in_words():

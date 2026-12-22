@@ -8,9 +8,9 @@ import ast
 import contextlib
 import errno
 import os
+import secrets
 import shutil
 import stat
-import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -99,21 +99,24 @@ def replacing(path: str, binary: bool = False) -> Iterator[IO[Any]]:
     """A file to write path through: a new file in its folder, which takes path's place once the block ends without
     an error and is removed after any other end, so nothing half written stays and a file already there is left as
     it was. A file there that may not be written is refused before, as opening it would be. A symbolic link is
-    followed, so the file it points to is replaced, and a file there keeps its mode. (The new file needs the right
-    to make files in the folder, which writing over a file there alone did not.) The new file, ".mobiflight-*.tmp",
-    is on the disk before it takes path's place, so a crash leaves the old file or the new one at path, and may leave
-    the new file under its own name beside it, to be removed by hand. On Windows, where a
-    file another program has open (MobiFlight, an editor, a virus scanner) may not be replaced for a moment, it tries
-    again a few times. An error in making the new file or in putting it in path's place names path as given, not the
-    new file, which the user never asked for. Text goes out as written, its newlines untranslated (dumps())."""
+    followed, so the file it points to is replaced, and a file there keeps its mode, where the file system lets it be
+    set. (The new file needs the right to make files in the folder, which writing over a file there alone did not.)
+    The new file, ".mobiflight-*.tmp", is on the disk before it takes path's place, so a crash leaves the old file or
+    the new one at path, and may leave the new file under its own name beside it, to be removed by hand. On Windows,
+    where a file another program has open (MobiFlight, an editor, a virus scanner) may not be replaced for a moment,
+    it tries again a few times. An error in making the new file or in putting it in path's place names path as given,
+    not the new file, which the user never asked for. Text goes out as written, its newlines untranslated (dumps())."""
     asked = path
     try:
         path = _destination(asked)
         if os.path.exists(path) and not os.access(path, os.W_OK):
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), asked)
-        fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".mobiflight-", suffix=".tmp")
+        # not tempfile.mkstemp(), which on Windows tries up to 2^31 names in a folder that refuses the file (before
+        # Python 3.13.13 and 3.14.4); with the mode open() gives a new file
+        new = os.path.join(os.path.dirname(path), f".mobiflight-{secrets.token_hex(8)}.tmp")
+        fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o666)
     except FileNotFoundError as e:
-        # Windows stat() uses the native system message. Keep the same ENOENT text as mkstemp().
+        # Windows stat() uses the native system message. Keep the same ENOENT text as os.open().
         raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), asked) from e
     except OSError as e:
         raise OSError(e.errno, e.strerror, asked) from e
@@ -123,14 +126,11 @@ def replacing(path: str, binary: bool = False) -> Iterator[IO[Any]]:
             f.flush()
             os.fsync(f.fileno())
         if os.path.exists(path):
-            shutil.copymode(path, new)
-        else:                                        # as open() makes it, not mkstemp()'s rw-------
-            mask = os.umask(0o22)
-            os.umask(mask)
-            os.chmod(new, 0o666 & ~mask)
+            with contextlib.suppress(OSError):       # some file systems refuse a change of mode
+                shutil.copymode(path, new)
         try:
             _replace(new, path)
-        except OSError as e:                         # as a folder of that name
+        except OSError as e:                         # as a file open in another program
             raise OSError(e.errno, e.strerror, asked) from e
         _sync_folder(os.path.dirname(path))
     except BaseException:

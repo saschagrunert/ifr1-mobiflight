@@ -74,7 +74,8 @@ jobs:
   # for the latest build's notes) and version.txt (the commit's date and short hash, for its title) beside them.
   # Built on Python 3.11, the floor, which the windows-files job compares with the newest. Each project's name ends
   # in the commit's date and short hash: git archive fills in mobiflight/version.py, as in a release's source code.
-  # Kept 90 days, so a re-run of the latest build's or a release's update finds them.
+  # Kept 90 days, longer than the 30 in which GitHub allows a re-run, so one of the latest build's or a release's
+  # update finds them.
   profiles:
     name: MobiFlight profiles
     runs-on: ubuntu-24.04
@@ -278,7 +279,9 @@ jobs:
           rolling=$(gh api "repos/$GITHUB_REPOSITORY/commits/rolling" --jq .sha)
           if [ "$rolling" != "$GITHUB_SHA" ]; then
             echo "::notice::the latest build is $rolling: skipping the deploy of $GITHUB_SHA"
-          elif ! gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+          elif ! error=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1 >/dev/null); then
+            # only a 404 says that Pages is off
+            [[ $error == *"(HTTP 404)"* ]] || { echo "::error::$error"; exit 1; }
             echo "::warning::GitHub Pages is off: turn it on in Settings, Pages (Source: GitHub Actions) and re-run"
           else
             echo "current=true" >>"$GITHUB_OUTPUT"
@@ -339,8 +342,8 @@ jobs:
   # and every one waits its turn (queue: max), so the next one to queue, which can be an older commit's, cancels
   # none of them; and only a commit at or ahead of the tag's replaces the files, so a newer build is never
   # replaced by an older one, and a commit that passes after a newer one failed still updates them. A re-run
-  # repairs a failed update (within the 90 days the files are kept; later a manual run on main). In one group with
-  # the versions' releases, so whether one is published cannot change while this sets GitHub's latest release.
+  # repairs a failed update (within the 30 days GitHub allows one; later a manual run on main). In one group with the
+  # versions' releases, so whether one is published cannot change while this sets GitHub's latest release.
   rolling:
     name: update the latest build
     needs: [ci-ok, attest]

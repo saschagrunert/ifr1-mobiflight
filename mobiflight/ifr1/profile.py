@@ -26,8 +26,8 @@ class Profile:
     """An IFR-1 profile (build()): its KEY, NAME (the panel's), USES ({button: {use: Use}}), DEVICE ({button:
     entry}), UNMAPPED ({button: reason}, every other button, with the reason of its first use the profile leaves
     unmapped), LEDS ({light: read}), UNITS (FMS1's and FMS2's panel units), HOLD_DELAYS ({button: ms}, a hold's delay
-    other than HOLD_MS), its FAMILY (FAMILIES[KEY]), the keys of its AUTOPILOT and COCKPIT parts (part()) and VFR,
-    the squawk its VFR toggle sets (four digits, None without one: families.vfr_code())"""
+    other than HOLD_MS), its FAMILY (FAMILIES[KEY]), the key of its AUTOPILOT part (part()) and VFR, the
+    squawk its VFR toggle sets (four digits, None without one: families.vfr_code())"""
     KEY: str
     NAME: str
     USES: dict
@@ -38,7 +38,6 @@ class Profile:
     HOLD_DELAYS: dict
     FAMILY: Family
     AUTOPILOT: str
-    COCKPIT: str
     VFR: str | None
 
 
@@ -104,4 +103,4 @@ def build(key, vfr=None):
     check_sizes(device, lights)
     return Profile(KEY=key, NAME=family.NAME, USES=used_by, DEVICE=device, UNMAPPED=unmapped, LEDS=lights,
                    UNITS=fms_units(family), HOLD_DELAYS=hold_delays, FAMILY=family,
-                   AUTOPILOT=autopilot, COCKPIT=part(family, "cockpit"), VFR=families.vfr_code(table))
+                   AUTOPILOT=autopilot, VFR=families.vfr_code(table))

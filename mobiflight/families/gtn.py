@@ -1,13 +1,13 @@
 """TDS's GTN 750Xi and 650Xi as navigator parts (model.py), in MSFS 2024: what each button does with them
 (docs/using/controls.md, docs/using/compatibility.md), each as TDS's unit 1 or unit 2 in the panel's unit 1 or 2, and
 PMS50's GTN 750 and 650. The GTN profile (families/__init__.py) joins the KAP 140 autopilot and the Bendix/King cockpit,
-as in the Cessna 172 Skyhawk Classic with TDS's GTNs, with the GTN 750Xi unit 1 in unit 1 (COM 1, NAV 1) and the GTN
-650Xi unit 2 in unit 2 (COM 2, NAV 2). TDS numbers the units per model (TDS GTNXi manual, "Interfacing with Hardware");
-that its MSFS 2024 aircraft integrations load the 650Xi as unit 2 is assumed from the bezel names of the C172's
-(marcfsx-tdssim-gtnxi750u1 and marcfsx-tdssim-gtnxi650u2), and the parts cover the other ways. What the profile does
-differently from the real units is in docs/using/mapping.md#tds-gtn-750xi-and-650xi. PMS50's GTN takes H: events of its
-own, its touchscreen's contextual keys, pages and CDI among them, the keys and pages in PMS50's Premium version only
-(pms50()).
+as in the Cessna 172 Skyhawk Classic with TDS's GTNs, with the GTN 750Xi unit 1 in unit 1 (COM 1, NAV 1) and whichever
+second GTN the aircraft has in unit 2 (COM 2, NAV 2, tds_second()). TDS numbers the units per model (TDS GTNXi manual,
+"Interfacing with Hardware"): the bezel names of the C172's (marcfsx-tdssim-gtnxi750u1 and marcfsx-tdssim-gtnxi650u2)
+make its 650Xi unit 2, HubHop's presets for the GTNxi 650 are unit 1's, and an aircraft may have two 750Xi. What the
+profile does differently from the real units is in docs/using/mapping.md#tds-gtn-750xi-and-650xi. PMS50's GTN takes H:
+events of its own, its touchscreen's contextual keys, pages and CDI among them, the keys and pages in PMS50's Premium
+version only (pms50()).
 
 TDS takes only the GTNs' bezel from outside, as the simulator's GPS key events with a value that names the unit (the
 manual's "Interfacing with Hardware"): a knob detent sends the unit's value, a key that value plus 2 when it goes down
@@ -78,6 +78,14 @@ def tds(number, tds_unit, unit):
     value = TDS[number, tds_unit]
     return model.navigator(f"gtn{number}-tds{tds_unit}", f"TDS GTN {number}Xi (TDS unit {tds_unit})",
                           {**_bezel(value), **_map(value)}, _UNMAPPED, unit, (TDS_DISTANCE,), VOLUME_ON_TILT=True)
+
+
+def tds_second(unit=2):
+    """The aircraft's second TDS GTN in the panel's unit, whichever it is and however the aircraft loads it: a GTN
+    650Xi as TDS's unit 2 or 1, or a GTN 750Xi as unit 2. A control sends all three values, as each GTN takes only its
+    own; none is the 750Xi unit 1's. In an aircraft with two of them, as two 650Xi, it works both (not supported)."""
+    return model.joined("gtn-tds-second", "TDS GTN 650Xi or second GTN 750Xi", tds("650", 2, unit), tds("650", 1, unit),
+                        tds("750", 2, unit), volume_on_tilt=True)
 
 
 # PMS50's GTN: its bezel (PMS50's "GTN750 events", which Black Square's guide follows), its contextual keys, which it

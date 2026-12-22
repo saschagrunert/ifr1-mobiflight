@@ -105,7 +105,7 @@ def _standby_step(button, step, back, ahead):
     return f"{g1000.COCKPIT.DEVICE[1][button]} {_standby(f'{base} {step}')} {FORGET_STANDBY}"
 
 
-# the standby set to the PFD's setting, to 0.01 inHg (the IFR-1's BARO outer ring has it follow the PFD a while)
+# the standby set to the PFD's setting, to 0.01 inHg (the IFR-1's BARO rings have it follow the PFD a while)
 STANDBY_TO_PFD = _standby(_PFD_HUNDREDTHS)
 DA40_STANDBY = {
     "BARO_UP": _standby_step("BARO_UP", "1 +", "1 -", "l2 l1 -"),

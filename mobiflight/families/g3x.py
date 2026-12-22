@@ -72,14 +72,16 @@ _TOUCH_KEYS = ("FPL", "ENT", "S_ENT", "VNAV", "MSG", "TERR", "MAP")
 # the unit's keys the G3X Touch lacks on its bezel (docs/using/compatibility.md)
 _UNIT_UNMAPPED = {
     "HOME": "the G3X Touch has no HOME key: free for your own mapping (docs/using/compatibility.md)",
-    "PROC": "the G3X Touch is VFR only: it loads no procedures",
+    "PROC": "the G3X Touch has no PROC key: load an approach on its touchscreen, from the flight plan page (Select "
+            "Approach)",
     **dict.fromkeys(_TOUCH_KEYS, _TOUCH),
 }
 
-# the navigator: unit 1 the G3X Touch of index 1, unit 2 the one of index 2, each with its bezel and the one CDI
+# the navigator: unit 1 the G3X Touch of index 1, unit 2 the one of index 2, each with its bezel and the one CDI. With
+# one display (the XCub) unit 2's bezel reaches nothing: each display takes its own index alone (UiInteractionMapper.ts)
 NAVIGATOR = part("g3x", "G3X Touch", "navigator", {1: {**_gdu(1), **_CDI}, 2: {**_gdu(2), **_CDI}}, {
     1: {**dict.fromkeys(shared.RANGE_KNOB, "the G3X Touch zooms its map with the inner FMS knob on the map page and "
                                           "pans it on the touchscreen"),
         **_UNIT_UNMAPPED},
     2: _UNIT_UNMAPPED,
-}, SCREENS={1: "PFD", 2: "MFD"})
+}, SCREENS={1: "PFD", 2: "MFD (none in the XCub)"})

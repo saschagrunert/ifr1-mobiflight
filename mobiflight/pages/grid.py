@@ -1,18 +1,19 @@
 """The grid of an IFR-1 profile's controls, which its quick-reference card and cheat sheet print (render.py,
-drawing.py): what each ring, push and key sends, as MobiFlight lists the item (families.label()) or in a few words
-(the panel's cheat sheet words, wording.WORDS, for the panel button it sends, words of its own for the rings the
-IFR-1 turns otherwise than the panel, words_of(), and an Own code's name for code no panel button sends), "nothing"
-and the number of its reason for a control that sends nothing; and the rules of ⇆ and of a held key both pages state.
+drawing.py): what each ring, push and key sends, as MobiFlight lists the item, with its values (common.sets()), or in
+a few words (the panel's cheat sheet words, wording.WORDS, for the panel button it sends, words of its own for the
+rings the IFR-1 turns otherwise than the panel, words_of(), and an Own code's name for code no panel button sends),
+"nothing" and the number of its reason for a control that sends nothing; and the rules of ⇆ and of a held key both
+pages state.
 """
 import html
 import re
 
-from mobiflight import families, ifr1
+from mobiflight import ifr1
 from mobiflight.families import FAMILIES, shared
 from mobiflight.pages import common, panel
+from mobiflight.pages.common import NBSP
 from mobiflight.pages.wording import WORDS
 
-NBSP = "\u00a0"
 _UNIT = re.compile(r"(\d) (s|ft|kt|%)(?!\w)")
 
 
@@ -60,13 +61,17 @@ _PANEL_UNIT = re.compile(r" \(unit \d\)|, unit \d(?=\))")
 MODE_COLUMNS = (f"Outer ring {common.TURN}", f"Inner ring {common.TURN}", "Knob push", "⇆")
 KEY_COLUMNS = (*ifr1.FMS_MODES, "Every other mode")
 _DEGREES = re.compile(r"(.*\D)(\d+)°")
+# Garmin's autopilots take several pitch steps at once as one, by Working Title's source (APPitchDirector.ts)
+_GARMIN_STEP = re.compile(r"(VS \w+), (IAS \w+) or (pitch \w+)")
 
 
 def times_words(text, count):
     """A step's words sent count times at once: its degrees multiplied ("heading bug 1°" ten times: 10°), else
-    ×count after them"""
+    ×count after them, but for a pitch step of Garmin's (_GARMIN_STEP)"""
     if degrees := _DEGREES.fullmatch(text):
         return f"{degrees[1]}{int(degrees[2]) * count}°"
+    if garmin := _GARMIN_STEP.fullmatch(text):
+        return f"{garmin[1]} or {garmin[2]}{NBSP}×{count}, or {garmin[3]}"
     return f"{text}{NBSP}×{count}"
 
 
@@ -154,7 +159,7 @@ class Grid(common.Reasons):
         source = use.source.panel if isinstance(use.source, ifr1.Times) else use.source   # so many times at once
         count = use.source.count if isinstance(use.source, ifr1.Times) else 1
         if self.words is None:
-            text = families.label(ifr1.tapped(use.entry)) if at_once else common.describe(use.entry)
+            text = common.sets(ifr1.tapped(use.entry)) if at_once else common.describe(use.entry)
             if isinstance(source, ifr1.Own) and source.name == ifr1.BARO_COARSE:     # ten steps in one code
                 count = ifr1.TENFOLD_STEPS
             return f"{text}{NBSP}×{count}" if count > 1 else text

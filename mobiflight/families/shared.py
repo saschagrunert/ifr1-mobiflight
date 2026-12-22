@@ -43,10 +43,11 @@ def receive(com):
 # ALT. The VFR code goes to register 0 at the start, so it stands in the
 # code once (docs/setup.md, The VFR code). L:AvionicsPanel_Squawk_Kept says a code is kept (0000 is a code too), in
 # this flight (kept()).
-# the simulator's transponder mode, TRANSPONDER STATE:1 (XPDR_MODE below): standby and ALT, and the test that it is
-# past standby (on, ALT or another mode)
+# the simulator's transponder mode, TRANSPONDER STATE:1 (XPDR_MODE below): standby and ALT, and the tests that it is
+# past standby (on, ALT or another mode) and below ALT (off, standby, test or on)
 XPDR_STANDBY, XPDR_ALT = 1, 4
 XPDR_PAST_STANDBY = f"(A:TRANSPONDER STATE:1, Enum) {XPDR_STANDBY} >"
+XPDR_BELOW_ALT = f"(A:TRANSPONDER STATE:1, Enum) {XPDR_ALT} <"
 
 
 def xpdr_set(mode):
@@ -357,7 +358,8 @@ KAP140 = {
 _FLC = "the KAP 140 has no FLC mode"
 KAP140_UNMAPPED = {
     "TEST": "the KAP 140 tests itself at power-up: it has no TEST key",
-    "ARM": "the sim's KAP 140 does nothing on ARM: its KAP140.js handles KAP140_Push_ARM with an empty case",
+    "ARM": "the sim's KAP 140 does nothing on ARM (its KAP140.js handles KAP140_Push_ARM with an empty case), and the "
+           "newer KAP 140's KAP140_ARM_PRESS is not mapped",
     "FD": "the KAP 140 has no flight director",
     "YD": "the KAP 140 has no yaw damper",
     "FLC": _FLC,

@@ -126,6 +126,22 @@ def test_vnv_takes_the_first_distance_above_0(key):
     assert rate(tds=20, **{**rnav, "L:var_rnavDrivesHsi": 0}) == [-400]
 
 
+@pytest.mark.parametrize(("key", "rates"), [("gns", [-400, -400, -400]), ("gtn", [-800, -400, -800]),
+                                            ("carenado-c182t", [-400, -700, -400]), (BONANZA, [-800, -400, -1500])])
+def test_the_ap_knob_held_takes_the_distance_and_required_rate_of_its_profile(key, rates):
+    # TDS's GTNXi's distance and the GPS's, the NXi's required rate, the KNS 81's distance: each only where the profile
+    # has it, as the panel's VNV, at once or as the key is let go before MobiFlight's timer
+    push = PROFILES[key].DEVICE["Button_AP_CRSR"]
+    for event in ("hold", "long"):
+        sent = []
+        for case in (flight(tds=10, gps=20), flight(gps=20, **{"L:WTAP_VNAV_Required_VS": -650}),
+                     flight(tds=10, gps=20, **{"L:var_rnavDrivesHsi": 1, "L:var_RNAV_DME": 5})):
+            state = {**case, **_IN_VS}
+            press(state, push)
+            sent.append(dict(press(state, push, event, default=0))["K:AP_VS_VAR_SET_ENGLISH"])
+        assert sent == rates, event
+
+
 @pytest.mark.parametrize("key", sorted(k for k, v in VNV.items() if v == KAP140_VS))
 def test_vnv_sets_its_rate_again_as_it_is_let_go(key):
     # behind WT's G1000 NXi or GNS VS comes a frame after AP_PANEL_VS_ON and takes the present vertical speed: the
@@ -254,7 +270,7 @@ def test_vnvs_recalculation_codes_are_well_formed_and_fit():
     # comes after it)
     for args in ({"distances": (model.GPS_DISTANCE,), "required": None}, FAMILIES[BONANZA].VNV_ARGS,
                  FAMILIES["carenado-c182t"].VNV_ARGS):
-        for code in vnv.follow(**args):
+        for code in (*vnv.follow(**args), *([vnv.on_required(args["required"])] if args["required"] else [])):
             well_formed(code)
             every_path(code)
 
@@ -322,7 +338,7 @@ def test_vnv_keeps_following_when_the_clock_has_not_advanced(source):
     if source == "press":
         state.update(run(vnv.descent(), state))
     else:
-        state.update(FOLLOWING)
+        state.update({**FOLLOWING, f"L:{vnv.VNV_NEXT}": now - 0.02})
         state.update(recalculate(state))
     assert state[f"L:{vnv.VNV_ACTIVE}"] == 1
     assert state[f"L:{vnv.VNV_NEXT}"] == now + vnv.VNV_INTERVAL
@@ -371,6 +387,16 @@ def test_settle_and_follow_agree_on_the_rate_tolerance(difference):
     watch, _ = vnv.follow()
     state["E:SIMULATION TIME"] = AT + 5.1
     assert run(watch, state) == ([(f"L:{vnv.VNV_ACTIVE}", 0)] if changed else [])
+
+
+@pytest.mark.parametrize(("after", "again", "stops"), [(0.9, False, False), (1.1, True, False), (4.9, True, False),
+                                                       (5.1, False, True)])
+def test_another_rate_after_a_press_is_set_back_between_one_and_five_seconds_then_stops_vnv(after, again, stops):
+    # docs/controls.md gives the times; settle() sets the rate again, follow()'s watch stops VNV
+    state = {**flight(gps=20), **FOLLOWING, "E:SIMULATION TIME": AT + after, f"L:{vnv.VNV_SETTLED}": 0,
+             "AUTOPILOT VERTICAL HOLD VAR:1": -700}
+    assert (("K:AP_VS_VAR_SET_ENGLISH", -400) in run(vnv.settle(), state)) == again
+    assert run(vnv.follow()[0], state) == ([(f"L:{vnv.VNV_ACTIVE}", 0)] if stops else [])
 
 
 def test_vnvs_recalculation_works_the_rate_out_every_30_seconds():
@@ -439,6 +465,114 @@ def test_the_c182t_vnv_takes_the_g1000_nxis_required_rate_first():
         assert run(code, {**case, **_IN_VS, "L:WTAP_VNAV_Required_VS": vsr}) == sent, (vsr, case)
     # the KAP 140 part, as in the GNS and GTN profiles, has no VSR
     assert "WTAP" not in text(FAMILIES["gns"].DEVICE[1]["VNV"]) + text(shared.KAP140_AUTOPILOT.DEVICE[1]["VNV"])
+
+
+def test_the_c182t_vnv_stays_on_the_vsr_once_it_follows_it():
+    # from a VSR of 300 ft/min on, until the NXi has no constraint ahead (-1); a press chooses anew
+    note = vnv.on_required(g1000.NAVIGATOR.REQUIRED_VS)
+    for was, vsr, leg, then in ((1, -300, 3, 2), (1, -299, 3, 1), (2, -150, 3, 2), (2, 0, 0, 2), (2, 0, -1, 1),
+                                (1, -650, -1, 1), (1, 650, 3, 1)):
+        state = {f"L:{vnv.VNV_ACTIVE}": was, "L:WTAP_VNAV_Required_VS": vsr, f"L:{vnv.VNV_RATE}": 0,
+                 "L:WTAP_VNav_Constraint_Leg_Index": leg, f"L:{vnv.VNV_NEXT}": AT, "E:SIMULATION TIME": AT}
+        assert run(note, state) == [(f"L:{vnv.VNV_ACTIVE}", then)], (was, vsr, leg)
+    # the VSR gone in a descent on it: recalculated at once, and no press to settle(); not past the last constraint,
+    # where the distance may still be the one to the fix passed
+    for was, vsr, rate, leg, due in ((2, 0, -700, 3, True), (2, -140, -700, 3, False), (1, 0, -700, 3, False),
+                                     (2, 0, 0, 3, False), (2, 0, 400, 3, False), (2, 0, -700, -1, False)):
+        state = {f"L:{vnv.VNV_ACTIVE}": was, "L:WTAP_VNAV_Required_VS": vsr, f"L:{vnv.VNV_RATE}": rate,
+                 "L:WTAP_VNav_Constraint_Leg_Index": leg, f"L:{vnv.VNV_NEXT}": AT + 20, "E:SIMULATION TIME": AT}
+        assert run(note, state)[1:] == [(f"L:{vnv.VNV_NEXT}", AT - 1),
+                                        (f"L:{vnv.VNV_SETTLED}", AT - 1 - vnv.VNV_INTERVAL)] * due, (was, vsr, leg)
+    assert run(note, {f"L:{vnv.VNV_ACTIVE}": 0}) == []                               # not following
+    assert f"1 (>L:{vnv.VNV_ACTIVE})" in vnv_code(FAMILIES["carenado-c182t"].DEVICE[1]["VNV"])
+    # its recalculation then keeps to a smaller VSR, levels off without one, and still climbs to an altitude above
+    args = FAMILIES["carenado-c182t"].VNV_ARGS
+    for active, vsr, case, rate in ((2, -290, {}, -300), (2, -140, {}, -100), (2, 0, {}, 0), (2, -2000, {}, -1500),
+                                    (2, 0, {"selected": 12000}, 400), (2, 0, {"selected": 8500}, 300),
+                                    (1, -290, {}, -400), (1, -310, {}, -300)):
+        state = {**flight(gps=20, **case), **FOLLOWING, f"L:{vnv.VNV_ACTIVE}": active, "L:WTAP_VNAV_Required_VS": vsr,
+                 "E:SIMULATION TIME": AT + 31}
+        assert recalculate(state, **args) == [
+            ("K:AP_VS_VAR_SET_ENGLISH", rate), (f"L:{vnv.VNV_RATE}", rate),
+            (f"L:{vnv.VNV_NEXT}", AT + 31 + vnv.VNV_INTERVAL)], (active, vsr, case)
+
+
+def fly(altitude, selected, constraints, slows):
+    """A descent of the C182T with VNV held, flown by its own codes to the last constraint ({nm along the track: ft}):
+    its altitude at each, and the lowest on the way to it but for its last minute. The VSR as Working Title's
+    GarminVNavComputer.ts gives it: 0 above -100 ft/min and before a constraint no lower than the one before, but from
+    a minute before that one the VSR of the next descent; 129 kt, less slows from 2 nm on; VS follows its rate within
+    seconds."""
+    p, at, low, along, rate, vs, clock = PROFILES["carenado-c182t"], {}, {}, 0, 0, 0, AT
+    state = {**flight(altitude, selected), **_IN_ALT}
+
+    def send(code):
+        nonlocal rate
+        for name, value in run(code, state, default=0):
+            if name.startswith("L:"):
+                state[name] = value
+            elif name == "K:AP_PANEL_VS_ON":
+                state.update(_IN_VS)
+            elif name == "K:AP_VS_VAR_SET_ENGLISH":
+                rate = state["AUTOPILOT VERTICAL HOLD VAR:1"] = value
+    while along < max(constraints):
+        speed = 129 - slows * min(1, along / 2)
+        fix = min(d for d in constraints if d > along)
+        before = [constraints[d] for d in constraints if d <= along]
+        level = constraints[fix] in before
+        if level and (fix - along) / speed * 60 <= 1:
+            level, to = False, min(d for d in constraints if d > fix)
+        else:
+            to = fix
+        vsr = (constraints[to] - altitude) / ((to - along) / speed * 60)
+        state.update({"INDICATED ALTITUDE": altitude, "GROUND VELOCITY": speed, "GPS WP DISTANCE": fix - along,
+                      "E:SIMULATION TIME": clock, "L:WTAP_VNav_Constraint_Leg_Index": list(constraints).index(fix),
+                      "L:WTAP_VNAV_Required_VS": 0 if vsr > -100 or level else vsr})
+        if clock == AT:
+            for event in ("press", "hold", "release"):
+                send(p.DEVICE["Button_AP_CRSR"][event])
+        for light in ("AP HDG", "AP APR", "AP ALT", "AP VS"):
+            send(f"{p.LEDS[light]} (>L:Out)")
+        vs += (rate - vs) / 4
+        altitude, along, clock = altitude + vs / 60, along + speed / 3600, clock + 1
+        if (fix - along) / speed * 60 > 1:
+            low[fix] = min(low.get(fix, altitude), altitude)
+        if along >= fix:
+            at[fix] = altitude
+    return at, low
+
+
+@pytest.mark.parametrize(("constraints", "slows"), [
+    ({10.2: 7500, 19.0: 6000, 32.2: 3400}, 0), ({10.2: 7500, 19.0: 6000, 32.2: 3400}, 25),
+    ({9.9: 7500, 18.0: 6200}, 0), ({9.9: 7500, 18.0: 6200}, 25),
+    ({9.0: 7500, 15.0: 7500, 21.0: 5500}, 0), ({9.0: 7500, 15.0: 7500, 21.0: 5500}, 25),
+    ({8.0: 6000, 20.0: 6000, 30.0: 4000}, 0), ({6.0: 7000, 16.0: 7000, 22.0: 5000}, 0)])
+def test_the_c182t_vnv_crosses_each_constraint_at_its_altitude(constraints, slows):
+    # a VSR that falls below 300 ft/min on the way down, as the aircraft slows, or with a constraint reached or level
+    # with the one before, leaves VNV with the constraint: not through it to the altitude selected below. The rate at a
+    # fix lasts until the next recalculation, up to 30 s, but ends at once where the VSR does. A level segment's end may
+    # be crossed lower, by a minute of the next descent, whose VSR comes that early
+    fixes = list(constraints)
+    at, low = fly(9000, 3000, constraints, slows)
+    assert all(altitude > constraints[fix] - 100 for fix, altitude in low.items())
+    for fix, altitude in at.items():
+        level_end = constraints[fix] in [constraints[d] for d in fixes[:fixes.index(fix)]]
+        assert constraints[fix] - (750 if level_end else 200) < altitude < constraints[fix] + 200, fix
+
+
+@pytest.mark.parametrize("key", ["black-square-bonanza", "gns", "gtn", "carenado-c182t"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_vnv_left_on_while_mobiflight_was_stopped_ends_without_a_rate(key, reverse):
+    # overdue by more than 30 s: the lights did not run since, and VS on the same rate is another descent's
+    lit = [PROFILES[key].LEDS[light] for light in (lights.FOLLOW[::-1] if reverse else lights.FOLLOW)] * 2
+    for late, follows in ((29, True), (31, False), (900, False)):
+        state = {**flight(7000, 4000, gps=5, tds=5), **_IN_VS, **FOLLOWING, "E:SIMULATION TIME": AT + 30 + late}
+        sent = []
+        for code in lit:
+            out = run(f"{code} (>L:Out)", state, default=0)
+            state.update(out)
+            sent += [v for name, v in out if name == "K:AP_VS_VAR_SET_ENGLISH"]
+        assert (sent, state[f"L:{vnv.VNV_ACTIVE}"]) == (([-1200], 1) if follows else ([], 0)), late
 
 
 @pytest.mark.parametrize("key", sorted(set(VNV) - {BONANZA}))

@@ -36,7 +36,7 @@ FMS1_OI turn | g3x | H:AS3X_Touch_1_Knob_Outer_R_INC | right knob, outer (full-s
 FMS1_OI turn | gns | H:AS530_RightLargeKnob_Right | large right knob
 FMS1_OI turn | gtn | 0 K:GPS_GROUP_KNOB_INC | large knob
 FMS1_OI held | black-square-bonanza | H:KLN90B_LeftLargeKnob_Right, H:AS530_RNG_Dezoom, 4 K:GPS_BUTTON2, H:GTN750_VolInc | KLN 90B left outer knob; GNS 530 map range; GTN 750 volume
-FMS1_OI held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_INC | PFD inset map range
+FMS1_OI held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_INC | PFD map range
 FMS1_OI held | gns | K:COM1_VOLUME_INC | COM 1 volume
 FMS1_OI held | gtn | 4 K:GPS_BUTTON2 | GTN 750 volume
 FMS1_OD turn | black-square-bonanza | H:AS530_RightLargeKnob_Left, 0 K:GPS_GROUP_KNOB_DEC, H:GTN750_KnobLargeDec, H:KLN90B_RightLargeKnob_Left | navigator's outer right knob
@@ -45,7 +45,7 @@ FMS1_OD turn | g3x | H:AS3X_Touch_1_Knob_Outer_R_DEC | right knob, outer (full-s
 FMS1_OD turn | gns | H:AS530_RightLargeKnob_Left | large right knob
 FMS1_OD turn | gtn | 0 K:GPS_GROUP_KNOB_DEC | large knob
 FMS1_OD held | black-square-bonanza | H:KLN90B_LeftLargeKnob_Left, H:AS530_RNG_Zoom, 2 K:GPS_BUTTON2, H:GTN750_VolDec | KLN 90B left outer knob; GNS 530 map range; GTN 750 volume
-FMS1_OD held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_DEC | PFD inset map range
+FMS1_OD held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_DEC | PFD map range
 FMS1_OD held | gns | K:COM1_VOLUME_DEC | COM 1 volume
 FMS1_OD held | gtn | 2 K:GPS_BUTTON2 | GTN 750 volume
 FMS1_II turn | black-square-bonanza | H:AS530_RightSmallKnob_Right, 0 K:GPS_PAGE_KNOB_INC, H:GTN750_KnobSmallInc, H:KLN90B_RightSmallKnob_Right | navigator's inner right knob
@@ -54,7 +54,7 @@ FMS1_II turn | g3x | H:AS3X_Touch_1_Knob_Inner_R_INC | right knob, inner (full-s
 FMS1_II turn | gns | H:AS530_RightSmallKnob_Right | small right knob
 FMS1_II turn | gtn | 0 K:GPS_PAGE_KNOB_INC | small knob
 FMS1_II held | black-square-bonanza | H:AS530_RNG_Dezoom, 0 K:GPS_PAGE_KNOB_DEC, H:GTN750_KnobSmallDec, H:KLN90B_LeftSmallKnob_Right | map range; KLN 90B left inner knob
-FMS1_II held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_INC | PFD inset map range
+FMS1_II held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_INC | PFD map range
 FMS1_II held | gns | H:AS530_RNG_Dezoom | GNS 530 RNG (clockwise zooms out)
 FMS1_II held | gtn | 0 K:GPS_PAGE_KNOB_DEC | GTN 750 map zoom (clockwise out)
 FMS1_ID turn | black-square-bonanza | H:AS530_RightSmallKnob_Left, 0 K:GPS_PAGE_KNOB_DEC, H:GTN750_KnobSmallDec, H:KLN90B_RightSmallKnob_Left | navigator's inner right knob
@@ -63,7 +63,7 @@ FMS1_ID turn | g3x | H:AS3X_Touch_1_Knob_Inner_R_DEC | right knob, inner (full-s
 FMS1_ID turn | gns | H:AS530_RightSmallKnob_Left | small right knob
 FMS1_ID turn | gtn | 0 K:GPS_PAGE_KNOB_DEC | small knob
 FMS1_ID held | black-square-bonanza | H:AS530_RNG_Zoom, 0 K:GPS_PAGE_KNOB_INC, H:GTN750_KnobSmallInc, H:KLN90B_LeftSmallKnob_Left | map range; KLN 90B left inner knob
-FMS1_ID held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_DEC | PFD inset map range
+FMS1_ID held | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_RANGE_DEC | PFD map range
 FMS1_ID held | gns | H:AS530_RNG_Zoom | GNS 530 RNG (clockwise zooms out)
 FMS1_ID held | gtn | 0 K:GPS_PAGE_KNOB_INC | GTN 750 map zoom (clockwise out)
 FMS1_TOG tap | black-square-bonanza | 2 K:GPS_MENU_BUTTON, H:GTN750_HomePush, 4 K:GPS_MENU_BUTTON | GTN HOME
@@ -85,7 +85,7 @@ FMS1_MENU key | g3x | H:AS3X_Touch_1_Menu_Push | MENU
 FMS1_MENU key | gns | H:AS530_MENU_Push | MENU
 FMS1_MENU key | gtn | 2 K:GPS_MENU_BUTTON, 4 K:GPS_MENU_BUTTON | GTN 750 HOME (held 2 s: the map)
 FMS1_MENU hold | black-square-bonanza | H:KLN90B_ApprArm_Push | MD41 APR ARM
-FMS1_MENU hold | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_11 | PFD Nearest window
+FMS1_MENU hold | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_11 | PFD top menu only: Nearest window
 FMS1_MENU hold | g3x | H:AS3X_Touch_1_NRST_Push | NRST
 FMS1_MENU bezel | black-square-bonanza | 2 K:GPS_MENU_BUTTON, 4 K:GPS_MENU_BUTTON | GTN 750 HOME (held 2 s: the map)
 FMS1_CLR key | black-square-bonanza | H:bksq_JpiButton_1_L_Short | EDM 800 STEP
@@ -107,12 +107,12 @@ FMS1_CDI key | gns | H:AS530_CDI_Push | GNS CDI: GPS or VLOC
 FMS1_CDI hold | black-square-bonanza | K:AP_BC_HOLD | BC mode
 FMS1_CDI hold | carenado-c182t cows-da40 | B:FUEL_PUMP_1_Set | electric fuel pump on or off
 FMS1_OBS key | black-square-bonanza gns | H:AS530_OBS_Push | GNS OBS
-FMS1_OBS key | carenado-c182t cows-da40 g1000 | K:GPS_OBS | GPS OBS mode
+FMS1_OBS key | carenado-c182t cows-da40 g1000 | K:GPS_OBS | GPS OBS mode (in SUSP use the PFD's SUSP softkey instead)
 FMS1_OBS key | g3x | K:GPS_OBS | OBS mode
 FMS1_OBS hold | black-square-bonanza | K:HEADING_BUG_SET, K:VOR1_SET | heading bug to the heading; HSI course to the heading
 FMS1_OBS hold | cows-da40 | 1 K:PITOT_HEAT_TOGGLE | pitot heat on or off
 FMS1_MSG key | black-square-bonanza | H:AS530_MSG_Push, H:GTN750_MSG, H:KLN90B_MSG_Push | MSG
-FMS1_MSG key | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_12 | PFD Alerts window
+FMS1_MSG key | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_12 | PFD top menu only: Alerts window
 FMS1_MSG key | gns | H:AS530_MSG_Push | MSG
 FMS1_MSG hold | black-square-bonanza | L:var_rnavDrivesHsi | HSI source: NAV 1 or RNAV
 FMS1_FPL key | black-square-bonanza | H:AS530_FPL_Push, H:GTN750_GoToPage-HOME-PageFlighPlan | FPL (GNS; PMS50 GTN: flight plan)
@@ -132,71 +132,71 @@ FMS1_PROC hold | black-square-bonanza | K:GPS_OBS | MD41 OBS
 FMS1_PROC hold | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_SOFTKEYS_12 | MFD map: Checklist softkey
 FMS2_OI turn | black-square-bonanza | H:AS430_RightLargeKnob_Right, 8 K:GPS_GROUP_KNOB_INC, 24 K:GPS_GROUP_KNOB_INC, H:GTN650_2_KnobLargeInc, H:GTN650_KnobLargeInc | navigator's outer right knob
 FMS2_OI turn | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_FMS_Lower_INC | FMS outer knob
-FMS2_OI turn | g3x | H:AS3X_Touch_2_Knob_Outer_R_INC | right knob, outer
+FMS2_OI turn | g3x | H:AS3X_Touch_2_Knob_Outer_R_INC | right knob, outer (selects the page)
 FMS2_OI turn | gns | H:AS430_RightLargeKnob_Right | large right knob
-FMS2_OI turn | gtn | 24 K:GPS_GROUP_KNOB_INC | large knob
+FMS2_OI turn | gtn | 24 K:GPS_GROUP_KNOB_INC, 8 K:GPS_GROUP_KNOB_INC, 16 K:GPS_GROUP_KNOB_INC | large knob
 FMS2_OI held | black-square-bonanza | H:AS430_RNG_Dezoom, 12 K:GPS_BUTTON2, 28 K:GPS_BUTTON2, H:GTN650_2_VolInc, H:GTN650_VolInc | GNS 430 map range; GTN 650 volume
 FMS2_OI held | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_RANGE_INC | MFD map range
 FMS2_OI held | gns | K:COM2_VOLUME_INC | COM 2 volume
-FMS2_OI held | gtn | 28 K:GPS_BUTTON2 | GTN 650 volume
+FMS2_OI held | gtn | 28 K:GPS_BUTTON2, 12 K:GPS_BUTTON2, 20 K:GPS_BUTTON2 | GTN volume
 FMS2_OD turn | black-square-bonanza | H:AS430_RightLargeKnob_Left, 8 K:GPS_GROUP_KNOB_DEC, 24 K:GPS_GROUP_KNOB_DEC, H:GTN650_2_KnobLargeDec, H:GTN650_KnobLargeDec | navigator's outer right knob
 FMS2_OD turn | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_FMS_Lower_DEC | FMS outer knob
-FMS2_OD turn | g3x | H:AS3X_Touch_2_Knob_Outer_R_DEC | right knob, outer
+FMS2_OD turn | g3x | H:AS3X_Touch_2_Knob_Outer_R_DEC | right knob, outer (selects the page)
 FMS2_OD turn | gns | H:AS430_RightLargeKnob_Left | large right knob
-FMS2_OD turn | gtn | 24 K:GPS_GROUP_KNOB_DEC | large knob
+FMS2_OD turn | gtn | 24 K:GPS_GROUP_KNOB_DEC, 8 K:GPS_GROUP_KNOB_DEC, 16 K:GPS_GROUP_KNOB_DEC | large knob
 FMS2_OD held | black-square-bonanza | H:AS430_RNG_Zoom, 10 K:GPS_BUTTON2, 26 K:GPS_BUTTON2, H:GTN650_2_VolDec, H:GTN650_VolDec | GNS 430 map range; GTN 650 volume
 FMS2_OD held | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_RANGE_DEC | MFD map range
 FMS2_OD held | gns | K:COM2_VOLUME_DEC | COM 2 volume
-FMS2_OD held | gtn | 26 K:GPS_BUTTON2 | GTN 650 volume
+FMS2_OD held | gtn | 26 K:GPS_BUTTON2, 10 K:GPS_BUTTON2, 18 K:GPS_BUTTON2 | GTN volume
 FMS2_II turn | black-square-bonanza | H:AS430_RightSmallKnob_Right, 8 K:GPS_PAGE_KNOB_INC, 24 K:GPS_PAGE_KNOB_INC, H:GTN650_2_KnobSmallInc, H:GTN650_KnobSmallInc | navigator's inner right knob
 FMS2_II turn | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_FMS_Upper_INC | FMS inner knob
-FMS2_II turn | g3x | H:AS3X_Touch_2_Knob_Inner_R_INC | right knob, inner
+FMS2_II turn | g3x | H:AS3X_Touch_2_Knob_Inner_R_INC | right knob, inner (map page: zoom, clockwise in)
 FMS2_II turn | gns | H:AS430_RightSmallKnob_Right | small right knob
-FMS2_II turn | gtn | 24 K:GPS_PAGE_KNOB_INC | small knob
+FMS2_II turn | gtn | 24 K:GPS_PAGE_KNOB_INC, 8 K:GPS_PAGE_KNOB_INC, 16 K:GPS_PAGE_KNOB_INC | small knob
 FMS2_II held | black-square-bonanza | H:AS430_RNG_Dezoom, 8 K:GPS_PAGE_KNOB_DEC, 24 K:GPS_PAGE_KNOB_DEC, H:GTN650_2_KnobSmallDec, H:GTN650_KnobSmallDec | map range of the secondary
 FMS2_II held | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_RANGE_INC | MFD map range
 FMS2_II held | gns | H:AS430_RNG_Dezoom | GNS 430 RNG (clockwise zooms out)
-FMS2_II held | gtn | 24 K:GPS_PAGE_KNOB_DEC | GTN 650 map zoom (clockwise out)
+FMS2_II held | gtn | 24 K:GPS_PAGE_KNOB_DEC, 8 K:GPS_PAGE_KNOB_DEC, 16 K:GPS_PAGE_KNOB_DEC | GTN map zoom (clockwise out)
 FMS2_ID turn | black-square-bonanza | H:AS430_RightSmallKnob_Left, 8 K:GPS_PAGE_KNOB_DEC, 24 K:GPS_PAGE_KNOB_DEC, H:GTN650_2_KnobSmallDec, H:GTN650_KnobSmallDec | navigator's inner right knob
 FMS2_ID turn | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_FMS_Upper_DEC | FMS inner knob
-FMS2_ID turn | g3x | H:AS3X_Touch_2_Knob_Inner_R_DEC | right knob, inner
+FMS2_ID turn | g3x | H:AS3X_Touch_2_Knob_Inner_R_DEC | right knob, inner (map page: zoom, clockwise in)
 FMS2_ID turn | gns | H:AS430_RightSmallKnob_Left | small right knob
-FMS2_ID turn | gtn | 24 K:GPS_PAGE_KNOB_DEC | small knob
+FMS2_ID turn | gtn | 24 K:GPS_PAGE_KNOB_DEC, 8 K:GPS_PAGE_KNOB_DEC, 16 K:GPS_PAGE_KNOB_DEC | small knob
 FMS2_ID held | black-square-bonanza | H:AS430_RNG_Zoom, 8 K:GPS_PAGE_KNOB_INC, 24 K:GPS_PAGE_KNOB_INC, H:GTN650_2_KnobSmallInc, H:GTN650_KnobSmallInc | map range of the secondary
 FMS2_ID held | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_RANGE_DEC | MFD map range
 FMS2_ID held | gns | H:AS430_RNG_Zoom | GNS 430 RNG (clockwise zooms out)
-FMS2_ID held | gtn | 24 K:GPS_PAGE_KNOB_INC | GTN 650 map zoom (clockwise out)
+FMS2_ID held | gtn | 24 K:GPS_PAGE_KNOB_INC, 8 K:GPS_PAGE_KNOB_INC, 16 K:GPS_PAGE_KNOB_INC | GTN map zoom (clockwise out)
 FMS2_TOG tap | black-square-bonanza | 10 K:GPS_MENU_BUTTON, 26 K:GPS_MENU_BUTTON, H:GTN650_2_HomePush, H:GTN650_HomePush, 12 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON | GTN HOME
 FMS2_TOG tap | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_SOFTKEYS_11, 0 L:AvionicsPanel_G1000_Engine, H:AS1000_MFD_SOFTKEYS_1, 1 L:AvionicsPanel_G1000_Engine | MFD engine menu; again: back
-FMS2_TOG tap | gtn | 26 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON | HOME
+FMS2_TOG tap | gtn | 26 K:GPS_MENU_BUTTON, 10 K:GPS_MENU_BUTTON, 18 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON, 12 K:GPS_MENU_BUTTON, 20 K:GPS_MENU_BUTTON | HOME
 FMS2_CRSR key | black-square-bonanza | H:AS430_RightSmallKnob_Push, 10 K:GPS_CURSOR_BUTTON, 26 K:GPS_CURSOR_BUTTON, H:GTN650_2_KnobPush, H:GTN650_KnobPush, 12 K:GPS_CURSOR_BUTTON, 28 K:GPS_CURSOR_BUTTON | CRSR (GTN: COM or NAV)
 FMS2_CRSR key | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_FMS_Upper_PUSH | cursor (FMS push)
 FMS2_CRSR key | g3x | H:AS3X_Touch_2_Knob_Inner_R_PUSH | right knob push
 FMS2_CRSR key | gns | H:AS430_RightSmallKnob_Push | CRSR (knob push)
-FMS2_CRSR key | gtn | 26 K:GPS_CURSOR_BUTTON, 28 K:GPS_CURSOR_BUTTON | knob push: COM or NAV; held: flip
+FMS2_CRSR key | gtn | 26 K:GPS_CURSOR_BUTTON, 10 K:GPS_CURSOR_BUTTON, 18 K:GPS_CURSOR_BUTTON, 28 K:GPS_CURSOR_BUTTON, 12 K:GPS_CURSOR_BUTTON, 20 K:GPS_CURSOR_BUTTON | knob push: COM or NAV; held: flip
 FMS2_DCT key | black-square-bonanza | H:AS430_DirectTo_Push, 10 K:GPS_DIRECTTO_BUTTON, 26 K:GPS_DIRECTTO_BUTTON, H:GTN650_2_DirectToPush, H:GTN650_DirectToPush, 12 K:GPS_DIRECTTO_BUTTON, 28 K:GPS_DIRECTTO_BUTTON | D→
 FMS2_DCT key | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_DIRECTTO | D→
 FMS2_DCT key | g3x | H:AS3X_Touch_2_DirectTo_Push | D→
 FMS2_DCT key | gns | H:AS430_DirectTo_Push | D→
-FMS2_DCT key | gtn | 26 K:GPS_DIRECTTO_BUTTON, 28 K:GPS_DIRECTTO_BUTTON | D→
+FMS2_DCT key | gtn | 26 K:GPS_DIRECTTO_BUTTON, 10 K:GPS_DIRECTTO_BUTTON, 18 K:GPS_DIRECTTO_BUTTON, 28 K:GPS_DIRECTTO_BUTTON, 12 K:GPS_DIRECTTO_BUTTON, 20 K:GPS_DIRECTTO_BUTTON | D→
 FMS2_MENU key | black-square-bonanza | H:AS430_MENU_Push, H:GTN650_2_MENU, H:GTN650_MENU | MENU
 FMS2_MENU key | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_MENU_Push | MENU
 FMS2_MENU key | g3x | H:AS3X_Touch_2_Menu_Push | MENU
 FMS2_MENU key | gns | H:AS430_MENU_Push | MENU
-FMS2_MENU key | gtn | 26 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON | GTN 650 HOME (held 2 s: the map)
+FMS2_MENU key | gtn | 26 K:GPS_MENU_BUTTON, 10 K:GPS_MENU_BUTTON, 18 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON, 12 K:GPS_MENU_BUTTON, 20 K:GPS_MENU_BUTTON | GTN HOME (held 2 s: the map)
 FMS2_MENU bezel | black-square-bonanza | 10 K:GPS_MENU_BUTTON, 26 K:GPS_MENU_BUTTON, 12 K:GPS_MENU_BUTTON, 28 K:GPS_MENU_BUTTON | GTN 650 HOME (held 2 s: the map)
-FMS2_MENU hold | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_11 | PFD Nearest window
+FMS2_MENU hold | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_11 | PFD top menu only: Nearest window
 FMS2_MENU hold | g3x | H:AS3X_Touch_2_NRST_Push | NRST
 FMS2_CLR key | black-square-bonanza | H:AS430_CLR_Push, H:GTN650_2_BACK, H:GTN650_BACK | CLR
 FMS2_CLR key | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_CLR | CLR
 FMS2_CLR key | g3x | H:AS3X_Touch_2_Back_Push | BACK
 FMS2_CLR key | gns | H:AS430_CLR_Push | CLR
-FMS2_CLR hold | black-square-bonanza gns | H:AS430_CLR_Push_Long | default map page
+FMS2_CLR hold | black-square-bonanza gns | H:AS430_CLR_Push_Long | default NAV page
 FMS2_CLR hold | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_SOFTKEYS_11 | MFD map: Charts
 FMS2_ENT key | black-square-bonanza | H:AS430_ENT_Push, H:GTN650_2_ENTER, H:GTN650_ENTER | ENT
 FMS2_ENT key | carenado-c182t cows-da40 g1000 | H:AS1000_MFD_ENT_Push | ENT
 FMS2_ENT key | gns | H:AS430_ENT_Push | ENT
-FMS2_ENT key | gtn | 26 K:GPS_BUTTON1, 28 K:GPS_BUTTON1 | GTN 650 volume push: squelch, or ident with NAV
+FMS2_ENT key | gtn | 26 K:GPS_BUTTON1, 10 K:GPS_BUTTON1, 18 K:GPS_BUTTON1, 28 K:GPS_BUTTON1, 12 K:GPS_BUTTON1, 20 K:GPS_BUTTON1 | GTN volume push: squelch, or ident with NAV
 FMS2_ENT hold | black-square-bonanza | 20 L:var_AutopilotStartupCounter | KFC 150 self-test, autopilot off only
 FMS2_CDI key | black-square-bonanza | H:AS430_CDI_Push, H:GTN650_2_CDI, H:GTN650_CDI | CDI (GNS 430, PMS50 GTN): GPS or VLOC
 FMS2_CDI key | carenado-c182t cows-da40 g1000 | 1 K:AP_NAV_SELECT_SET, 2 K:AP_NAV_SELECT_SET, K:TOGGLE_GPS_DRIVES_NAV1 | GPS, NAV 1, NAV 2
@@ -205,12 +205,12 @@ FMS2_CDI key | gns | H:AS430_CDI_Push | GNS CDI: GPS or VLOC
 FMS2_CDI hold | black-square-bonanza | L:var_FUEL_Switch_Pump_1 | fuel boost pump: off → low → high → off
 FMS2_CDI hold | carenado-c182t cows-da40 | B:FUEL_PUMP_1_Set | electric fuel pump on or off
 FMS2_OBS key | black-square-bonanza gns | H:AS430_OBS_Push | GNS OBS
-FMS2_OBS key | carenado-c182t cows-da40 g1000 | K:GPS_OBS | GPS OBS mode
+FMS2_OBS key | carenado-c182t cows-da40 g1000 | K:GPS_OBS | GPS OBS mode (in SUSP use the PFD's SUSP softkey instead)
 FMS2_OBS key | g3x | K:GPS_OBS | OBS mode
 FMS2_OBS hold | black-square-bonanza | 1 B:DEICE_Propeller_1_Toggle | prop heat on or off
 FMS2_OBS hold | cows-da40 | 1 K:PITOT_HEAT_TOGGLE | pitot heat on or off
 FMS2_MSG key | black-square-bonanza | H:AS430_MSG_Push, H:GTN650_2_MSG, H:GTN650_MSG | MSG
-FMS2_MSG key | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_12 | PFD Alerts window
+FMS2_MSG key | carenado-c182t cows-da40 g1000 | H:AS1000_PFD_SOFTKEYS_12 | PFD top menu only: Alerts window
 FMS2_MSG key | gns | H:AS430_MSG_Push | MSG
 FMS2_MSG hold | black-square-bonanza | L:var_oxygenOn | oxygen on or off
 FMS2_FPL key | black-square-bonanza | H:AS430_FPL_Push, H:GTN650_2_GoToPage-HOME-PageFlighPlan, H:GTN650_GoToPage-HOME-PageFlighPlan | FPL (GNS; PMS50 GTN: flight plan)
@@ -233,7 +233,7 @@ AP_OI turn | cows-da40 g1000 g3x | 1000 K:AP_ALT_VAR_INC | selected altitude 100
 AP_OI turn | gns gtn | H:KAP140_KNOB_OUTER_INC, H:KAP140_Knob_Outer_INC | selected altitude 1000 ft
 AP_OI held | black-square-bonanza | 100 K:AP_ALT_VAR_INC ×5, K:AP_VS_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | rocker: ALT, VS or pitch up ×5
 AP_OI held | carenado-c182t | B:AS1000_PFD_1_VS_UP_Push ×5 | VS rate up (ALT hold: altitude) ×5
-AP_OI held | cows-da40 g1000 g3x | K:AP_VS_VAR_INC ×5, K:AP_SPD_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | VS up, IAS faster or pitch up ×5
+AP_OI held | cows-da40 g1000 g3x | K:AP_VS_VAR_INC ×5, K:AP_SPD_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | VS up or IAS faster ×5, or pitch up
 AP_OI held | gns gtn | H:KAP140_UP_PRESS ×5, H:KAP140_Push_UP ×5, H:KAP140_UP_RELEASE ×5 | VS rate up (ALT hold: altitude) ×5
 AP_OD turn | black-square-bonanza | H:kas297b_1000_DEC | selected altitude 1000 ft
 AP_OD turn | carenado-c182t | 1 B:AS1000_ControlPad_1_Altitude_1000_Dec | selected altitude 1000 ft
@@ -241,7 +241,7 @@ AP_OD turn | cows-da40 g1000 g3x | 1000 K:AP_ALT_VAR_DEC | selected altitude 100
 AP_OD turn | gns gtn | H:KAP140_KNOB_OUTER_DEC, H:KAP140_Knob_Outer_DEC | selected altitude 1000 ft
 AP_OD held | black-square-bonanza | 100 K:AP_ALT_VAR_DEC ×5, K:AP_VS_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | rocker: ALT, VS or pitch down ×5
 AP_OD held | carenado-c182t | B:AS1000_PFD_1_VS_DN_Push ×5 | VS rate down (ALT hold: altitude) ×5
-AP_OD held | cows-da40 g1000 g3x | K:AP_VS_VAR_DEC ×5, K:AP_SPD_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | VS down, IAS slower or pitch down ×5
+AP_OD held | cows-da40 g1000 g3x | K:AP_VS_VAR_DEC ×5, K:AP_SPD_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | VS down or IAS slower ×5, or pitch down
 AP_OD held | gns gtn | H:KAP140_DN_PRESS ×5, H:KAP140_Push_DN ×5, H:KAP140_DN_RELEASE ×5 | VS rate down (ALT hold: altitude) ×5
 AP_II turn | black-square-bonanza | H:kas297b_100_INC | selected altitude 100 ft
 AP_II turn | carenado-c182t | 1 L:KASVsAltWheelUP, 1 B:INSTRUMENT_INNER_Knob_Inc | selected altitude 100 ft
@@ -267,9 +267,9 @@ AP_CRSR hold | carenado-c182t | 0 K:AP_PANEL_VS_ON, K:AP_VS_VAR_SET_ENGLISH ×2 
 AP_CRSR hold | cows-da40 g1000 g3x | H:AS1000_VNAV_TOGGLE | VNAV
 AP_CRSR hold | gns gtn | 0 K:AP_PANEL_VS_ON, K:AP_VS_VAR_SET_ENGLISH ×2 | VNV, to waypoint: works out, sets VS
 AP_AP key | black-square-bonanza | K:AP_MASTER | KFC 150 AP ENG
-AP_AP key | carenado-c182t | B:AS1000_PFD_1_AP_1_Toggle | autopilot on or off
+AP_AP key | carenado-c182t | B:AS1000_PFD_1_AP_1_Toggle | KAP 140 on or off
 AP_AP key | cows-da40 g1000 g3x | K:AP_MASTER | autopilot on or off
-AP_AP key | gns gtn | H:KAP140_AP_PRESS, H:KAP140_Push_AP, H:KAP140_AP_RELEASE | autopilot on or off
+AP_AP key | gns gtn | H:KAP140_AP_PRESS, H:KAP140_Push_AP, H:KAP140_AP_RELEASE | KAP 140 on or off
 AP_HDG key | black-square-bonanza | K:AP_PANEL_HEADING_HOLD | HDG mode
 AP_HDG key | carenado-c182t | B:AS1000_PFD_1_HEADING_MODE_Toggle | HDG mode
 AP_HDG key | cows-da40 g1000 g3x | K:AP_HDG_HOLD | HDG mode
@@ -337,12 +337,12 @@ COM2^_OD turn | g3x | 1 K:KOHLSMAN_DEC ×10, 0 L:AvionicsPanel_Baro | altimeter 
 COM2^_OD turn | gns gtn | K:KOHLSMAN_DEC ×10, 0 L:AvionicsPanel_Baro | altimeter setting ×10
 COM2^_II turn | black-square-bonanza | K:KOHLSMAN_SET, K:2:KOHLSMAN_SET, 0 L:AvionicsPanel_Baro | both altimeters' setting, 0.01 inHg
 COM2^_II turn | carenado-c182t g1000 | H:AS1000_PFD_BARO_INC | PFD BARO knob
-COM2^_II turn | cows-da40 | H:AS1000_PFD_BARO_INC, L:KOHLSMAN SETTING HG:2, 0 L:AvionicsPanel_Standby_Baro | PFD BARO knob and the standby
+COM2^_II turn | cows-da40 | H:AS1000_PFD_BARO_INC, L:KOHLSMAN SETTING HG:2, 0 L:AvionicsPanel_Standby_Baro, L:AvPanelIFR1_StandbyFollow | PFD BARO knob and the standby
 COM2^_II turn | g3x | 1 K:KOHLSMAN_INC, 0 L:AvionicsPanel_Baro | altimeter setting
 COM2^_II turn | gns gtn | K:KOHLSMAN_INC, 0 L:AvionicsPanel_Baro | altimeter setting
 COM2^_ID turn | black-square-bonanza | K:KOHLSMAN_SET, K:2:KOHLSMAN_SET, 0 L:AvionicsPanel_Baro | both altimeters' setting, 0.01 inHg
 COM2^_ID turn | carenado-c182t g1000 | H:AS1000_PFD_BARO_DEC | PFD BARO knob
-COM2^_ID turn | cows-da40 | H:AS1000_PFD_BARO_DEC, L:KOHLSMAN SETTING HG:2, 0 L:AvionicsPanel_Standby_Baro | PFD BARO knob and the standby
+COM2^_ID turn | cows-da40 | H:AS1000_PFD_BARO_DEC, L:KOHLSMAN SETTING HG:2, 0 L:AvionicsPanel_Standby_Baro, L:AvPanelIFR1_StandbyFollow | PFD BARO knob and the standby
 COM2^_ID turn | g3x | 1 K:KOHLSMAN_DEC, 0 L:AvionicsPanel_Baro | altimeter setting
 COM2^_ID turn | gns gtn | K:KOHLSMAN_DEC, 0 L:AvionicsPanel_Baro | altimeter setting
 COM2^_TOG key | black-square-bonanza | K:KOHLSMAN_SET, K:2:KOHLSMAN_SET, 0 L:AvionicsPanel_Baro, 1 K:BAROMETRIC_STD_PRESSURE ×2, 2 K:BAROMETRIC_STD_PRESSURE ×2, L:AvionicsPanel_Baro | STD on both; again: the setting before

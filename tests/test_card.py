@@ -13,6 +13,7 @@ import pytest
 from mobiflight import __main__ as cli
 from mobiflight import ifr1, pages
 from mobiflight.families import FAMILIES, shared
+from mobiflight.ifr1 import autopilots
 from tests.common import FAMILY, PROFILES
 
 
@@ -191,9 +192,37 @@ def test_a_pages_file_is_named_as_its_project():
     ({"release": "(>K:A)", "long": "(>K:B)"}, "tap: A; hold: B"),              # a tap and a hold apart
     ({"press": "(>K:P)", "release": "(>K:A)", "long": "(>K:B)"}, "P; tap: A; hold: B"),
     ({"long": "(>K:B)"}, "hold: B"),                                           # a hold alone
+    ("1000 (>K:A) 2 (>K:2:B) 4 (>A:C:1, Enum)", "1000\u00a0A, 2\u00a0B, 4\u00a0C:1"),  # each its own number
+    ({"press": "2 (>K:A)", "release": "4 (>K:A)"}, "2\u00a0A; release: 4\u00a0A"),
+    ("(A:X, number) (>K:A) 1 (>L:D) 1 (>H:E) 5 l0 (>K:F)", "A, D, E, F"),      # none that is no value of its own
 ])
 def test_the_card_says_what_an_entry_sets(entry, said):
     assert pages.common.describe(entry) == said
+
+
+@FAMILY
+def test_the_card_tells_controls_apart_that_differ_in_a_number_alone(key):
+    # wherever the two ways of a ring, a mode's two rings or a control in FMS1 and FMS2 send the same events with other
+    # numbers, their texts differ: 1000 and 100 ft in AP, TDS's two GTNs and their volume up and down, MODE's modes
+    grid, device = pages.grid.Grid(PROFILES[key]), PROFILES[key].USES
+    pairs = [(f"{mode}_{a}", f"{mode}_{b}") for mode, _ in pages.grid.MODES
+             for a, b in (("OI", "OD"), ("II", "ID"), ("OI", "II"), ("OD", "ID"))]
+    pairs += [(b, b.replace("FMS1", "FMS2")) for b in (b.removeprefix("Button_") for b in device) if "FMS1" in b]
+    told = set()
+    for first, second in pairs:
+        uses = [device[f"Button_{b}"] for b in (first, second)]
+        for use in set(uses[0]) & set(uses[1]):
+            one, other = (used[use] for used in uses)
+            if one.entry is None or other.entry is None:
+                continue
+            numbers = [re.findall(r"(?<!\S)(-?[\d.]+) \(>([KA]:[^),]+)", ifr1.tapped(u.entry)) for u in (one, other)]
+            if numbers[0] != numbers[1]:
+                assert grid.text(one, at_once=True) != grid.text(other, at_once=True), (first, second, use)
+                told.add((first, second, use))
+    assert ("XPDR^_OI", "XPDR^_OD", "turn") in told
+    assert (("AP_OI", "AP_II", "turn") in told) == bool(autopilots.AUTOPILOTS[PROFILES[key].AUTOPILOT].rings)
+    assert ({("FMS1_DCT", "FMS2_DCT", "key"), ("FMS2_OI", "FMS2_OD", "held")} <= told) == (
+        key in ("gtn", "black-square-bonanza"))
 
 
 @FAMILY

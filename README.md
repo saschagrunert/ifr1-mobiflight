@@ -23,18 +23,19 @@ Bottom row) jump to a group. Select **Diagram** there to see the device and scro
 | COWS DA40 | [avionics-panel-ifr1-cows-da40.mfproj][p-cows-da40] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-cows-da40-card.html) |
 | G1000 NXi, built with the Cessna 172 Skyhawk G1000 | [avionics-panel-ifr1-g1000.mfproj][p-g1000] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g1000-card.html) |
 | GFC 500 and G3X Touch, built with the CubCrafters XCub and Draco X | [avionics-panel-ifr1-g3x.mfproj][p-g3x] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-g3x-card.html) |
-| GNS 530/430, built with the Cessna 172 Skyhawk Classic | [avionics-panel-ifr1-gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
-| TDS GTN 750Xi/650Xi, built with the Cessna 172 Skyhawk Classic with TDS's GTNs | [avionics-panel-ifr1-gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
+| GNS 530/430, built with the Cessna 172 Skyhawk Classic with the KAP 140 | [avionics-panel-ifr1-gns.mfproj][p-gns] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gns-card.html) |
+| TDS GTN 750Xi/650Xi, built with the Cessna 172 Skyhawk Classic with TDS's GTNs and the KAP 140 | [avionics-panel-ifr1-gtn.mfproj][p-gtn] | [cheat sheet](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-sheet.html) | [card](https://saschagrunert.de/ifr1-mobiflight/avionics-panel-ifr1-gtn-card.html) |
 
 ## Quick start
 
 1. Download your aircraft's project from the Project column above, or the one in the row of its avionics.
-2. Install MobiFlight 11.3.1.5 or newer, and its WASM module when it offers it (with the sim closed).
+2. Install [MobiFlight 11.3.1.5 or newer][mobiflight], and its WASM module when it offers it (with the
+   sim closed).
 3. Quit Octavi's own plugin and configuration tool: only one program can open the IFR-1.
 4. Plug in the IFR-1, then start MobiFlight, or restart it if it runs: it looks for the IFR-1 only when it
    starts. Open the project in it (File, Open). It binds to the IFR-1 by itself.
 5. Start a flight with the avionics on and choose Run: in COM1, one detent of the inner ring steps COM 1's
-   standby frequency. Save the project, so that MobiFlight keeps the binding.
+   standby frequency. Save the project with Ctrl+S, so that MobiFlight keeps the binding.
 
 For another VFR code than 7000 and what to do when nothing happens: [Setting up](docs/setup.md).
 
@@ -51,6 +52,7 @@ Not affiliated with Octavi, MobiFlight, Microsoft, Garmin or the makers of the a
 here. Licensed under the [Apache License 2.0](LICENSE).
 
 [panel]: https://github.com/saschagrunert/avionics-panel
+[mobiflight]: https://mobiflight.com/download/
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [cards]: https://github.com/saschagrunert/ifr1-mobiflight/releases/download/rolling/avionics-panel-ifr1-cards.zip
 [pages]: https://saschagrunert.de/ifr1-mobiflight/

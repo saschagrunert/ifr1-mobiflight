@@ -57,8 +57,8 @@ _VS = h("kas297b_VsButton")
 # towards it; with the autopilot off VS ENG would set the flight director's mode instead. The guide also says the KAS
 # 297B keeps its older behaviour for the native AP_VS_VAR_SET_ENGLISH. The distance is first the KNS 81's RNAV DME
 # output (an output the guide lists) while the HSI's source switch is on RNAV, then TDS's GTNXi's and the simulator's
-# GPS WP DISTANCE, as the navigators the tablet may choose give them; the guide names none for the KLN 90B, which is
-# assumed to write GPS WP DISTANCE, if anything
+# GPS WP DISTANCE, as the navigators the tablet may choose give them; the guide names none for the KLN 90B, which writes
+# GPS WP DISTANCE by its source (falcon71/kln90b, Sensors.ts), unless its option Output.WriteGPSSimVars is off
 _VS_ENG = (f"(A:AUTOPILOT MASTER, Bool) (A:AUTOPILOT VERTICAL HOLD, Bool) ! and (A:AUTOPILOT GLIDESLOPE ACTIVE, Bool) "
            f"! and if{{ {_VS} }}")
 _RNAV_DISTANCE = "(L:var_rnavDrivesHsi, Bool) (L:var_RNAV_DME, Number) *"
