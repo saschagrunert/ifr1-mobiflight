@@ -105,10 +105,38 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   recalculation.
   - Watch the distances VNV reads (`L:TDSGTNXI_NextWaypointDistanceNM` for TDS's GTN, then
     `GPS WP DISTANCE`) as the waypoint is passed.
+  - Past a D→'s fix outside the flight plan, or the plan's last waypoint, Working Title's GNS and G1000 NXi count
+    the distance up again, by their source: VNV should go on toward the selected altitude, at first up to its
+    limit, then flatter, down to 300 ft/min. Check what TDS's GTN gives there.
 - GNS: with ⇆ held in FMS1, the outer ring turns COM 1's volume, the GNS 530's volume knob; in FMS2 COM 2's,
   the GNS 430's. Check that the GNS's volume shows the change.
 - G3X: ⇆ held in HDG is the GFC 500's LVL (wings and pitch level, `AP_WING_LEVELER_ON` and
   `AP_PITCH_LEVELER_ON`, which engage the autopilot), as on the G1000 NXi and DA40 below.
+- G3X: ⇆ tapped twice in BARO sets STD and then the setting before. Check that the PFD's STD BARO label goes out
+  with it: it follows `L:XMLVAR_Baro1_ForcedToSTD`, which Working Title's G3X only reads, so it shows only where
+  the aircraft sets that variable. After a turn of a BARO ring on STD, the next tap should set STD again, not
+  the old setting.
+- G3X: with the PFD full-screen, FMS1's outer ring steps the altimeter setting, and with the CDI on NAV 1 its
+  inner ring steps the course and the push centres it, as Working Title's source has the PFD's right knob. In
+  split screen the three work the MFD pane.
+- G1000 NXi, DA40 and G3X: the AP lights HDG, NAV and APR in those modes. Working Title's autopilot never sets
+  `AUTOPILOT APPROACH HOLD`, by its source, as is all that follows here: so APR also lights on `AUTOPILOT
+  GLIDESLOPE ARM` and `AUTOPILOT GLIDESLOPE ACTIVE` in the G1000 NXi and DA40, and on
+  `L:WTAP_Garmin_Approach_Mode_On` in the G3X. If a light is wrong, compare those variables in developer mode.
+  - Press APR for an ILS with the CDI on NAV, for one with the CDI on GPS (its approach active in the flight
+    plan and its frequency tuned), and for an active GPS approach with a glidepath: APR should light at once
+    and go out with the autopilot and flight director off. On GPS without these the press arms nothing, and
+    APR stays dark.
+  - HDG should put APR out once the localizer is captured, or on a GPS approach with a glidepath. A localizer
+    only armed stays armed in HDG, and APR lit.
+  - In the G1000 NXi and DA40, after an approach ended by HDG, a go-around or the autopilot and flight
+    director off, the first press of APR or NAV only clears the autopilot's own state: press it again.
+  - ALT, VS or FLC on the glideslope should put APR out in the G1000 NXi and DA40, and leave it lit in the G3X
+    while the localizer is flown. The next APR press then ends the approach.
+  - Press NAV, then APR, on GPS for an ILS: as the localizer captures, `AUTOPILOT NAV1 LOCK` goes off and NAV
+    goes dark, while APR stays lit. NAV pressed after that ends the approach and keeps the localizer: NAV
+    should light again in the G3X, by `L:WTAP_Garmin_Nav_Mode_On`, and may stay dark in the G1000 NXi and
+    DA40, which do not set it.
 - G3X: VNAV and the AP knob's push held send `H:AS1000_VNAV_TOGGLE`, the G1000 NXi's event, taken to be the
   G3X's AFCS's too (`mobiflight/families/shared.py`): with an altitude constraint ahead, VNV shows armed on
   the AFCS status bar.
@@ -157,7 +185,9 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - CLR and ENT in FMS1 tapped press the EDM 800's STEP and LEAN FIND, held 0.7 s their long press; the outer
   ring with ⇆ held sets TDS's and PMS50's volume.
 - With PMS50's GTN 650: which prefix it takes, `GTN650_` (Black Square's guide) or `GTN650_2_` (PMS50's list
-  for a GTN on COM 2); the profile sends both. MENU, CLR, ENT, MSG and PROC on PMS50's GTN.
+  for a GTN on COM 2); the profile sends both. MENU, CLR, ENT, MSG, PROC and FPL, and in FMS2 CDI, on PMS50's
+  GTN. FPL and CDI go by HubHop's presets for its GTN 750, which list none for the GTN 650: its names are
+  assumed. Whether CDI needs PMS50's Premium version, as the pages do, is not known.
 - ⇆ held in HDG switches the yaw damper (the sim's YAW_DAMPER_TOGGLE, if the Bonanza has one); FMS1's CDI held
   engages BC.
 - In FMS1: OBS held syncs the heading bug, MSG held switches the HSI source between NAV 1 and RNAV, FPL held
@@ -171,7 +201,6 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 
 ## G1000 NXi, DA40 and C182T
 
-- G1000 NXi and DA40: the AP lights: HDG, NAV and APR in those modes (if it sets the sim's flags for them).
 - ⇆ tapped in BARO from the PFD's top softkeys shows STD and leaves the softkeys at the top again. It sends
   two softkeys in one code, PFD Opt then STD Baro: if the PFD opens Tmr/Ref instead, it takes the second
   before its menu changed. Return to the top before using this shortcut. Check the transponder mode stays
@@ -207,7 +236,14 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
   `B:AS1000_ControlPad_1_Altitude_1000_Inc` or `_Dec`. AP's click toggles its event, UP's and DN's push
   theirs (`B:AS1000_PFD_1_VS_UP_Push`); NAV, APR, REV and ALT are taken to toggle theirs as AP does: check
   that each works once a press.
-- The AP lights: NAV and APR armed or captured.
+- The AP lights: NAV and APR armed or captured. APR lights on `AUTOPILOT APPROACH HOLD` or
+  `AUTOPILOT APPROACH ACTIVE`, and on `AUTOPILOT BACKCOURSE HOLD` with REV. Working Title's autopilot, which may
+  fly behind the KAP 140 in the GNS and C182T profiles, sets no `AUTOPILOT APPROACH HOLD` by its source, and
+  `AUTOPILOT APPROACH ACTIVE` only with a glideslope, a glidepath or the back course.
+  - If APR stays dark on another approach, or NAV goes dark as a localizer armed on GPS captures, watch those
+    variables and `AUTOPILOT NAV1 LOCK` in developer mode.
+- In ALT hold, ⇆ held in AP with the inner ring steps the altitude held: see how far a detent moves it on each
+  KAP 140, Carenado's too.
 - Engage AP and check that the rings still set altitude. Press VS directly and turn the inner ring.
   It should adjust the rate for 5 s. Press VS again to restart the 5 s without changing the rate. Repeat
   from ALT hold. With AP off or the glideslope captured, VS should do nothing. A transition from glideslope

@@ -278,12 +278,12 @@ STD = {"BARO_STD": k("BAROMETRIC_STD_PRESSURE", 1)}         # the altimeter of i
 # (millibars * 16), once. STD is 1013.25 hPa, and 29.92 inHg reads 1013.21: within 0.1 hPa of 1013.23 takes both and
 # leaves out a QNH of 1013 hPa, 29.91 or 29.93 inHg, where a press sets STD. KOHLSMAN_SET goes without the
 # altimeter's index, as KOHLSMAN_INC and _DEC do: the SDK does not say in which order RPN gives an event two
-# parameters. A turn of the BARO ring forgets the setting kept (NAV1_KNOBS), so a press never returns to an old one,
-# nor to one kept in the flight before (kept()); the Bonanza and the DA40's standby toggle theirs alike (std_toggle())
+# parameters. A turn of the BARO ring forgets the setting kept (NAV1_KNOBS, g3x.py), so a press never returns to an old
+# one, nor to one kept in the flight before (kept()); the Bonanza and the DA40's standby toggle theirs alike
+# (std_toggle())
 BARO, KEPT_BARO = "(A:KOHLSMAN SETTING MB:1, millibars)", "AvionicsPanel_Baro"
 AT_STD = "1013.23 - abs 0.1 <"                 # of a setting in millibars: 1 on STD
 FORGET_BARO = f"0 (>L:{KEPT_BARO})"
-KOHLSMAN_STEPS = {"BARO_UP": k("KOHLSMAN_INC"), "BARO_DN": k("KOHLSMAN_DEC")}     # the sim's own altimeter steps
 
 
 def std_toggle(variable, keeps, std, restore, nothing_kept=""):
@@ -308,8 +308,8 @@ NAV1_KNOBS = {
     "CRS_1_DN": k("VOR1_OBI_DEC"),
     "CRS_10_UP": turn(COURSE, "VOR1_SET", 10),
     "CRS_10_DN": turn(COURSE, "VOR1_SET", -10),
-    "BARO_UP": f"{KOHLSMAN_STEPS['BARO_UP']} {FORGET_BARO}",
-    "BARO_DN": f"{KOHLSMAN_STEPS['BARO_DN']} {FORGET_BARO}",
+    "BARO_UP": f"{k('KOHLSMAN_INC')} {FORGET_BARO}",
+    "BARO_DN": f"{k('KOHLSMAN_DEC')} {FORGET_BARO}",
     **STD_TOGGLE,
 }
 

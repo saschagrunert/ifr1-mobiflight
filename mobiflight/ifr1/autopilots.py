@@ -43,21 +43,34 @@ _KAP140_MODE = (f"(A:AUTOPILOT MASTER, Bool) if{{ (A:AUTOPILOT VERTICAL HOLD, Bo
 # what each light shows (Autopilot.leds): the sim's autopilot flags, which Garmin's autopilot (Working Title's
 # directors), the KAP 140 (the sim's KAP140.js) and Black Square's KFC 150 (its keys are the sim's autopilot events)
 # are taken to keep, to check on the device (docs/checks.md). The KAP 140 has no flight director, so its mode
-# lights go with the autopilot; the KAP 140's and KFC 150's APR light shows BC too, as their APR annunciator does with
-# REV and BC. Each read is 0 or 1 (a flag, and, or).
+# lights go with the autopilot; the KAP 140's and KFC 150's APR light shows BC too, as their APR annunciator does
+# with REV and BC. Working Title's autopilot, which Garmin's is built on and which its GNS and G1000 NXi may run
+# behind a KAP 140, never sets AUTOPILOT APPROACH HOLD (it only reads it: APPublisher.ts), so the APR light also
+# takes: with the KAP 140 AUTOPILOT APPROACH ACTIVE, on with the glideslope, the glidepath or BC armed or active;
+# with the GFC 700 the glideslope's own two flags, armed and active, which the glidepath sets too and BC does not
+# (APGSDirector.ts, APGPDirector.ts); with the GFC 500 the state its autopilot keeps of the APR key, on until the
+# mode ends (GarminAutopilot.ts), which the G1000 NXi leaves on after it (G1000Autopilot.ts leaves out the update
+# that clears it). The GFC 500's NAV light takes the NAV key's state too, on where NAV1 LOCK goes off with a
+# localizer captured from GPS and NAV is pressed after it; the G1000 NXi never sets that one. Each read is 0 or 1
+# (a flag, and, or).
 _FLAGS = dict(zip(LIGHTS, ("AUTOPILOT MASTER", "AUTOPILOT HEADING LOCK", "AUTOPILOT NAV1 LOCK",
                            "AUTOPILOT APPROACH HOLD", "AUTOPILOT ALTITUDE LOCK", "AUTOPILOT VERTICAL HOLD"),
                   strict=True))
 FLAG = {light: f"(A:{flag}, Bool)" for light, flag in _FLAGS.items()}
-_APR_OR_BC = f"{FLAG['AP APR']} (A:AUTOPILOT BACKCOURSE HOLD, Bool) or"
+_BC = "(A:AUTOPILOT BACKCOURSE HOLD, Bool) or"
+_APR_OR_BC = f"{FLAG['AP APR']} {_BC}"
+_KAP140_APR = f"{FLAG['AP APR']} (A:AUTOPILOT APPROACH ACTIVE, Bool) or {_BC}"
 def blinking(now):
     """1 for half a second, 0 the next, of now (seconds, RPN)"""
     return f"{now} 2 * flr 2 %"
 
 
 # Garmin's AP VS light blinks in FLC, which has no light of its own (the GFC 500's IAS mode too), as VNV's does
-_GARMIN_LEDS = {**FLAG, "AP VS": f"(A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) if{{ {blinking(rpn.NOW)} }} "
-                                  f"els{{ {FLAG['AP VS']} }}"}
+_GARMIN_VS = {"AP VS": f"(A:AUTOPILOT FLIGHT LEVEL CHANGE, Bool) if{{ {blinking(rpn.NOW)} }} els{{ {FLAG['AP VS']} }}"}
+_GFC700_LEDS = {**FLAG, **_GARMIN_VS, "AP APR": f"{FLAG['AP APR']} (A:AUTOPILOT GLIDESLOPE ARM, Bool) or "
+                                                "(A:AUTOPILOT GLIDESLOPE ACTIVE, Bool) or"}
+_GFC500_LEDS = {**FLAG, **_GARMIN_VS, "AP NAV": f"{FLAG['AP NAV']} (L:WTAP_Garmin_Nav_Mode_On, Bool) or",
+                "AP APR": f"{FLAG['AP APR']} (L:WTAP_Garmin_Approach_Mode_On, Bool) or"}
 # Garmin's UP is nose up (shared.GARMIN_SHARED), which slows FLC; a ring turned clockwise speeds FLC up, as a knob
 # turned clockwise raises what it sets, and steps VS and pitch up as UP does
 _GARMIN_RINGS = (
@@ -149,18 +162,18 @@ def kap140_vs():
             f"(A:AUTOPILOT VERTICAL HOLD, Bool) (A:AUTOPILOT ALTITUDE LOCK, Bool) ! and if{{ "
             f"1 (>L:{AP_MODE}) {_extend(AP_WINDOW)} }} els{{ "
             f"1 neg (>L:{AP_MODE}) 0 (>L:{AP_WINDOW}) 0 (>K:AP_PANEL_VS_ON) }} }}")
-    return Own(f"with AP on, press VS to set rate with rings for {WINDOW_S} s (except on glideslope)", code)
+    return Own(f"VS mode (AP on, not on glideslope); rings on the rate for {WINDOW_S} s", code)
 
 
 AUTOPILOTS = {
-    "gfc700": Autopilot("FLC", "LVL", _GARMIN_RINGS, "FLC", True, _GARMIN_MODE, "l0", "", _GARMIN_LEDS),
-    "gfc500": Autopilot("FLC", "LVL", _GARMIN_RINGS, "IAS", True, _GARMIN_MODE, "l0", "", _GARMIN_LEDS),
+    "gfc700": Autopilot("FLC", "LVL", _GARMIN_RINGS, "FLC", True, _GARMIN_MODE, "l0", "", _GFC700_LEDS),
+    "gfc500": Autopilot("FLC", "LVL", _GARMIN_RINGS, "IAS", True, _GARMIN_MODE, "l0", "", _GFC500_LEDS),
     "kfc150": Autopilot("FD", None, None, None, False, _VS_ENGAGED, "l0", "", {**FLAG, "AP APR": _APR_OR_BC}),
     "kap140": Autopilot(None, None, None, None, False, _KAP140_MODE, f"l0 0 > (L:{AP_MODE}, Number) 0 < and",
                         " with the autopilot already on, a VS press",
                         {"AP Master": FLAG["AP Master"],
                          **{light: f"{FLAG['AP Master']} {read} and"
-                            for light, read in {**FLAG, "AP APR": _APR_OR_BC}.items() if light != "AP Master"}},
+                            for light, read in {**FLAG, "AP APR": _KAP140_APR}.items() if light != "AP Master"}},
                         vs_key=kap140_vs(), blink_engaged=True),
 }
 

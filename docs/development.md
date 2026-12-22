@@ -25,35 +25,35 @@ repository's folder (`py` in place of `python3` and `.venv\Scripts\activate` on 
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
-python3 -m pip install --require-hashes --only-binary :all: -r .github/requirements-lint.txt
+python3 -m pip install --require-hashes --only-binary :all: -r tools/requirements-test.txt
+python3 -m pip install --require-hashes --only-binary :all: -r tools/requirements-lint.txt
 python3 -m pytest
 ruff check .
 ```
 
 A warning fails the test that gives it (`pyproject.toml`, which also sets ruff, pyright and coverage). The
-cards' print test needs Playwright for Python with Chromium (`.github/requirements-print.txt`), and is skipped
+cards' print test needs Playwright for Python with Chromium (`tools/requirements-print.txt`), and is skipped
 without it; `REQUIRE_BROWSER=1` makes it fail instead. CI prints in the fonts kept in `.github/fonts`
 (`.github/fonts.conf`), so a new runner image cannot change how the cards set; set `FONTCONFIG_FILE` to match
 it:
 
 ```sh
-python3 -m pip install --require-hashes --only-binary :all: -r .github/requirements-print.txt
+python3 -m pip install --require-hashes --only-binary :all: -r tools/requirements-print.txt
 python3 -m playwright install chromium
 FONTCONFIG_FILE="$PWD/.github/fonts.conf" REQUIRE_BROWSER=1 python3 -m pytest
 ```
 
-The type checker is pyright, kept with its lock file in `.github/pyright`; run it with the test and print
+The type checker is pyright, kept with its lock file in `tools/pyright`; run it with the test and print
 requirements installed, so it resolves what the tests import:
 
 ```sh
-(cd .github/pyright && npm ci --ignore-scripts)
-.github/pyright/node_modules/.bin/pyright
+(cd tools/pyright && npm ci --ignore-scripts)
+tools/pyright/node_modules/.bin/pyright
 ```
 
 CI also measures the tests' coverage, with `python -m coverage run -m pytest` and then
 `python -m coverage report`. The lint workflow also runs `markdownlint-cli2`, `typos . .github`, `actionlint`
-and `zizmor .` (`.github/requirements-lint.txt`, `.github/markdownlint`, actionlint's release by its hash in
+and `zizmor .` (`tools/requirements-lint.txt`, `tools/markdownlint`, actionlint's release by its hash in
 `lint.yml`).
 
 ## Checks
@@ -72,13 +72,14 @@ and Pages are updated by a push to main, which only such a merge makes, once tha
 
 ## Dependencies
 
-Each `.github/requirements-*.txt` pins the tools of its `requirements-*.in` and their dependencies with hashes,
+Each `tools/requirements-*.txt` pins the tools of its `requirements-*.in` and their dependencies with hashes,
 and CI installs wheels only (`--only-binary :all:`), so no package is built with tools fetched unpinned. To
-change one, edit the `.in` file and compile it again with the `uv pip compile` command at the top of the `.txt`
-(in `.github`). Dependabot (`.github/dependabot.yml`) proposes monthly updates of the actions, these tools (its
-`uv` ecosystem, which runs that same command), `markdownlint-cli2` and pyright (`.github/pyright`), one pull
-request per tool, so a tool that cannot be updated holds back only its own. When one of its pull requests
-fails:
+change one, edit the `.in` file and compile it again with the `uv pip compile` command at the top of the
+`.txt` (in `tools`). Dependabot (`.github/dependabot.yml`) proposes monthly updates of the actions, these
+tools (its `uv` ecosystem, which runs that same command), `markdownlint-cli2` (`tools/markdownlint`) and
+pyright (`tools/pyright`), one pull request per tool, so a tool that cannot be updated holds back only its
+own. The tools' files are not in `.github`, as GitHub refused the `uv` entry's pull requests for files there.
+When one of its pull requests fails:
 
 - **A hash or a pin is wrong** (pip refuses to install with `--require-hashes`): check out its branch, run the
   `uv pip compile` command of each `requirements-*.txt` it changed again (add `--upgrade-package NAME` for the
@@ -90,6 +91,11 @@ fails:
 
 Moved by hand, as Dependabot does not follow them: the workflows' Python versions, actionlint's release (its
 version and sha256 in `lint.yml`, the sha256 from the release's checksums file) and the fonts in `.github/fonts`.
+
+`tools/markdownlint/package.json` overrides the version of katex, as markdownlint-cli2 brings
+micromark-extension-math, whose newest version (3.1.0) still asks for katex 0.16, which has a known
+vulnerability (GHSA-238p-pmpm-9mq7, fixed in 0.18.2). Drop the override once micromark-extension-math takes
+katex 0.18.
 
 ## Code layout
 
@@ -115,11 +121,16 @@ Each module's docstring says what it holds; `mobiflight/__init__.py`, `mobifligh
   share and `conftest.py` the fixture every test takes. `test_mobiflight.py` tests the tables, `test_ifr1.py`
   the IFR-1's profiles, `test_holds.py` their holds and changes of mode, `test_vnv.py` VNV, `test_bonanza.py`
   the Bonanza's own uses, `test_project.py` the projects, files and command line, `test_card.py` and
-  `test_sheet.py` the pages, `test_docs.py` the docs and `test_rpn.py` the test simulator itself.
+  `test_sheet.py` the pages, `test_words.py` their words beside what each control sends, `test_docs.py` the
+  docs, `test_ci.py` the workflows' files and `test_rpn.py` the test simulator itself.
 
 A new profile is a line in `FAMILIES` and its words in `WORDS` (`mobiflight/pages/wording.py`); an aircraft of
 its own may add an `Aircraft` in `mobiflight/ifr1/settings.py`, and a new autopilot part an `Autopilot` in
 `mobiflight/ifr1/autopilots.py`. The tests fail until each is there (`test_the_tables_name_what_there_is`).
+
+`tests/words.txt` lists what each control sends and its words, as last reviewed. A change to either fails
+`test_words.py`, which prints the rows that differ: read them, then write the list anew from the repository's
+folder with `python3 -m tests.test_words`.
 
 ## The panel's tables
 
@@ -158,7 +169,10 @@ The `build` workflow makes every file to download, so a release needs no build o
   Latest build stays a release of its own.
 - **If a run fails**: a run for a tag leaves a draft at most. Re-run it, or run the workflow by hand on the
   tag. A repair keeps existing files and checks the final bytes against the published `SHA256SUMS`, or the
-  build's attested copy if that is missing; a mismatch stops the repair before any upload.
+  build's attested copy if that is missing; a mismatch stops the repair before any upload. Where the commit
+  itself is at fault (its checks fail for a reason of its own, or it is not on main), no re-run helps, and the
+  ruleset on `v*` tags forbids moving or deleting a pushed one: fix main and tag the next version, or lift the
+  ruleset for the moment. Trying a pre-release's tag first (`v1.0.0-rc.1`) keeps the version's own free.
 - **Rules**: do not publish a release by hand, as it would be public without its files until the workflow adds
   them. Do not move a published version's tag either: before each write the workflow checks that the tag still
   points to the commit it built.
@@ -175,8 +189,9 @@ gh attestation verify avionics-panel-ifr1-g1000.mfproj -R saschagrunert/ifr1-mob
 shows that the file was built by this repository's workflow from that ref, and from which commit.
 
 Once per repository, in Settings: Pages, Source: GitHub Actions; immutable releases off (Releases), as the
-workflow replaces the files of Latest build; and a ruleset on main (Rules, Rulesets) that requires a pull
-request and the status checks `ci-ok` and `all tools` (both from GitHub Actions), as [Checks](#checks) says.
+workflow replaces the files of Latest build; a ruleset on main (Rules, Rulesets) that requires a pull request
+and the status checks `ci-ok` and `all tools` (both from GitHub Actions), as [Checks](#checks) says; and a
+ruleset on the tags `v*` that forbids updating, deleting and force-pushing them.
 A fork builds and tests, but updates no Latest build and no Pages, and makes no release.
 
 [panel]: https://github.com/saschagrunert/avionics-panel

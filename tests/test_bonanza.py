@@ -167,7 +167,8 @@ def test_the_bonanzas_sheet_says_what_the_merged_keys_do():
     assert "FMS2 VNAV: tap: KDI 572R DME selector, next; hold: air conditioner and blower on or off" in sheet["B_ALT"]
     assert "FMS2 MSG: tap: MSG; hold: oxygen on or off" in sheet["B_NAV"]
     assert "FMS2 PROC: PROC (GNS; PMS50 GTN: procedures)" in sheet["B_VS"]
-    assert "FMS2 FPL: tap: FPL (GNS); hold: tip tank pumps: both off if either runs, else both on" in sheet["B_APR"]
+    assert ("FMS2 FPL: tap: FPL (GNS; PMS50 GTN: flight plan); hold: tip tank pumps: both off if either runs, else "
+            "both on") in sheet["B_APR"]
 
 
 def test_the_bonanzas_fms2_holds_run_its_tip_tanks_prop_heat_and_fuel_pump():

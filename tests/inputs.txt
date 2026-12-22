@@ -8,11 +8,13 @@ A:AIRSPEED BARBER POLE
 A:AIRSPEED INDICATED
 A:AUTOPILOT ALTITUDE LOCK
 A:AUTOPILOT ALTITUDE LOCK VAR:1
+A:AUTOPILOT APPROACH ACTIVE
 A:AUTOPILOT APPROACH HOLD
 A:AUTOPILOT BACKCOURSE HOLD
 A:AUTOPILOT FLIGHT DIRECTOR ACTIVE
 A:AUTOPILOT FLIGHT LEVEL CHANGE
 A:AUTOPILOT GLIDESLOPE ACTIVE
+A:AUTOPILOT GLIDESLOPE ARM
 A:AUTOPILOT HEADING LOCK
 A:AUTOPILOT HEADING LOCK DIR:1
 A:AUTOPILOT MASTER
@@ -260,6 +262,13 @@ H:GTN750_VolDec
 H:GTN750_VolInc
 H:GTN750_VolPush
 
+# PMS50's GTN (HubHop's presets of the GTN 750; the GTN 650's by analogy)
+H:GTN650_2_CDI
+H:GTN650_2_GoToPage-HOME-PageFlighPlan
+H:GTN650_CDI
+H:GTN650_GoToPage-HOME-PageFlighPlan
+H:GTN750_GoToPage-HOME-PageFlighPlan
+
 # the profiles' own
 L:AvPanel_VNV
 L:AvPanel_VNV_Due
@@ -281,6 +290,10 @@ L:AvionicsPanel_Standby_Baro_KeptAt
 
 # TDS's GTNXi manual (Reading specific TDS GTNXi Data)
 L:TDSGTNXI_NextWaypointDistanceNM
+
+# Working Title's Garmin autopilot (garminsdk/autopilot/data/GarminAPEvents.ts)
+L:WTAP_Garmin_Approach_Mode_On
+L:WTAP_Garmin_Nav_Mode_On
 
 # Working Title's VNAV (sdk/autopilot/vnav/VNavEvents.ts)
 L:WTAP_VNAV_Required_VS

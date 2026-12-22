@@ -155,6 +155,8 @@ class Grid(common.Reasons):
         count = use.source.count if isinstance(use.source, ifr1.Times) else 1
         if self.words is None:
             text = families.label(ifr1.tapped(use.entry)) if at_once else common.describe(use.entry)
+            if isinstance(source, ifr1.Own) and source.name == ifr1.BARO_COARSE:     # ten steps in one code
+                count = ifr1.TENFOLD_STEPS
             return f"{text}{NBSP}×{count}" if count > 1 else text
         if isinstance(source, ifr1.Plus):                         # the panel's words, then the IFR-1's own
             device, button = source.panel

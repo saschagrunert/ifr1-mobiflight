@@ -547,6 +547,20 @@ def test_a_kap_release_cannot_restart_a_refused_expired_or_cancelled_hold(key):
     assert started[deadline] == 1030
 
 
+@pytest.mark.parametrize("key", ["gns", "gtn", "carenado-c182t"])
+def test_a_kap_release_that_beats_the_timer_starts_vnv_from_alt_hold_as_the_hold_does(key):
+    # let go after HOLD_MS but before MobiFlight's next look at its holds: VS entered ahead of the rate, and all VNV
+    # keeps to follow it, as the hold leaves them
+    push = PROFILES[key].DEVICE["Button_AP_CRSR"]
+    state = {**SPEEDS, **VS_ENGAGED, **IN_ALT, "INDICATED ALTITUDE": 8000, "AUTOPILOT ALTITUDE LOCK VAR:1": 4000,
+             "GROUND VELOCITY": 120, "GPS WP DISTANCE": 20, "L:TDSGTNXI_NextWaypointDistanceNM": 0,
+             "L:WTAP_VNAV_Required_VS": 0}
+    press(state, push)
+    held, let_go = (press(dict(state), push, event, default=0) for event in ("hold", "long"))
+    assert let_go[0] == held[0] == ("K:AP_PANEL_VS_ON", 0)
+    assert dict(let_go) == dict(held) and dict(held)["K:AP_VS_VAR_SET_ENGLISH"] == -400
+
+
 def test_a_detent_after_the_ap_pushs_hold_lets_go_of_its_second_step():
     # the KAP 140's VNV held, then a ring turned with the push still down: the ring lets go of the push, its second
     # rate too, so its release sends nothing

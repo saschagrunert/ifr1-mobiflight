@@ -27,7 +27,10 @@ on its own are the same as on the KAP 140: [How VNV works out the rate](controls
 Passing the waypoint does not stop VNV by itself. Where a source reads 0 nm as it passes, VNV takes the next
 one in the order above, down to the sim's distance to the active waypoint, and stops only where every one
 reads 0 (no distance); where a source gives the next waypoint's distance at once, VNV works the rate out to
-that waypoint instead, at its next 30 s recalculation.
+that waypoint instead, at its next 30 s recalculation. Past a D→'s fix outside the flight plan, or the plan's
+last waypoint, Working Title's GNS counts the distance up again (by its source, [to check](checks.md)): VNV then
+goes on toward the selected altitude with the rate to the fix behind, at first up to its limit and then flatter.
+Set the rate or press ALT to end it.
 
 The distance of TDS's GTN (`L:TDSGTNXI_NextWaypointDistanceNM`) is not the GTN 750's alone: the variable is
 one for both TDS units, and it keeps its last value when the tablet changes the Bonanza's first navigator from
