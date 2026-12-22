@@ -24,7 +24,7 @@ def standby_follow():
 
 
 # ---------------- the lights ----------------
-READS = re.compile(r"\(A:([^),]+)")              # the variables a light reads
+READS = re.compile(r"\([AL]:([^),]+)")           # the variables a light reads
 # the lights that also carry VNV's recalculation (vnv.follow()), as MobiFlight runs a light's code over and over:
 # the AP VS light watches the rate and the speed guards, the AP ALT light works the rate out anew. While VNV follows,
 # the AP VS light blinks, half a second on and half off by the sim's clock (blink()), and shows its flag again after.

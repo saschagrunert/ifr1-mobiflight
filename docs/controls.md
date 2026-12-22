@@ -25,7 +25,7 @@ does nothing there, with the reason.
 | NAV1, NAV2 | MHz / kHz of NAV 1 / NAV 2 | tap: flip-flop; hold: that radio's ident audio | shift to CRS1 / CRS2 |
 | CRS1 (NAV1 shifted) | NAV 1's course, or the CDI's on a G1000 or G3X: 10° (ten 1° steps) / 1° | tap: the course to the VOR or LOC; hold: marker audio | back to NAV1 |
 | CRS2 (NAV2 shifted) | NAV 2 course 10° (ten 1° steps) / 1° | tap: NAV 2's course to the VOR or LOC; hold: DME audio | back to NAV2 |
-| FMS1, FMS2 | the unit's FMS knob; ⇆ held: its map range, or on a GNS or GTN the outer ring its volume; nothing on the G3X | tap: the GTN's HOME, or the MFD's engine page on a G1000 (again: back); nothing on a GNS or G3X | CRSR |
+| FMS1, FMS2 | the unit's FMS knob (on the G3X the display's right knob, [below](#gfc-500-and-g3x-touch)); ⇆ held: its map range, or on a GNS or GTN the outer ring its volume; nothing on the G3X | tap: the GTN's HOME, or the MFD's engine page on a G1000 (again: back); nothing on a GNS or G3X | CRSR |
 | AP | selected altitude 1000 ft / 100 ft; ⇆ held: the rate or speed ([below](#the-ap-rings)) | only held while turning a ring | tap, in VS or FLC: the rings on the rate or speed for 5 s; hold: VNV |
 | XPDR | the squawk: the outer ring selects a digit, the inner ring steps it; ⇆ held, in the Bonanza, C182T and DA40: the outer ring the panel lights, the inner ring the flood, glareshield or cabin lights; otherwise nothing | tap: the VFR code (7000), again: the code before | shift to MODE |
 | MODE (XPDR shifted) | either ring: clockwise ALT, counter-clockwise standby | tap: the VFR code, as in XPDR; hold: cabin lights (the Bonanza's reading lights) | back to XPDR |
@@ -56,10 +56,11 @@ a click of the ring at the same moment as the press still does what it does with
 its tap, unless the ring turned again. For the same reason ⇆ has no hold in these modes, and in AP no tap
 either.
 
-In the other modes ⇆ is a key with a hold. In COM1 and COM2 it has two: let go after 0.7 s, it is that radio's
-audio key on an audio panel, which turns listening to it on or off; held 2 s, it picks the radio you talk on
-at that moment, and its release then sends nothing. So COM 2 can play the ATIS while you talk on COM 1. The
-radio you talk on stays heard, and picking it turns its audio on. In CRS1 and BARO, ⇆ held sends the
+In the other modes ⇆ is a key with a hold, but for HDG in the C182T, GNS and GTN profiles, where it has none and
+syncs the heading bug as it is pressed. In COM1 and COM2 it has two holds: let go after 0.7 s, it is that
+radio's audio key on an audio panel, which turns listening to it on or off; held 2 s, it picks the radio you
+talk on at that moment, and its release then sends nothing. So COM 2 can play the ATIS while you talk on COM 1.
+The radio you talk on stays heard, and picking it turns its audio on. In CRS1 and BARO, ⇆ held sends the
 simulator's marker audio or pitot heat event, which an aircraft may ignore.
 
 ## The AP rings
@@ -74,8 +75,8 @@ start them. Tap the knob push in VS or FLC to switch the rings to rate or speed 
 altitude. You can turn the knob as soon as you release it.
 
 On the KAP 140, press AP, then VS. You can skip ALT. If VS is already active, the VS key puts the rings
-on the rate for 5 s without changing the rate. Otherwise it requests VS and the 5 s start when VS engages.
-The key does nothing with AP off or while tracking a glideslope.
+on the rate for 5 s without changing the rate. Otherwise it requests VS, which leaves ALT hold, and the 5 s
+start when VS engages. The key does nothing with AP off or while tracking a glideslope.
 
 The knob push held is VNV ([How VNV works out the rate](#how-vnv-works-out-the-rate)). A detent within 0.7 s
 of the press lets go of the push, as a push comes easily with a turn: it sends neither its tap nor VNV. As with
@@ -102,14 +103,16 @@ The C182T, GNS and GTN profiles fly the KAP 140, which has no VNAV. VNV there is
 waypoint and sets it ([How VNV works out the rate](#how-vnv-works-out-the-rate)).
 
 1. In AP, set the altitude to reach with the rings, and make the fix where you want to reach it the active
-   waypoint: D→ to it, or fly the flight plan's leg to it.
+   waypoint: D→ to it, or fly the flight plan's leg to it. In the C182T an altitude constraint in the plan may
+   lead VNV elsewhere ([below](#how-vnv-works-out-the-rate)).
 2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS and sets the rate.
 3. While VS holds, VNV works the rate out anew every 30 s; the AP VS light blinks meanwhile.
 
-After a hold, VNV sets the rate once more within the first second if the KAP 140 enters VS late. A detent after
-0.7 s, with the rate set once already, cancels that second step. With the autopilot off VNV only sets the rate;
-press it again after engaging the autopilot. If the mode changes while the push is still down, VNV does not set
-the rate again: hold the push once more.
+The KAP 140 may enter VS late and at a rate of its own, so VNV sets its rate once more: as you let go within a
+second of the hold, or by itself between one and five seconds after it if VS holds another rate. A turn of the
+altitude or a change of mode after the 0.7 s does not stop this; a turn of the rate stops VNV, and a change of
+mode before the 0.7 s means that it never starts. With the autopilot off VNV only sets the rate; press it again
+after engaging the autopilot.
 
 In the C182T, VNAV tapped in FMS1 and FMS2 is VNV too, VS and the rate as the key is let go, the rate set once
 more as VS engages (VNAV held is the MFD's Detail softkey); in the GNS FMS1's VNAV is the GNS 530's VNAV, in
@@ -123,7 +126,10 @@ Bonanza](vnv-bonanza.md)):
 - The rate is the altitude to go over the time to the active waypoint at the present ground speed, rounded to
   100 ft/min and kept between 300 and 1500 ft/min down or 300 and 2000 ft/min up.
 - In the C182T, VNV takes the G1000 NXi's required vertical speed (VSR) instead when the NXi shows a descent of
-  300 ft/min or more and the selected altitude is below.
+  300 ft/min or more and the selected altitude is below. The VSR leads to the flight plan's next altitude
+  constraint, which may be at a later fix and another altitude, so VNV may then miss the selected altitude at
+  the active waypoint: check the rate, or remove the constraint. With a smaller VSR or none, VNV works to the
+  active waypoint.
 - VNV guards the airspeed by the aircraft's own speeds in the sim: a climb only at 1.3 times the stall speed or
   faster, a descent only below 95 % of Vne. These limits apply as soon as VS holds the rate.
 - VNV sets nothing within 100 ft of the selected altitude, without a distance to the active waypoint, or at
@@ -138,6 +144,10 @@ Bonanza](vnv-bonanza.md)):
   distance); where it gives the next waypoint's distance at once, VNV works the rate out to that waypoint
   instead, at its next 30 s recalculation. The Bonanza reads several distances in turn ([VNV in the
   Bonanza](vnv-bonanza.md)).
+- Past a D→'s fix outside the flight plan, or the plan's last waypoint, Working Title's GNS and G1000 NXi count
+  the distance up again (by their source, [to check](checks.md)). VNV then goes on toward the selected altitude
+  with the rate to the fix behind: at first up to its limit, then flatter as the fix falls behind. Set the rate
+  or press ALT to end it.
 
 ## By profile
 
@@ -146,8 +156,10 @@ Bonanza](vnv-bonanza.md)):
 **Return to the PFD's top softkeys before tapping ⇆ in BARO.** This also applies to the DA40 and C182T.
 The shortcut presses softkeys 4 and 10 (PFD Opt, then STD Baro). If the PFD shows another softkey menu, the
 shortcut presses other keys: in the XPDR menu softkey 4 switches the transponder ON. In the DA40 the standby
-altimeter may go to STD even when the PFD does not. Other softkey shortcuts also need the indicated page and
-menu.
+altimeter may go to STD even when the PFD does not. ALT held (Tmr/Ref, not in the C182T), MENU held (Nearest)
+and MSG (Alerts) need the PFD's top softkeys too: in the PFD Opt menu ALT held is STD Baro and MENU held Back.
+⇆ in FMS1 and FMS2 needs the MFD's top softkeys (in the Map Opt menu it toggles Traffic), and the MFD's other
+softkey shortcuts need them too, on the page the cheat sheet names.
 
 - FMS1 is the PFD and FMS2 the MFD, as the G1000 numbers them. ⇆ held with a ring zooms the PFD's inset map in
   FMS1, which shows only with the inset on, and the MFD's map in FMS2. ⇆ tapped opens the MFD's engine page,
@@ -176,7 +188,7 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
 
 - VNV is VNAV tapped in FMS1 and FMS2, and the knob push held in AP ([VNV with the KAP
   140](#vnv-with-the-kap-140)); VNAV held is the MFD's Detail softkey.
-- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
+- Press AP, then VS: VS leaves ALT hold for VS mode, and the rings set the rate for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course), MENU the PFD's Nearest window, CLR the MFD's charts, PROC the MFD's
   Checklist softkey, CDI the electric fuel pump (FMS1 and FMS2 alike).
 - XPDR's inner ring with ⇆ held dims the two cabin lights. The G1000's displays stay at full brightness: the
@@ -185,9 +197,13 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
 
 ### GFC 500 and G3X Touch
 
-- FMS1 is the PFD and FMS2 the MFD. ⇆ in FMS1 and FMS2 does nothing: the G3X has no map range or HOME key from
-  outside.
-- CRS1's outer ring takes one 10° step. BARO's ⇆ sets STD only, with no way back to the setting before.
+- FMS1 is the PFD and FMS2 the MFD, each by the right knob of its display. ⇆ in FMS1 and FMS2 does nothing: the
+  G3X has no map range or HOME key from outside.
+- While the PFD fills its screen, as it does when it starts, its right knob sets the altimeter and the course:
+  FMS1's outer ring steps the altimeter setting as BARO's inner ring does, its inner ring the course, and the
+  push centres the course. The inner ring and the push do so with the CDI on a NAV radio, or on GPS in OBS mode,
+  else nothing. In split screen FMS1 works the MFD pane.
+- CRS1's outer ring takes one 10° step.
 - HDG's ⇆ held is LVL.
 - VNAV is the GFC 500's VNV. VS held is IAS, the GFC 500's FLC; the AP rings' 5 s also start when IAS engages.
 - Held: MENU NRST. CLR is BACK; ENT, MSG, FPL and PROC do nothing.
@@ -198,20 +214,21 @@ The G1000 NXi's displays (as in the G1000 NXi profile: FMS1 the PFD, FMS2 the MF
   COM 1's or COM 2's volume. ⇆ tapped does nothing: the GNS has no HOME key.
 - VNV is the knob push held in AP ([VNV with the KAP 140](#vnv-with-the-kap-140)); VNAV is the GNS 530's VNAV
   key, and does nothing in FMS2.
-- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
+- Press AP, then VS: VS leaves ALT hold for VS mode, and the rings set the rate for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course), CLR the GNS's default map page.
 
 ### TDS GTN 750Xi/650Xi
 
 - FMS1 is the GTN 750Xi, FMS2 the GTN 650Xi. TDS's GTN takes only its bezel from outside: HOME, D→, the knobs.
-  With ⇆ held the outer ring is the GTN's volume and the inner ring its inner knob, which sets the range on a
-  map page and works the knob on any other page. ⇆ tapped is HOME.
+  With ⇆ held the outer ring is the GTN's volume and the inner ring its inner knob turned the other way, so
+  clockwise zooms out on a map page; on any other page it works the knob backwards: turn it without ⇆ there. ⇆
+  tapped is HOME.
 - MENU is HOME too, held down as long as MENU is: the GTN times the press itself, a tap is HOME and held 2 s it
   is back to the map. ENT is the volume knob's push (squelch with COM selected, ident with NAV), sent as a
   tap, as held 2 s it would tune 121.5. CLR does nothing, and neither do CDI, OBS, MSG, FPL, VNAV and PROC,
   which are on the touchscreen. The knob push toggles COM and NAV, and held flips the frequencies.
 - VNV is the knob push held in AP ([VNV with the KAP 140](#vnv-with-the-kap-140)).
-- Press AP, then VS to set the rate with the rings for 5 s. VS has no hold.
+- Press AP, then VS: VS leaves ALT hold for VS mode, and the rings set the rate for 5 s. VS has no hold.
 - Held: APR the KAP 140's REV (back course).
 
 ### Black Square Bonanza
@@ -222,7 +239,8 @@ works the primary navigator, whichever the tablet selects, and FMS2 the secondar
 
 - With ⇆ held, FMS1's outer ring is the GNS 530's map range, the GTN 750's volume and the KLN 90B's left outer
   knob, its inner ring the map range and the KLN 90B's left inner knob; FMS2's are the GNS 430's map range and
-  the GTN 650's volume, and the secondary's map range. ⇆ tapped is the GTN's HOME.
+  the GTN 650's volume, and the secondary's map range. On a GTN the inner ring is its inner knob turned the
+  other way: off a map page turn it without ⇆. ⇆ tapped is the GTN's HOME.
 - MENU tapped is the navigators' MENU (the KLN 90B's ALT) and also the GTN's HOME, held down as long as MENU
   is: held 2 s, the GTN goes back to the map. In FMS1, MENU held 0.7 s is also the MD41's APR ARM.
 - In FMS1, CLR and ENT are the EDM 800's STEP and LEAN FIND, side by side as its left and right buttons: a tap
@@ -257,14 +275,15 @@ works the primary navigator, whichever the tablet selects, and FMS2 the secondar
 - A key of TDS's GTN held while changing mode is still let go on the GTN it went down on: the knob push with
   the change itself, D→ and MENU (GTN and Bonanza profiles) when let go in any mode.
 - If MobiFlight restarts or loses the IFR-1 while ⇆ is held, the profile never sees ⇆ come up, and the rings of
-  FMS1, FMS2, AP and XPDR keep doing what they do with ⇆ held. Tap ⇆ or change mode to end it.
+  FMS1, FMS2, AP and XPDR keep doing what they do with ⇆ held. Change mode to end it. A tap of ⇆ ends it too,
+  but also sends its tap: the VFR code in XPDR, HOME or the engine page in FMS1 and FMS2.
 - The rings send one step per detent, without acceleration. MobiFlight passes on every detent of a fast spin;
   whether the sim keeps up is [to check](checks.md).
 - D→, MENU, CLR and ENT outside FMS1 and FMS2 need MobiFlight 11.3.1.5 or newer, which reports them in every
   mode.
-- The AP keys' lights show the autopilot's modes from the sim's flags; the flash of the mode key in shift is
-  MobiFlight's own and needs the IFR-1's firmware 1.2 or newer (early access only from Octavi as of December
-  2026).
+- The AP keys' lights show the autopilot's modes from the sim's flags, in the G3X profile those for NAV and
+  APR from its autopilot's own state of the two keys too; the flash of the mode key in shift is MobiFlight's
+  own and needs the IFR-1's firmware 1.2 or newer (early access only from Octavi as of December 2026).
 
 What the profiles leave without a control: in every profile the transponder's IDENT, 121.5
 and the ADF, including its ident audio, and the maps' pan and pointer; in the Bonanza, the GNS 530's and 430's

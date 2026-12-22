@@ -255,6 +255,7 @@ def test_every_key_event_is_one_the_sdk_lists():
 _WT_G1000 = "Working Title's G1000 NXi (msfs-avionics-mirror)"
 _WT_GNS = "Working Title's GNS (InteractionEvent.ts)"
 _PMS50 = "PMS50's GTN (PMS50's GTN750 events, which Black Square's guide follows)"
+_PMS50_HUBHOP = "PMS50's GTN (HubHop's presets of the GTN 750; the GTN 650's by analogy)"
 _BLACK_SQUARE = "Black Square's Bonanza guide, or a project the Bonanza is flown with"
 SOURCES = {
     "A:": "the simulator's simulation variables (the SDK's lists)",
@@ -267,10 +268,13 @@ SOURCES = {
     "H:AS530_": _WT_GNS,
     "H:AS430_": _WT_GNS,
     "H:KAP140_": "the sim's KAP140.js and the newer KAP 140 (HubHop's presets)",
+    **{f"H:GTN{unit}_{name}": _PMS50_HUBHOP for unit in ("750", "750_2", "650", "650_2")
+       for name in ("CDI", "GoToPage-HOME-PageFlighPlan")},                  # ahead of the prefixes they begin with
     "H:GTN750_": _PMS50,
     "H:GTN650_": _PMS50,
     **dict.fromkeys(("L:AvionicsPanel_", "L:AvPanel_VNV"), "the profiles' own"),
     "L:TDSGTNXI_": "TDS's GTNXi manual (Reading specific TDS GTNXi Data)",
+    "L:WTAP_Garmin_": "Working Title's Garmin autopilot (garminsdk/autopilot/data/GarminAPEvents.ts)",
     "L:WTAP_": "Working Title's VNAV (sdk/autopilot/vnav/VNavEvents.ts)",
     **dict.fromkeys(("H:KLN90B_", "H:kas297b_", "H:bksq_", "H:adf_", "L:var_", "L:bksq_",
                      "L:OatMapCompassLightButton_", "L:TipTankTransferSwitch_"), _BLACK_SQUARE),
@@ -483,9 +487,9 @@ SETS = {
     "g3x": """
         ADF_SWAP=K:ADF1_RADIO_SWAP ADF_SWAP@2=K:ADF1_RADIO_SWAP ALT=K:AP_ALT_HOLD ALT_1000_DN=1000,K:AP_ALT_VAR_DEC
         ALT_1000_UP=1000,K:AP_ALT_VAR_INC ALT_100_DN=100,K:AP_ALT_VAR_DEC ALT_100_UP=100,K:AP_ALT_VAR_INC AP=K:AP_MASTER
-        APR=K:AP_APR_HOLD BARO_DN=1,K:KOHLSMAN_DEC
-        BARO_STD=1,K:BAROMETRIC_STD_PRESSURE
-        BARO_UP=1,K:KOHLSMAN_INC
+        APR=K:AP_APR_HOLD BARO_DN=1,K:KOHLSMAN_DEC,0,L:AvionicsPanel_Baro
+        BARO_STD=1013.23,-,0.1,0,-,2,-,2,30,+,16,K:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro_KeptAt,1,K:BAROMETRIC_STD_PRESSURE
+        BARO_UP=1,K:KOHLSMAN_INC,0,L:AvionicsPanel_Baro
         CABIN_LT=K:TOGGLE_CABIN_LIGHTS CDI=K:TOGGLE_GPS_DRIVES_NAV1 CDI@2=K:TOGGLE_GPS_DRIVES_NAV1
         CLR=H:AS3X_Touch_1_Back_Push CLR@2=H:AS3X_Touch_2_Back_Push
         CRS_10_DN=10,-,K:GPS_OBS_SET,2,10,-,K:VOR2_SET,10,-,K:VOR1_SET
@@ -598,7 +602,8 @@ SETS = {
         BARO_STD=1013.23,-,0.1,0,-,2,-,2,30,+,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE,L:AvionicsPanel_Baro,L:AvionicsPanel_Baro_KeptAt,1,K:BAROMETRIC_STD_PRESSURE,2,K:BAROMETRIC_STD_PRESSURE
         BARO_UP=0.3386389,1,+,0.3386389,16,K:KOHLSMAN_SET,2,K:2:KOHLSMAN_SET,0,L:AvionicsPanel_Baro BC=K:AP_BC_HOLD
         CABIN_LT=0,1,L:var_LIGHTING_Push_Cockpit_1,L:var_LIGHTING_Push_Cockpit_2,L:var_LIGHTING_Push_Cockpit_3,L:var_LIGHTING_Push_Cockpit_4,L:var_LIGHTING_Push_Cockpit_5,L:var_LIGHTING_Push_Cockpit_6,L:OatMapCompassLightButton_2,L:var_OatMapCompassLightButton_2
-        CDI=K:TOGGLE_GPS_DRIVES_NAV1 CDI@2=H:AS430_CDI_Push CLR=H:AS530_CLR_Push,H:GTN750_BACK,H:KLN90B_CLR_Push
+        CDI=K:TOGGLE_GPS_DRIVES_NAV1 CDI@2=H:AS430_CDI_Push,H:GTN650_2_CDI,H:GTN650_CDI
+        CLR=H:AS530_CLR_Push,H:GTN750_BACK,H:KLN90B_CLR_Push
         CLR@2=H:AS430_CLR_Push,H:GTN650_2_BACK,H:GTN650_BACK CRS_10_DN=10,-,K:VOR1_SET CRS_10_UP=10,+,K:VOR1_SET
         CRS_1_DN=K:VOR1_OBI_DEC CRS_1_UP=K:VOR1_OBI_INC CRS_CTR=K:VOR1_SET,180,+,K:VOR1_SET
         DIRECT=H:AS530_DirectTo_Push,2,K:GPS_DIRECTTO_BUTTON,H:GTN750_DirectToPush,H:KLN90B_DCT_Push/4,K:GPS_DIRECTTO_BUTTON
@@ -618,7 +623,9 @@ SETS = {
         FMS_OUTER_CCW@2=H:AS430_RightLargeKnob_Left,8,K:GPS_GROUP_KNOB_DEC,24,K:GPS_GROUP_KNOB_DEC,H:GTN650_2_KnobLargeDec,H:GTN650_KnobLargeDec
         FMS_OUTER_CW=H:AS530_RightLargeKnob_Right,0,K:GPS_GROUP_KNOB_INC,H:GTN750_KnobLargeInc,H:KLN90B_RightLargeKnob_Right
         FMS_OUTER_CW@2=H:AS430_RightLargeKnob_Right,8,K:GPS_GROUP_KNOB_INC,24,K:GPS_GROUP_KNOB_INC,H:GTN650_2_KnobLargeInc,H:GTN650_KnobLargeInc
-        FPL=H:AS530_FPL_Push FPL@2=H:AS430_FPL_Push GPSS=L:var_rnavDrivesHsi HALF_BANK=5,+,100,L:var_RadarTilt
+        FPL=H:AS530_FPL_Push,H:GTN750_GoToPage-HOME-PageFlighPlan
+        FPL@2=H:AS430_FPL_Push,H:GTN650_2_GoToPage-HOME-PageFlighPlan,H:GTN650_GoToPage-HOME-PageFlighPlan
+        GPSS=L:var_rnavDrivesHsi HALF_BANK=5,+,100,L:var_RadarTilt
         HDG=K:AP_PANEL_HEADING_HOLD HOME=2,K:GPS_MENU_BUTTON,H:GTN750_HomePush/4,K:GPS_MENU_BUTTON
         HOME@2=10,K:GPS_MENU_BUTTON,26,K:GPS_MENU_BUTTON,H:GTN650_2_HomePush,H:GTN650_HomePush/12,K:GPS_MENU_BUTTON,28,K:GPS_MENU_BUTTON
         LVL=1,+,5,L:var_dmeMode MAP=H:AS530_CLR_Push_Long MAP@2=H:AS430_CLR_Push_Long
@@ -989,11 +996,11 @@ TOGGLED_STD = sorted(key for key in FAMILIES if FAMILIES[key].DEVICE[1]["BARO_ST
 
 
 def test_std_names_the_altimeter():
-    # BAROMETRIC_STD_PRESSURE takes the index of the altimeter (the SDK): the first one; the G3X Touch sends it
-    # alone, the Bendix/King cockpits as STD_TOGGLE does (below), the Bonanza to both its altimeters
+    # BAROMETRIC_STD_PRESSURE takes the index of the altimeter (the SDK): the first one; the G3X Touch and
+    # the Bendix/King cockpits send it as STD_TOGGLE does (below), the Bonanza to both its altimeters
     # (tests/test_ifr1.py, test_bonanza_baro_steps_and_restores_both_altimeters)
-    assert TOGGLED_STD == ["gns", "gtn"]
-    assert run(FAMILIES["g3x"].DEVICE[1]["BARO_STD"]) == [("K:BAROMETRIC_STD_PRESSURE", 1)]
+    assert TOGGLED_STD == ["g3x", "gns", "gtn"]
+    assert run(shared.STD["BARO_STD"]) == [("K:BAROMETRIC_STD_PRESSURE", 1)]
 
 
 @pytest.mark.parametrize("key", TOGGLED_STD)
@@ -1015,9 +1022,10 @@ def test_std_pressed_again_returns_to_the_setting_before(key):
     for qnh in (1013.0, 1012.87, 1013.55, 1020.0):
         assert run(code, {"KOHLSMAN SETTING MB:1": qnh, "L:AvionicsPanel_Baro": 1003.0, **CLOCK}) == [
             ("L:AvionicsPanel_Baro", qnh), (at, FLIGHT + 50), ("K:BAROMETRIC_STD_PRESSURE", 1)]
-    # a turn of the BARO ring forgets the setting kept
+    # a turn of the BARO ring forgets the setting kept (the G3X's step names its altimeter)
+    index = 1 if key == "g3x" else None
     for button, event in (("BARO_UP", "K:KOHLSMAN_INC"), ("BARO_DN", "K:KOHLSMAN_DEC")):
-        assert run(FAMILIES[key].DEVICE[1][button]) == [(event, None), ("L:AvionicsPanel_Baro", 0)]
+        assert run(FAMILIES[key].DEVICE[1][button]) == [(event, index), ("L:AvionicsPanel_Baro", 0)]
 
 
 def test_the_da40s_standby_altimeter_follows_the_pfd():

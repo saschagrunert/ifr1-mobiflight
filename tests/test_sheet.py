@@ -332,7 +332,8 @@ def test_the_cells_say_what_the_controls_do():
     assert "<span><i>tap:</i> AP_APR_HOLD; <i>hold:</i> AP_BC_HOLD</span>" in card
     assert "FMS1: PFD" in pages.render.page(PROFILES["g3x"]) and "FMS2: MFD" in pages.render.page(PROFILES["g3x"])
     bonanza = said("black-square-bonanza")
-    assert "FMS2 CDI: tap: GNS 430 CDI: GPS or VLOC; hold: fuel boost pump: off → low → high → off" in bonanza["B_AP"]
+    assert ("FMS2 CDI: tap: CDI (GNS 430, PMS50 GTN): GPS or VLOC; hold: fuel boost pump: off → low → high → off"
+            in bonanza["B_AP"])
     assert not any("course of the CDI" in row for rows in bonanza.values() for row in rows)
     assert "⇆: only held while turning a ring" in bonanza["AP"]
     assert bonanza["AP"][1].endswith("for 5 s after VS engages or a tap of the knob push, the rings swap: the rate "
@@ -340,6 +341,33 @@ def test_the_cells_say_what_the_controls_do():
     assert "Knob" in bonanza["KNOB"][0] and "XPDR to MODE" in bonanza["KNOB"][1] and bonanza["DCT"][0] == "D→"
     c182t = said("carenado-c182t")
     assert any("only held while turning a ring" in row for rows in c182t.values() for row in rows)
+
+
+@pytest.mark.parametrize("key", ["carenado-c182t", "gns", "gtn"])
+def test_the_kap_140s_sheets_say_what_vs_and_its_rings_do_to_the_altitude_held(key):
+    # VS leaves ALT hold, and UP and DN, which ⇆ held sends whatever the mode, step the altitude held in ALT hold
+    sheet = said(key)
+    assert "other modes: VS mode (AP on, not on glideslope); rings on the rate for 5 s" in sheet["B_VS"]
+    held = "⇆ held: VS rate up (ALT hold: altitude){0} / VS rate down (ALT hold: altitude){0}"
+    assert f"inner: selected altitude 100 ft; {held.format('')}" in sheet["AP"]
+    assert any(held.format(" ×5") in row for row in sheet["AP"])
+
+
+@pytest.mark.parametrize("key", ["g1000", "cows-da40"])
+def test_the_sheet_says_that_tmr_ref_needs_the_pfds_top_softkeys(key):
+    # its softkey is STD Baro in the PFD's PFD Opt menu
+    assert "other modes: tap: ALT hold; hold: PFD top menu only: Tmr/Ref window (minimums)" in said(key)["B_ALT"]
+
+
+def test_the_g3x_sheet_says_what_the_right_knob_does_on_a_full_screen_pfd():
+    # BARO and the course on the PFD, FMS1; FMS2's display is the MFD
+    sheet = said("g3x")
+    assert [row for row in sheet["FMS1"] if "right knob" in row] == [
+        "outer: right knob, outer (full-screen PFD: BARO)", "inner: right knob, inner (full-screen PFD: course)",
+        "push: right knob push (full-screen PFD: centres the course)"]
+    assert [row for row in sheet["FMS2"] if "right knob" in row] == [
+        "outer: right knob, outer", "inner: right knob, inner", "push: right knob push"]
+    assert "⇆: tap: STD; again: the setting before; hold: pitot heat on or off" in sheet["COM2"]
 
 
 def test_the_words_are_escaped(monkeypatch):

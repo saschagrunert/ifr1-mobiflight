@@ -19,6 +19,8 @@ from tests.common import (
     FAMILY,
     FD,
     FLAGS,
+    GARMIN_APR,
+    GARMIN_NAV,
     IN_ALT,
     PROFILES,
     SIM_TIME,
@@ -245,11 +247,11 @@ ROWS = {
 
 
 def test_the_10_degree_rings_step_ten_times_and_the_g3x_course_keeps_its_10_degree_step():
-    for key in FAMILIES:
+    for key, (ring, way) in itertools.product(FAMILIES, (("OI", "UP"), ("OD", "DN"))):
         used = PROFILES[key].USES
-        assert used["Button_COM1^_OI"]["turn"].source == ifr1.Times(ifr1.Panel(1, "HDG_1_UP"), 10), key
-        crs = used["Button_NAV1^_OI"]["turn"].source
-        assert crs == (ifr1.Panel(1, "CRS_10_UP") if key == "g3x" else ifr1.Times(ifr1.Panel(1, "CRS_1_UP"), 10)), key
+        assert used[f"Button_COM1^_{ring}"]["turn"].source == ifr1.Times(ifr1.Panel(1, f"HDG_1_{way}"), 10), key
+        assert used[f"Button_NAV1^_{ring}"]["turn"].source == (
+            ifr1.Panel(1, f"CRS_10_{way}") if key == "g3x" else ifr1.Times(ifr1.Panel(1, f"CRS_1_{way}"), 10)), key
     assert press({}, PROFILES["gns"].DEVICE["Button_COM1^_OD"]) == [("K:HEADING_BUG_DEC", None)] * 10
 
 
@@ -332,8 +334,11 @@ def test_fms1_and_fms2_take_their_units_keys_and_knob(key):
             assert source == ifr1.Panel(unit, panel), (mode, ifr1_key)
         assert used[f"Button_{mode}_TOG"]["tap"].source == ifr1.Panel(unit, "HOME")
         shift = "S_" if unit == 2 else ""
-        for ring, way in (("II", "CW"), ("ID", "CCW")):
-            assert used[f"Button_{mode}_{ring}"]["held"].source == ifr1.Panel(1, f"{shift}RANGE_{way}")
+        ways = {"II": "CW", "ID": "CCW"}
+        if key in ("g1000", "cows-da40", "carenado-c182t"):       # no volume knob: the outer ring as the inner
+            ways |= {"OI": "CW", "OD": "CCW"}
+        for ring, way in ways.items():
+            assert used[f"Button_{mode}_{ring}"]["held"].source == ifr1.Panel(1, f"{shift}RANGE_{way}"), (mode, ring)
 
 
 @pytest.mark.parametrize(("key", "held"), [
@@ -709,6 +714,21 @@ def test_the_ap_outer_ring_with_the_modifier_held_steps_the_reference_five_times
         assert press(state, device["Button_AP_OD"]) == want * 5, key
 
 
+@pytest.mark.parametrize("key", ["g1000", "cows-da40", "g3x"])
+@pytest.mark.parametrize(("flag", "mode", "up", "down"), [
+    ("AUTOPILOT VERTICAL HOLD", 1, "K:AP_VS_VAR_INC", "K:AP_VS_VAR_DEC"),
+    ("AUTOPILOT FLIGHT LEVEL CHANGE", 2, "K:AP_SPD_VAR_INC", "K:AP_SPD_VAR_DEC"),
+    ("AUTOPILOT PITCH HOLD", 0, "K:AP_PITCH_REF_INC_UP", "K:AP_PITCH_REF_INC_DN")])
+def test_garmins_ap_rings_with_the_modifier_held_step_the_mode_up_clockwise(key, flag, mode, up, down):
+    # with one of VS, FLC and pitch hold on, once the window has closed: a step on the inner ring, five on the outer
+    device = PROFILES[key].DEVICE
+    state = {**VS_ENGAGED, "AUTOPILOT VERTICAL HOLD": 0, "AUTOPILOT PITCH HOLD": 0, flag: 1,
+             f"L:{autopilots.AP_MODE}": mode}
+    press(state, device["Button_AP_TOG"])
+    for ring, sent in (("II", [up]), ("ID", [down]), ("OI", [up] * 5), ("OD", [down] * 5)):
+        assert press(state, device[f"Button_AP_{ring}"]) == [(event, None) for event in sent], ring
+
+
 def test_only_a_code_of_events_repeats():
     assert sources.repeated("(A:X, Bool) if{ 100 (>K:A) } els{ (>H:B) }", 2) == (
         "(A:X, Bool) if{ 100 (>K:A) 100 (>K:A) } els{ (>H:B) (>H:B) }")
@@ -736,6 +756,8 @@ def test_the_baro_outer_ring_steps_ten_times_the_inner(key):
             continue                                     # below
         events_of = [e for e in coarse if not e[0].startswith("L:")]
         assert events_of == [e for e in fine if not e[0].startswith("L:")] * 10, (key, outer)
+        if key in ("g3x", "gns", "gtn"):                 # the setting STD kept forgotten once, after the steps
+            assert coarse[10:] == [("L:AvionicsPanel_Baro", 0)], (key, outer)
     assert ifr1.baro_coarse("g1000", {1: {}}, "UP") == ifr1.Panel(1, "BARO_UP")      # unmapped: the panel's reason
 
 
@@ -807,12 +829,12 @@ def test_the_da40s_standby_follows_the_pfd_after_the_outer_ring(hpa, setting, le
 
 def test_the_standby_follows_only_while_its_time_runs():
     # before the window's end, the PFD's setting to the standby; after it, or with one more than a second longer
-    # than its length ahead (a flight reloaded), nothing, the latter cleared
+    # than its 2 s ahead (a flight reloaded), nothing, the latter cleared
     code = lights.standby_follow()
     sim = {"E:SIMULATION TIME": 100, "KOHLSMAN SETTING HG:1": 30.123, "L:KOHLSMAN SETTING HG:2": 29.92}
     for until, sent in ((101, [("L:KOHLSMAN SETTING HG:2", pytest.approx(30.12))]), (100, []), (0, []),
-                        (100 + lights.STANDBY_FOLLOW_S + 1, [("L:KOHLSMAN SETTING HG:2", pytest.approx(30.12))]),
-                        (100 + lights.STANDBY_FOLLOW_S + 1.01, [(f"L:{lights.STANDBY_FOLLOW}", 0)])):
+                        (103, [("L:KOHLSMAN SETTING HG:2", pytest.approx(30.12))]),
+                        (103.01, [(f"L:{lights.STANDBY_FOLLOW}", 0)])):
         assert run(code, {**sim, f"L:{lights.STANDBY_FOLLOW}": until}) == sent, until
     every_path(code)
     assert lights.light_name(PROFILES["cows-da40"], "AP HDG").endswith("; standby altimeter follows the PFD")
@@ -828,6 +850,7 @@ def test_the_c182ts_light_keeps_its_displays_full():
             state = {"B:LIGHTING_POTENTIOMETER_4": was, "AUTOPILOT MASTER": 1, "AUTOPILOT NAV1 LOCK": nav}
             assert run(f"{code} (>L:Out)", state) == [*sent, ("L:Out", nav)], (was, nav)
     every_path(f"{code} (>L:Out)")
+    assert "WTAP_Garmin_Nav_Mode_On" in lights.light_name(PROFILES["g3x"], "AP NAV")         # L: variables named too
     assert lights.light_name(PROFILES["carenado-c182t"], "AP NAV").endswith("; G1000 displays kept full")
 
 
@@ -989,8 +1012,9 @@ def test_every_light_reads_0_or_1_and_sets_nothing(autopilot):
     assert tuple(reads) == hardware.LIGHTS
     for read in reads.values():
         assert not any(sets(t) for t in TOKEN.findall(read))
-        for values in itertools.product((0, 1), repeat=len(FLAGS)):
-            stack = run(f"{read} (>L:Out)", {**dict(zip(FLAGS, values, strict=True)), SIM_TIME: 1000.6})
+        flags = [flag for flag in FLAGS if flag in read]
+        for values in itertools.product((0, 1), repeat=len(flags)):
+            stack = run(f"{read} (>L:Out)", {**dict(zip(flags, values, strict=True)), SIM_TIME: 1000.6})
             assert stack[0][1] in (0, 1, True, False)
 
 
@@ -1022,6 +1046,30 @@ def test_garmins_ap_vs_light_blinks_in_flc(autopilot):
     assert [light(autopilot, "AP VS", **flc, **{SIM_TIME: t}) for t in (1000.0, 1000.6, 1001.1)] == want
 
 
+@pytest.mark.parametrize("autopilot", sorted(LEDS))
+def test_nav_and_apr_light_as_working_titles_autopilot_shows_them(autopilot):
+    # Working Title's autopilot sets no AUTOPILOT APPROACH HOLD: the flags its directors set in each state (APR,
+    # NAV1 LOCK), and the lights on for them with the autopilot on. The back course sets APPROACH ACTIVE too
+    def lit(*on, **flags):
+        flags = {"AUTOPILOT MASTER": 1, **dict.fromkeys(on, 1), **flags}
+        return {name for name in ("AP NAV", "AP APR") if light(autopilot, name, **flags)}
+    gfc700, gfc500, kap140 = (autopilot == name for name in ("gfc700", "gfc500", "kap140"))
+    armed, active = "AUTOPILOT GLIDESLOPE ARM", "AUTOPILOT GLIDESLOPE ACTIVE"
+    flag, nav, bc = "AUTOPILOT APPROACH ACTIVE", "AUTOPILOT NAV1 LOCK", "AUTOPILOT BACKCOURSE HOLD"
+    apr = {"AP APR"} if gfc700 or gfc500 or kap140 else set()
+    for glideslope in (armed, active):
+        assert lit(flag, glideslope, nav, GARMIN_APR) == apr | {"AP NAV"}
+        assert lit(flag, glideslope, GARMIN_APR) == apr               # the localizer captured from GPS: NAV1 LOCK off
+    assert lit(flag, bc, nav) == {"AP NAV"} | (set() if gfc700 or gfc500 else {"AP APR"})
+    # APR pressed on the back course: the localizer and glideslope armed for later
+    assert lit(flag, bc, nav, armed, GARMIN_APR) == {"AP NAV", "AP APR"}
+    # the G1000 NXi leaves its state of the APR key on after the mode ends, and sets none of the NAV key
+    assert lit(GARMIN_APR) == ({"AP APR"} if gfc500 else set())
+    assert lit(GARMIN_NAV) == ({"AP NAV"} if gfc500 else set())
+    # on the flight director alone, but for the KAP 140, which has none
+    assert lit(flag, armed, GARMIN_APR, **{"AUTOPILOT MASTER": 0}) == (set() if kap140 else apr)
+
+
 def test_the_kap_140s_mode_lights_go_with_the_autopilot_and_apr_shows_rev():
     on = {"AUTOPILOT MASTER": 1}
     assert light("kap140", "AP HDG", **{"AUTOPILOT HEADING LOCK": 1}) == 0
@@ -1029,6 +1077,12 @@ def test_the_kap_140s_mode_lights_go_with_the_autopilot_and_apr_shows_rev():
     assert light("kap140", "AP APR", **on, **{"AUTOPILOT BACKCOURSE HOLD": 1}) == 1
     assert light("gfc700", "AP HDG", **{"AUTOPILOT HEADING LOCK": 1}) == 1        # on the flight director alone
     assert light("kfc150", "AP APR", **{"AUTOPILOT BACKCOURSE HOLD": 1}) == 1
+    # the profiles' own codes, with what they carry beside the light's read (lights.leds()): every flag left on
+    for key in ("gns", "gtn", "carenado-c182t"):
+        flags = {**dict.fromkeys(FLAGS, 1), SIM_TIME: 1000}
+        for name, code in PROFILES[key].LEDS.items():
+            assert run(f"{code} (>L:Out)", {**flags, "AUTOPILOT MASTER": 0}, default=0)[-1] == ("L:Out", 0), (key, name)
+        assert run(f"{PROFILES[key].LEDS['AP VS']} (>L:Out)", flags, default=0)[-1] == ("L:Out", 1), key
 
 
 @pytest.mark.parametrize(("key", "autopilot"), [

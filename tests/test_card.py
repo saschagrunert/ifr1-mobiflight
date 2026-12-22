@@ -196,6 +196,20 @@ def test_the_card_says_what_an_entry_sets(entry, said):
     assert pages.common.describe(entry) == said
 
 
+@FAMILY
+def test_the_card_shows_baros_outer_ring_as_ten_steps(key):
+    # ×10 in every profile, however its code takes them; the inner ring's cell without it, nor any other code of the
+    # IFR-1's own
+    profile = ifr1.build(key)
+    grid = pages.grid.Grid(profile)
+    outer, inner = grid.rings("COM2^")
+    assert all(way.endswith("\u00a0×10") for way in outer.split(" / ")) and "×" not in inner, (outer, inner)
+    for use in (use for uses in profile.USES.values() for use in uses.values()):
+        if use.entry is not None and isinstance(use.source, ifr1.Own):
+            ten = grid.text(use, at_once=True).endswith("\u00a0×10")
+            assert ten == (use.source.name == ifr1.BARO_COARSE), use.source
+
+
 def test_the_hold_rules_say_the_delays():
     assert pages.grid.hold_rules() == (
         "⇆ in FMS1, FMS2, AP and XPDR, held while turning a ring (press ⇆ first, then turn): the ring does what "
@@ -258,6 +272,29 @@ def test_the_pages_link_to_each_other_and_each_section(key):
         assert all(link[1:] in ids for link in links if link.startswith("#"))
         if words:
             assert {attrs["id"] for tag, attrs in page.tags if tag == "section"} == set(pages.drawing.ROUTES)
+
+
+def texts_of(tag, page):
+    """The text of each element of this tag (a pattern) in a page or a part of one, a screen reader's text too"""
+    return [html.unescape(re.sub(r"<[^>]+>", "", inner)) for inner in re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}>", page)]
+
+
+@FAMILY
+def test_the_pages_name_themselves_and_head_their_columns_and_boxes(key):
+    card, sheet = (pages.render.page(PROFILES[key], words=words) for words in (False, True))
+    name = FAMILIES[key].NAME
+    assert texts_of("title", card) == [f"Octavi IFR-1: {name}, card"]
+    assert texts_of("title", sheet)[0] == f"Octavi IFR-1: {name}, cheat sheet"               # then the drawing's
+    assert (texts_of("strong", card), texts_of("strong", sheet)) == (["Event card"], ["Cheat sheet"])
+    assert [texts_of("a", page)[1] for page in (card, sheet)] == ["Cheat sheet", "Event card"]      # the other page
+    assert [texts_of("th", head) for head in re.findall(r"<thead>(.*?)</thead>", card)] == [
+        ["Mode", "Outer ring ↻ / ↺", "Inner ring ↻ / ↺", "Knob push", "⇆ (swap key)"],
+        ["Key", "FMS1", "FMS2", "Every other mode"]]
+    # the list of boxes for a screen: each box's title, then its rows' labels, as the drawing has them
+    boxes, _ = pages.drawing.boxes_of(PROFILES[key])
+    for section, (title, rows) in zip(re.findall(r"<section .*?</section>", sheet, re.S), boxes.values(), strict=True):
+        heads = [text.replace("⇆", "⇆ (swap key)") for text in (title, *(label for label, *_ in rows if label))]
+        assert texts_of("(?:h2|h3|b)", section) == heads and texts_of("h2", section) == heads[:1], title
 
 
 def test_the_card_breaks_a_name_after_an_underscore():

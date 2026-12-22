@@ -16,7 +16,8 @@ variables (TDSGTNXI750U1_), and PMS50's GTN as H: events (GTN750_, GTN650_; PMS5
 unit 2 sends both, UNIT2_NAVIGATORS). TDS's GTNXi takes its own key events too, in any aircraft (its manual's
 "Interfacing with Hardware", gtn.py), as a project the Bonanza is flown with drives it; the profile sends those, which
 also cover the volume push the guide does not list, with the GTN 650's values as TDS's unit 1 and unit 2, as the guide
-gives no unit for it. PMS50's GTN takes its volume push and contextual keys by PMS50's own list of events (gtn.py).
+gives no unit for it. PMS50's GTN takes its volume push and contextual keys by PMS50's own list of events, its Flight
+Plan page and CDI by HubHop's presets (gtn.py).
 TDS's are the simulator's legacy GPS key events, which other avionics may take as well: Working Title's GNS does not
 (none of them is in its source or the Garmin SDK's), and that Black Square's KLN 90B and PMS50's GTN do not either is
 assumed. A control sends the inputs of every navigator its unit may hold, as each takes only its own and no two

@@ -23,8 +23,8 @@ class Aircraft:
     - BARO_STEPS: BARO's outer ring, ten of the inner ring's steps at once, where a step reads the setting and
       writes it anew (the Bonanza's two altimeters): ten in one frame would read the same setting and step it once,
       so one code steps it ten at once (the function of the steps). Elsewhere the outer ring sends the panel's BARO_UP
-      or _DN TENFOLD_STEPS times where it is a plain event (the G1000 NXi's, the G3X's), its events alone ten times
-      and the setting STD kept forgotten once where the step forgets it too (the Bendix/King cockpit's,
+      or _DN TENFOLD_STEPS times where it is a plain event (the G1000 NXi's), its events alone ten times and the
+      setting STD kept forgotten once where the step forgets it too (the G3X's and the Bendix/King cockpit's,
       shared.NAV1_KNOBS) (layout.baro_coarse()).
     - STANDBY_FOLLOWS: the light whose code makes the standby altimeter follow the PFD. The COWS DA40's
       (aircraft.DA40_STANDBY) is set by a step of the panel's from the PFD's setting one hundredth of an inHg on, as

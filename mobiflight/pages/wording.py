@@ -35,7 +35,7 @@ GFC700 = {
     "AP": "autopilot on or off",
     "TEST": None,
     "ALT": "ALT hold",
-    "ARM": "PFD Tmr/Ref window (minimums)",
+    "ARM": "PFD top menu only: Tmr/Ref window (minimums)",
     "HDG": "HDG mode",
     "FD": "flight director (only with AP off)",
     "YD": "yaw damper",
@@ -70,11 +70,11 @@ KAP140 = {
     "VNV": "to waypoint: works out, sets VS",
     "NAV": "NAV mode",
     "GPSS": None,
-    "UP": "VS rate up",
+    "UP": "VS rate up (ALT hold: altitude)",
     "VS": "VS: leaves ALT hold for VS",
     "APR": "APR mode",
     "BC": "REV (back course)",
-    "DN": "VS rate down",
+    "DN": "VS rate down (ALT hold: altitude)",
     "FLC": None,
     "S_FLC": None,
     "LVL": None,
@@ -119,7 +119,7 @@ BENDIX_KING = {
 }
 G3X_COCKPIT = {
     "CRS_CTR": "centre a VOR or LOC course",
-    "STD": "STD",
+    "STD": "STD; again: the setting before",
     **NO_DIMMERS,
 }
 
@@ -165,9 +165,9 @@ G3X_NAV = {
     "MAP": None,
     "ENT": None,
     "S_ENT": None,
-    "FMS_OUTER": "right knob, outer",
-    "FMS_INNER": "right knob, inner",
-    "CRSR": "right knob push",
+    "FMS_OUTER": "right knob, outer (full-screen PFD: BARO)",
+    "FMS_INNER": "right knob, inner (full-screen PFD: course)",
+    "CRSR": "right knob push (full-screen PFD: centres the course)",
     "RANGE": None,
     "PAN_UD": None,
     "PAN_LR": None,
@@ -237,7 +237,7 @@ BONANZA_NAV = {
     "CDI": "GPS or VLOC (GNS, HSI, MD41)",
     "OBS": "GNS OBS",
     "HOME": "GTN HOME",
-    "FPL": "FPL (GNS)",
+    "FPL": "FPL (GNS; PMS50 GTN: flight plan)",
     "VNAV": "VNAV (GNS 530, unit 1)",
     "DIRECT": "D→",
     "MSG": "MSG",
@@ -276,8 +276,8 @@ BONANZA = {
 @dataclass(frozen=True)
 class Words:
     """A profile's words on its pages: SHEET, the panel's cheat sheet words of each control ({control: text},
-    panel.CONTROLS); UNIT2, the words for a key of both units that name unit 1's navigators, for unit 2 (FMS2 or
-    FMS1: {panel button: text}); OWN, the words of an Own source whose name says too little in a box of its own
+    panel.CONTROLS); UNIT2, the words for a button of both units that name what unit 1's alone does, for unit 2
+    (FMS2 or FMS1: {panel button: text}); OWN, the words of an Own source whose name says too little in a box of its own
     ({name: text}); BUILT_WITH, the aircraft a profile for any aircraft with those avionics was built and checked with
     (README.md#downloads), None for an aircraft's own profile, which is named after it"""
     SHEET: dict
@@ -289,12 +289,15 @@ class Words:
 WORDS = {
     "g1000": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV},
                    BUILT_WITH="Cessna 172 Skyhawk G1000"),
-    "g3x": Words({**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV}, BUILT_WITH="CubCrafters XCub and Draco X"),
+    "g3x": Words({**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV},
+                 UNIT2={**dict.fromkeys(("FMS_OUTER_CW", "FMS_OUTER_CCW"), "right knob, outer"),
+                        **dict.fromkeys(("FMS_INNER_CW", "FMS_INNER_CCW"), "right knob, inner"),
+                        "FMS_CRSR": "right knob push"}, BUILT_WITH="CubCrafters XCub and Draco X"),
     "gns": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GNS_NAV}, BUILT_WITH="Cessna 172 Skyhawk Classic"),
     "gtn": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GTN_NAV},
                  BUILT_WITH="Cessna 172 Skyhawk Classic with TDS's GTNs"),
     "black-square-bonanza": Words({**RADIOS, **ALT_HDG, **KFC150, **BENDIX_KING, **BONANZA_NAV, **BONANZA},
-                                  UNIT2={"CDI": "GNS 430 CDI: GPS or VLOC", "MENU": "MENU"},
+                                  UNIT2={"CDI": "CDI (GNS 430, PMS50 GTN): GPS or VLOC", "MENU": "MENU"},
                                   OWN={"long press": "EDM 800 long press"}),        # the EDM 800's holds
     "cows-da40": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
                         "BARO": "PFD BARO knob and the standby",

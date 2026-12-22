@@ -64,8 +64,8 @@ def baro_coarse(key, table, way):
                                 f"{rpn.NOW} {STANDBY_FOLLOW_S} + (>L:{STANDBY_FOLLOW})")
     if repeatable(code):
         return Times(Panel(1, button), TENFOLD_STEPS)
-    events = shared.KOHLSMAN_STEPS[button]                 # the sim's step, and the setting STD kept forgotten
-    if code == f"{events} {shared.FORGET_BARO}":
+    events = code.removesuffix(f" {shared.FORGET_BARO}")   # the sim's step, and the setting STD kept forgotten
+    if repeatable(events):
         return Own(BARO_COARSE, f"{repeated(events, TENFOLD_STEPS)} {shared.FORGET_BARO}")
     raise ValueError(f"{key}: {button} cannot step ten at once: {code!r}")
 

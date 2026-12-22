@@ -6,7 +6,8 @@ as in the Cessna 172 Skyhawk Classic with TDS's GTNs, with the GTN 750Xi unit 1 
 that its MSFS 2024 aircraft integrations load the 650Xi as unit 2 is assumed from the bezel names of the C172's
 (marcfsx-tdssim-gtnxi750u1 and marcfsx-tdssim-gtnxi650u2), and the parts cover the other ways. What the profile does
 differently from the real units is in docs/using/mapping.md#tds-gtn-750xi-and-650xi. PMS50's GTN takes H: events of its
-own, its touchscreen's contextual keys and pages among them, those two in PMS50's Premium version only (pms50()).
+own, its touchscreen's contextual keys, pages and CDI among them, the keys and pages in PMS50's Premium version only
+(pms50()).
 
 TDS takes only the GTNs' bezel from outside, as the simulator's GPS key events with a value that names the unit (the
 manual's "Interfacing with Hardware"): a knob detent sends the unit's value, a key that value plus 2 when it goes down
@@ -82,8 +83,13 @@ def tds(number, tds_unit, unit):
 # PMS50's GTN: its bezel (PMS50's "GTN750 events", which Black Square's guide follows), its contextual keys, which it
 # takes while its screen shows them (MENU, BACK, ENTER, MSG), its Procedures page and its volume knob and push. The
 # contextual keys and the page are PMS50's Premium version only (PMS50's GTN750 documentation, changelog: Premium only
-# since v2.2.51 for the GoToPage events, since v2.2.52 for the contextual button events)
+# since v2.2.51 for the GoToPage events, since v2.2.52 for the contextual button events). Its CDI key and its Flight
+# Plan page (spelled PageFlighPlan) are named by HubHop's presets for the GTN 750 on either COM (Flysimware's Cessna
+# 414A), which list none for the GTN 650: its names go by the GTN 750's, to check in the sim, as whether CDI is Premium
+# only (docs/checks.md)
 _PMS50 = {
+    "CDI": "CDI",
+    "FPL": "GoToPage-HOME-PageFlighPlan",
     "HOME": "HomePush",
     "DIRECT": "DirectToPush",
     "FMS_OUTER_CW": "KnobLargeInc",
