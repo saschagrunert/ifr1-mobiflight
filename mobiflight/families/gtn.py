@@ -83,7 +83,7 @@ def tds(number, tds_unit, unit):
 def tds_second(unit=2):
     """The aircraft's second TDS GTN in the panel's unit, whichever it is and however the aircraft loads it: a GTN
     650Xi as TDS's unit 2 or 1, or a GTN 750Xi as unit 2. A control sends all three values, as each GTN takes only its
-    own and the aircraft has one of them; none is the 750Xi unit 1's."""
+    own; none is the 750Xi unit 1's. In an aircraft with two of them, as two 650Xi, it works both (not supported)."""
     return model.joined("gtn-tds-second", "TDS GTN 650Xi or second GTN 750Xi", tds("650", 2, unit), tds("650", 1, unit),
                         tds("750", 2, unit), volume_on_tilt=True)
 

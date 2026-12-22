@@ -258,10 +258,10 @@ with the KAP 140:
 ### TDS GTN 750Xi/650Xi
 
 - FMS1 is the GTN 750Xi (TDS's unit 1), FMS2 the second GTN: a 650Xi, as TDS's unit 1 or 2, or a 750Xi as unit
-  2. TDS's GTN takes only its bezel from outside: HOME, D→, the knobs. With ⇆ held the outer ring is the GTN's
-  volume and the inner ring its inner knob turned the other way, so clockwise should zoom out on a map page
-  ([to check](checks.md#gtn)); on any other page it works the knob backwards: turn it without ⇆ there. ⇆
-  tapped is HOME.
+  2. Two GTN 650Xi are not supported: FMS2 would work both at once. TDS's GTN takes only its bezel from
+  outside: HOME, D→, the knobs. With ⇆ held the outer ring is the GTN's volume and the inner ring its inner
+  knob turned the other way, so clockwise should zoom out on a map page ([to check](checks.md#gtn)); on any
+  other page it works the knob backwards: turn it without ⇆ there. ⇆ tapped is HOME.
 - MENU is HOME too, held down as long as MENU is: the GTN times the press itself, a tap is HOME and held 2 s it
   is back to the map. ENT is the volume knob's push (squelch with COM selected, ident with NAV), sent as a
   tap, as held 2 s it would tune 121.5. CLR does nothing, and neither do CDI, OBS, MSG, FPL, VNAV and PROC,

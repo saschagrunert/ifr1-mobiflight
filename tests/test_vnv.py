@@ -475,13 +475,14 @@ def test_the_c182t_vnv_stays_on_the_vsr_once_it_follows_it():
         state = {f"L:{vnv.VNV_ACTIVE}": was, "L:WTAP_VNAV_Required_VS": vsr, f"L:{vnv.VNV_RATE}": 0,
                  "L:WTAP_VNav_Constraint_Leg_Index": leg, f"L:{vnv.VNV_NEXT}": AT, "E:SIMULATION TIME": AT}
         assert run(note, state) == [(f"L:{vnv.VNV_ACTIVE}", then)], (was, vsr, leg)
-    # the VSR gone in a descent on it: recalculated at once, and no press to settle()
-    for was, vsr, rate, due in ((2, 0, -700, True), (2, -140, -700, False), (1, 0, -700, False), (2, 0, 0, False),
-                                (2, 0, 400, False)):
+    # the VSR gone in a descent on it: recalculated at once, and no press to settle(); not past the last constraint,
+    # where the distance may still be the one to the fix passed
+    for was, vsr, rate, leg, due in ((2, 0, -700, 3, True), (2, -140, -700, 3, False), (1, 0, -700, 3, False),
+                                     (2, 0, 0, 3, False), (2, 0, 400, 3, False), (2, 0, -700, -1, False)):
         state = {f"L:{vnv.VNV_ACTIVE}": was, "L:WTAP_VNAV_Required_VS": vsr, f"L:{vnv.VNV_RATE}": rate,
-                 "L:WTAP_VNav_Constraint_Leg_Index": 3, f"L:{vnv.VNV_NEXT}": AT + 20, "E:SIMULATION TIME": AT}
+                 "L:WTAP_VNav_Constraint_Leg_Index": leg, f"L:{vnv.VNV_NEXT}": AT + 20, "E:SIMULATION TIME": AT}
         assert run(note, state)[1:] == [(f"L:{vnv.VNV_NEXT}", AT - 1),
-                                        (f"L:{vnv.VNV_SETTLED}", AT - 1 - vnv.VNV_INTERVAL)] * due, (was, vsr, rate)
+                                        (f"L:{vnv.VNV_SETTLED}", AT - 1 - vnv.VNV_INTERVAL)] * due, (was, vsr, leg)
     assert run(note, {f"L:{vnv.VNV_ACTIVE}": 0}) == []                               # not following
     assert f"1 (>L:{vnv.VNV_ACTIVE})" in vnv_code(FAMILIES["carenado-c182t"].DEVICE[1]["VNV"])
     # its recalculation then keeps to a smaller VSR, levels off without one, and still climbs to an altitude above
