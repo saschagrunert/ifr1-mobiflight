@@ -31,7 +31,8 @@ Bottom row) jump to a group. Select **Diagram** there to see the device and scro
 1. Download your aircraft's project from the Project column above, or the one in the row of its avionics.
 2. Install MobiFlight 11.3.1.5 or newer, and its WASM module when it offers it (with the sim closed).
 3. Quit Octavi's own plugin and configuration tool: only one program can open the IFR-1.
-4. Plug in the IFR-1 and open the project in MobiFlight (File, Open). It binds to the IFR-1 by itself.
+4. Plug in the IFR-1, then start MobiFlight, or restart it if it runs: it looks for the IFR-1 only when it
+   starts. Open the project in it (File, Open). It binds to the IFR-1 by itself.
 5. Start a flight with the avionics on and choose Run: in COM1, one detent of the inner ring steps COM 1's
    standby frequency. Save the project, so that MobiFlight keeps the binding.
 

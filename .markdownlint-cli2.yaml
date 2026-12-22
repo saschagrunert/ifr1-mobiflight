@@ -6,3 +6,5 @@ config:
     code_blocks: false
 globs:
   - "**/*.md"
+# not what .gitignore names: the Markdown of the packages in .venv and node_modules (docs/development.md)
+gitignore: true

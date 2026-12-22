@@ -49,12 +49,12 @@ jobs:
           python-version: ${{ matrix.python }}
       # wheels only: a source package would be built with tools pip fetches unpinned
       - run: |
-          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
+          python -m pip install --require-hashes --only-binary :all: -r tools/requirements-test.txt
       # Chromium, and the fonts it prints the cards in, kept in the repository (.github/fonts.conf), which must
       # all be found
       - if: matrix.browser
         run: |
-          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-print.txt
+          python -m pip install --require-hashes --only-binary :all: -r tools/requirements-print.txt
           python -m playwright install --with-deps chromium
           for family in "Roboto Condensed" "Liberation Sans" "DejaVu Sans"; do
             FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf fc-list : family | tr , "\n" | grep -qx "$family" ||
@@ -162,7 +162,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: |
-          python -m pip install --require-hashes --only-binary :all: -r .github/requirements-test.txt
+          python -m pip install --require-hashes --only-binary :all: -r tools/requirements-test.txt
       - run: python -m pytest -v -rs
   # Every profile and the cards zip built on Windows, on the floor and the newest Python, from the profiles job's
   # commit (a pull request's head), version.py and tag: each project must be the one built on Linux to the byte,
@@ -228,6 +228,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
+    # The artifact's name, one per attempt: deploy-pages sees the artifacts of all attempts of the run and fails
+    # when two have the name it looks for. A re-run of the deploy alone gets the name of the attempt that packed.
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -239,7 +243,10 @@ jobs:
           test -f site/index.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: site
+          # as long as the run's profiles, for a later re-run of the deploy alone
+          retention-days: 90
   pages-deploy:
     name: deploy to Pages
     needs: pages-pack
@@ -280,12 +287,16 @@ jobs:
         if: steps.tip.outputs.current == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.pages-pack.outputs.artifact }}
       # a failed deployment, most often Pages' own passing error, gets one more try a minute later
       - if: steps.deployment.outcome == 'failure'
         run: sleep 60
       - id: retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.pages-pack.outputs.artifact }}
   # A version's release, for a tag v* pushed on main (docs/development.md#releases): only once its commit is on
   # main and every check passed, made a draft, which nobody else sees, then given every file, then published, so
   # nobody sees it without them; a draft written by hand for the tag gets them and is published the same way, its
