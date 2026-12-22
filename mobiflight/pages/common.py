@@ -1,28 +1,44 @@
-"""What every IFR-1 page shares (render.py, grid.py, home.py), taken over from the panel's card.py: what a table
-entry sets as MobiFlight lists it (describe()), the numbered reasons a control sends nothing (Reasons), the page's
-style and its commit stamp. The pages are self-contained (no scripts, fonts or
-pictures from elsewhere) and depend on the profile alone, so the same tables make the same bytes.
+"""What every IFR-1 page shares (render.py, grid.py, home.py), taken over from the panel's card.py: what a table entry
+sets as MobiFlight lists it, with its values (sets(), describe()), the numbered reasons a control sends nothing
+(Reasons), the page's style and its commit stamp. The pages are self-contained (no scripts, fonts or pictures from
+elsewhere) and depend on the profile alone, so the same tables make the same bytes.
 """
 import html
+import re
 
 from mobiflight import families, mfproj
 
+NBSP = "\u00a0"
 TURN = "↻ / ↺"                   # a pair of buttons: clockwise / counter-clockwise
 
 
+_VALUE = re.compile(r"(?:^| )(-?\d+(?:\.\d+)?) $")      # a number ahead of an event, its value
+
+
+def sets(code):
+    """What a code sets, as MobiFlight lists it (families.label()), each K: event and simulation variable that takes a
+    number with it in front, as 1000 AP_ALT_VAR_INC and 100 AP_ALT_VAR_INC, or TDS's two GTNs, tell apart by it alone"""
+    out = []
+    for write in mfproj.WRITES.finditer(code):
+        value = _VALUE.search(code[:write.start()]) if write[0].startswith(("(>K:", "(>A:")) else None
+        if name := families.label(write[0]):
+            out.append(f"{value[1]}{NBSP}{name}" if value else name)
+    return ", ".join(dict.fromkeys(out))
+
+
 def describe(entry):
-    """What a table entry sets, as MobiFlight lists it (families.label()): a press and what its release undoes apart,
+    """What a table entry sets (sets()): a press and what its release undoes apart,
     and a tap and a hold apart where a release after a hold sends otherwise"""
     acts = mfproj.actions(entry)
     if "onLongRelease" not in acts:
-        press, release = (families.label(acts[a]) if a in acts else "" for a in ("onPress", "onRelease"))
+        press, release = (sets(acts[a]) if a in acts else "" for a in ("onPress", "onRelease"))
         if press and release and press != release:                         # what a release undoes, apart
             return f"{press}; release: {release}"
-        return families.label(" ".join(acts.values()))
+        return sets(" ".join(acts.values()))
     # sent on a release after a tap, or after a hold instead
-    return "; ".join([*([families.label(acts["onPress"])] if "onPress" in acts else []),
-                      *([f"tap: {families.label(acts['onRelease'])}"] if "onRelease" in acts else []),
-                      f"hold: {families.label(acts['onLongRelease'])}"])
+    return "; ".join([*([sets(acts["onPress"])] if "onPress" in acts else []),
+                      *([f"tap: {sets(acts['onRelease'])}"] if "onRelease" in acts else []),
+                      f"hold: {sets(acts['onLongRelease'])}"])
 
 
 class Reasons:

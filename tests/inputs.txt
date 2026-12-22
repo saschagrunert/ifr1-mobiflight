@@ -297,6 +297,7 @@ L:WTAP_Garmin_Nav_Mode_On
 
 # Working Title's VNAV (sdk/autopilot/vnav/VNavEvents.ts)
 L:WTAP_VNAV_Required_VS
+L:WTAP_VNav_Constraint_Leg_Index
 
 # Black Square's Bonanza guide, or a project the Bonanza is flown with
 H:KLN90B_ALT_Push

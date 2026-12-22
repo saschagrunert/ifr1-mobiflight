@@ -8,11 +8,13 @@ value (MSFS2020CustomInputAction.cs), so no code holds one.
 - lset(): an L: variable set to a value, which an aircraft's own code, or the profile itself, reads;
 - flip(): an L: variable of a switch flipped (Boolean);
 - radio(): a code written for any NAV radio, its number as "#", for one of them;
-- keep() and kept(): a value kept in an L: variable for the flight it was kept in, and the test that it was;
+- keep() and kept(): a value kept in an L: variable for the flight it was kept in, and the test that it was, with
+  forget(), which a light runs over and over to notice another flight;
 - turn(): a step of so many degrees from a reading, rounded to whole degrees (near: the SDK's HEADING_BUG_SET
   takes whole ones) and wrapped to 0 to 360 (dnor), set with a key event that takes degrees (HEADING_BUG_SET,
   VOR1_SET, GPS_OBS_SET).
 """
+import re
 
 
 def k(event, value=None):
@@ -61,6 +63,16 @@ def kept(variable):
     """The test that keep() kept its value in this flight: no longer ago than the flight has run (NOW), and not
     ahead, within _SLACK_S. L: variables outlive a flight, so a VFR code or STD of the flight before leaves nothing to
     return to: one of another date or time is too far off, and one of a flight that started at the same time was
-    kept later in it than this one has run, but for one kept before this flight's own time. Setting the sim's clock
-    by hand forgets a value too, which does no harm. As an interval round half of NOW, without a register."""
+    kept later in it than this one has run, until this one has run as long: forget() clears it before that.
+    Setting the sim's clock by hand forgets a value too, which does no harm. As an interval round half of NOW,
+    without a register."""
     return f"{WHEN} (L:{variable}{KEPT_AT}, Number) - {NOW} 2 / - abs {NOW} 2 / {_SLACK_S} + <"
+
+
+def forget(codes, clock):
+    """What keep() kept in these codes forgotten as another flight starts, run over and over: NOW gone back since the
+    last run, kept in the L: variable clock, clears each KEPT_AT. NOW stands still in a pause and runs on when the
+    sim's time of day is set, so neither clears one, nor does the first run (clock 0). A flight loaded while this does
+    not run goes unnoticed once it has run past clock. Leaves nothing on the stack."""
+    stamps = dict.fromkeys(re.findall(rf"\(>L:(\w+{KEPT_AT})\)", codes))
+    return f"{NOW} s0 (L:{clock}, Number) < if{{ {' '.join(lset(s, 0) for s in stamps)} }} l0 (>L:{clock})"

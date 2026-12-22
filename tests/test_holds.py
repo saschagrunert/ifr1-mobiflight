@@ -131,7 +131,8 @@ def test_the_da40_holds_fpl_for_the_ngs_fuel_transfer_pump_and_obs_for_pitot_hea
     display = "PFD" if fms == "FMS1" else "MFD"
     assert press(state, device[f"Button_{fms}_FPL"], "release") == [(f"H:AS1000_{display}_FPL_Push", None)]
     assert f"{fms} FPL: tap: FPL; hold: NG fuel transfer pump on or off" in said("cows-da40")["B_APR"]
-    assert f"{fms} OBS: tap: GPS OBS mode; hold: pitot heat on or off" in said("cows-da40")["B_HDG"]
+    assert (f"{fms} OBS: tap: GPS OBS mode (in SUSP use the PFD's SUSP softkey instead); hold: pitot heat on or off"
+            in said("cows-da40")["B_HDG"])
 
 
 def test_the_c182ts_own_uses_are_cdi_held_and_vnav():
@@ -720,7 +721,8 @@ def test_a_gtn_key_sends_its_key_up_only_where_it_went_down(key, name):
     # whose keys on the right are its), after a change of mode with the key down, sends the key-up to the unit the
     # key went down on, once, and the other unit's key-up nowhere; also for a key with a hold and a bezel key (the
     # Bonanza's MENU, the GTN's HOME). The knob push, which no other mode's button shares, sends it with the change
-    # of mode (AP's push is its own).
+    # of mode (AP's push is its own). MobiFlight can send the later release as a long one: it times it from an earlier
+    # press of the same button whose release went to another mode.
     device = PROFILES[key].DEVICE
 
     def gtn(sent):
@@ -738,6 +740,9 @@ def test_a_gtn_key_sends_its_key_up_only_where_it_went_down(key, name):
             assert changed == ([] if name != "CRSR" else up), (first, second)
             let_go = f"Button_{second}_{name}"
             if let_go in device:
+                late = device[let_go]
+                if name != "CRSR" and isinstance(late, dict) and "long" in late:
+                    assert gtn(press(dict(state), late, "long")) == up, (first, second)
                 assert gtn(press(state, device[let_go], "release")) == (up if name != "CRSR" else []), (first, second)
                 assert gtn(press(state, device[let_go], "release")) == []
             assert gtn(press(state, device[f"Button_{first}_{name}"], "release")) == []

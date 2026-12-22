@@ -28,6 +28,7 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
     assert project["_version"] == mfproj.SCHEMA
     assert project["Name"] == f"Avionics Panel for the IFR-1: {FAMILIES[key].NAME} (2026-11-17, abc1234)"
     (config,) = project["ConfigFiles"]
+    assert config["Label"] == project["Name"]            # the tab's, all MobiFlight keeps of it in another project
     items = config["ConfigItems"]
     inputs = [i for i in items if i["Type"] == "InputConfigItem"]
     outputs = [i for i in items if i["Type"] == "OutputConfigItem"]
@@ -83,7 +84,7 @@ def test_the_project_is_as_mobiflight_saves_it():
     assert project["Aircraft"] == [{"Name": "Bonanza A36 Pro", "Vendor": "Black Square"}]
     assert ifr1.project(PROFILES["g1000"])["Aircraft"] == []
     (config,) = project["ConfigFiles"]
-    assert config == {"Label": "Avionics Panel for the IFR-1: Black Square Bonanza", "ReferenceOnly": False,
+    assert config == {"Label": "Avionics Panel for the IFR-1: Black Square Bonanza (s)", "ReferenceOnly": False,
                       "EmbedContent": True, "ConfigItems": config["ConfigItems"]}
     assert list(config) == ["Label", "ReferenceOnly", "EmbedContent", "ConfigItems"]
     controller = {"Name": "IFR1", "Serial": ifr1.SERIAL}

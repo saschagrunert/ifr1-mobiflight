@@ -163,15 +163,15 @@ def _joined(entries):
     return out
 
 
-def joined(key, name, *navigators, rows=None, reasons=None, screen=None):
+def joined(key, name, *navigators, rows=None, reasons=None, screen=None, volume_on_tilt=False):
     """Navigators of one unit at once, as an aircraft that puts any of them there: a button sends the codes of every
     one that maps it, in their order, each event apart (a key's press and release), and one that none maps keeps the
     first one's reason. As unit 1 has them (navigator()), rows replace buttons, and reasons replace the reasons of
     buttons none of them maps (a reason over a navigator's code would hide what it gains later), none in both.
     DISTANCES are theirs, in their order, each once, the sim's GPS WP DISTANCE last; a navigator with a REQUIRED_VS
     is refused, as nothing would read it (none of one unit has one today: the G1000 NXi's is of both units). screen:
-    what the unit is, where name does not say (Part.SCREENS). Its map's tilt is no volume knob, though each one's may
-    be: the aircraft sends each one's own."""
+    what the unit is, where name does not say (Part.SCREENS). volume_on_tilt: its map's tilt is its volume knob
+    (Part.VOLUME_ON_TILT), not taken from the navigators, as the Bonanza sends each one's own."""
     found = {p.UNITS for p in navigators}
     if len(found) != 1 or any(p.KIND != "navigator" or len(p.UNITS) != 1 for p in navigators):
         raise ValueError(f"{key}: joins navigators of one unit, not {', '.join(p.KEY for p in navigators)}")
@@ -205,7 +205,7 @@ def joined(key, name, *navigators, rows=None, reasons=None, screen=None):
             rest[d][button] = reason
     distances = gps_last(r for p in navigators for r in p.DISTANCES)
     return part(f"{key}-unit{unit}", name, "navigator", device, rest, units, DISTANCES=distances,
-                SCREENS={unit: screen} if screen else {})
+                SCREENS={unit: screen} if screen else {}, VOLUME_ON_TILT=volume_on_tilt)
 
 
 def empty(unit):

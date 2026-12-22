@@ -55,7 +55,8 @@ def _fms(display):
 
 def _range(display, shift=""):
     """The RANGE knob and joystick of the MFD or the PFD; clockwise zooms out, as on the G1000: RANGE_INC steps the
-    map to its next range (MFDNavMapPage.tsx, MapInset.tsx). The PFD's work its inset map, while it shows."""
+    map to its next range (MFDNavMapPage.tsx, MapInset.tsx). The PFD's RANGE works its inset map or the map in its
+    HSI, whichever shows, its joystick the inset map alone."""
     return bezel(f"AS1000_{display}_", {
         f"{shift}RANGE_CW": "RANGE_INC",
         f"{shift}RANGE_CCW": "RANGE_DEC",
@@ -87,7 +88,10 @@ _HOME = (f"(L:{_ENGINE}, Bool) {rpn.kept(_ENGINE)} and "
 
 _UNIT = {
     "CDI": _CDI,
-    # the OBS softkey's mode: the NXi follows the sim's GPS OBS (LNavObsManager.ts, GarminObsLNavModule.ts)
+    # OBS mode, which the NXi takes from the sim's GPS OBS (LNavObsManager.ts, GarminObsLNavModule.ts). Not the PFD's
+    # OBS softkey (RootMenu.ts): in SUSP that one reads SUSP and resumes the flight plan, while this turns OBS mode on,
+    # and off again makes a Direct-To to the same fix (Fms.ts), which suspends again at the missed approach point. Nor
+    # softkey 5 in its place, which is another key in the PFD's other menus
     "OBS": k("GPS_OBS"),
     "HOME": _HOME,
     # MAP: the 11th softkey, Charts at the top level of the map page's softkeys. MFDNavMapRootMenu.ts names it, and
@@ -127,7 +131,7 @@ COCKPIT = shared.cockpit("g1000", "G1000 NXi", "course of the CDI (PFD CRS knob)
 })
 
 # the navigator: unit 1 the MFD, unit 2 the PFD, each with its FMS keys and knob; the RANGE knob and joystick on the
-# MFD, with SHIFT the PFD's, on its inset map.
+# MFD, with SHIFT the PFD's (_range()).
 #
 # The NXi's required vertical speed, the VSR its PFD shows, for VNV with an autopilot without VNAV (the C182T's KAP
 # 140, vnv.descent): Working Title's GarminVNavComputer.ts (garminsdk/autopilot/vnav) writes it to

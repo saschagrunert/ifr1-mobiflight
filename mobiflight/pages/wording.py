@@ -60,7 +60,7 @@ GFC500 = {
 }
 
 KAP140 = {
-    "AP": "autopilot on or off",
+    "AP": "KAP 140 on or off",
     "TEST": None,
     "ALT": "ALT hold",
     "ARM": None,
@@ -126,14 +126,14 @@ G3X_COCKPIT = {
 # ---------------- navigators ----------------
 G1000_NAV = {
     "CDI": "GPS, NAV 1, NAV 2",
-    "OBS": "GPS OBS mode",
+    "OBS": "GPS OBS mode (in SUSP use the PFD's SUSP softkey instead)",
     "HOME": "MFD engine menu; again: back",
     "FPL": "FPL",
     "VNAV": "MFD map: Detail (declutter)",
     "DIRECT": "D→",
-    "MSG": "PFD Alerts window",
+    "MSG": "PFD top menu only: Alerts window",
     "MENU": "MENU",
-    "NRST": "PFD Nearest window",
+    "NRST": "PFD top menu only: Nearest window",
     "PROC": "PROC",
     "TERR": "MFD map: Checklist softkey",
     "CLR": "CLR",
@@ -145,7 +145,7 @@ G1000_NAV = {
     "RANGE": "MFD map range",
     "PAN_UD": "pan the MFD map",
     "PAN_LR": "pan the MFD map",
-    "S_RANGE": "PFD inset map range",
+    "S_RANGE": "PFD map range",
     "S_PAN_UD": "pan the PFD inset map",
 }
 
@@ -228,8 +228,8 @@ GTN_NAV = {
     "RANGE": "GTN 750 map zoom (clockwise out)",
     "PAN_UD": "GTN 750 volume",
     "PAN_LR": None,
-    "S_RANGE": "GTN 650 map zoom",
-    "S_PAN_UD": "GTN 650 volume",
+    "S_RANGE": "GTN map zoom",
+    "S_PAN_UD": "GTN volume",
     "S_PAN_LR": None,
 }
 
@@ -290,14 +290,17 @@ WORDS = {
     "g1000": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV},
                    BUILT_WITH="Cessna 172 Skyhawk G1000"),
     "g3x": Words({**RADIOS, **ALT_HDG, **GFC500, **G3X_COCKPIT, **G3X_NAV},
-                 UNIT2={**dict.fromkeys(("FMS_OUTER_CW", "FMS_OUTER_CCW"), "right knob, outer"),
-                        **dict.fromkeys(("FMS_INNER_CW", "FMS_INNER_CCW"), "right knob, inner"),
+                 UNIT2={**dict.fromkeys(("FMS_OUTER_CW", "FMS_OUTER_CCW"), "right knob, outer (selects the page)"),
+                        **dict.fromkeys(("FMS_INNER_CW", "FMS_INNER_CCW"),
+                                        "right knob, inner (map page: zoom, clockwise in)"),
                         "FMS_CRSR": "right knob push"}, BUILT_WITH="CubCrafters XCub and Draco X"),
-    "gns": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GNS_NAV}, BUILT_WITH="Cessna 172 Skyhawk Classic"),
+    "gns": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GNS_NAV}, UNIT2={"MAP": "default NAV page"},
+                 BUILT_WITH="Cessna 172 Skyhawk Classic with the KAP 140"),
     "gtn": Words({**RADIOS, **ALT_HDG, **KAP140, **BENDIX_KING, **GTN_NAV},
-                 BUILT_WITH="Cessna 172 Skyhawk Classic with TDS's GTNs"),
+                 BUILT_WITH="Cessna 172 Skyhawk Classic with TDS's GTNs and the KAP 140"),
     "black-square-bonanza": Words({**RADIOS, **ALT_HDG, **KFC150, **BENDIX_KING, **BONANZA_NAV, **BONANZA},
-                                  UNIT2={"CDI": "CDI (GNS 430, PMS50 GTN): GPS or VLOC", "MENU": "MENU"},
+                                  UNIT2={"CDI": "CDI (GNS 430, PMS50 GTN): GPS or VLOC", "MENU": "MENU",
+                                         "MAP": "default NAV page"},
                                   OWN={"long press": "EDM 800 long press"}),        # the EDM 800's holds
     "cows-da40": Words({**RADIOS, **ALT_HDG, **GFC700, **G1000_COCKPIT, **G1000_NAV,
                         "BARO": "PFD BARO knob and the standby",

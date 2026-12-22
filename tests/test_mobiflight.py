@@ -332,10 +332,11 @@ def test_numbered_buttons_use_codes_of_their_number(key):
             assert radios(code) == {number[1]}, (button, code)
 
 
-# TDS's GTNXi, by its manual ("Interfacing with Hardware"): the value of the GTN 750Xi unit 1 (device 1) and the
-# GTN 650Xi unit 2 (device 2) in the key events of the bottom right knob (outer GROUP, inner PAGE), and the events of
-# the keys, which take that value + 2 when the key goes down and + 4 when it comes up
-TDS_UNIT = {1: 0, 2: 24}
+# TDS's GTNXi, by its manual ("Interfacing with Hardware"): the value of the GTN 750Xi unit 1 (device 1), and of each
+# GTN the second may be (device 2: the GTN 650Xi unit 2 or 1, the GTN 750Xi unit 2), in the key events of the bottom
+# right knob (outer GROUP, inner PAGE), and the events of the keys, which take that value + 2 when the key goes down and
+# + 4 when it comes up
+TDS_UNIT = {1: (0,), 2: (24, 8, 16)}
 TDS_KNOB = {"FMS_OUTER_CW": "GPS_GROUP_KNOB_INC", "FMS_OUTER_CCW": "GPS_GROUP_KNOB_DEC",
             "FMS_INNER_CW": "GPS_PAGE_KNOB_INC", "FMS_INNER_CCW": "GPS_PAGE_KNOB_DEC"}
 TDS_KEY = {"HOME": "GPS_MENU_BUTTON", "DIRECT": "GPS_DIRECTTO_BUTTON", "FMS_CRSR": "GPS_CURSOR_BUTTON"}
@@ -345,17 +346,22 @@ TDS_VALUE_WAY = {"GPS_BUTTON2": {2: "dec", 4: "inc"}}
 
 
 def test_the_gtn_bezel_is_the_key_events_tds_documents():
-    for device, value in TDS_UNIT.items():
+    def sent(event, device, step=0):
+        return " ".join(k(event, value + step) for value in TDS_UNIT[device])
+
+    def key(event, device):
+        return {"press": sent(event, device, 2), "release": sent(event, device, 4)}
+    for device in TDS_UNIT:
         table = FAMILIES["gtn"].DEVICE[device]
         for button, event in TDS_KNOB.items():
-            assert table[button] == k(event, value), (device, button)
+            assert table[button] == sent(event, device), (device, button)
         for button, event in TDS_KEY.items():
-            assert table[button] == {"press": k(event, value + 2), "release": k(event, value + 4)}, (device, button)
+            assert table[button] == key(event, device), (device, button)
     table = FAMILIES["gtn"].DEVICE[1]
-    for shift, value in (("", TDS_UNIT[1]), ("S_", TDS_UNIT[2])):
-        assert table[f"{shift}PAN_UP"] == k("GPS_BUTTON2", value + 4)
-        assert table[f"{shift}PAN_DN"] == k("GPS_BUTTON2", value + 2)
-        assert table[f"{shift}PTR"] == {"press": k("GPS_BUTTON1", value + 2), "release": k("GPS_BUTTON1", value + 4)}
+    for shift, device in (("", 1), ("S_", 2)):
+        assert table[f"{shift}PAN_UP"] == sent("GPS_BUTTON2", device, 4)
+        assert table[f"{shift}PAN_DN"] == sent("GPS_BUTTON2", device, 2)
+        assert table[f"{shift}PTR"] == key("GPS_BUTTON1", device)
 
 
 @FAMILY
@@ -571,23 +577,32 @@ SETS = {
         CABIN_LT=K:TOGGLE_CABIN_LIGHTS
         CRS_10_DN=10,-,K:VOR1_SET CRS_10_UP=10,+,K:VOR1_SET CRS_1_DN=K:VOR1_OBI_DEC CRS_1_UP=K:VOR1_OBI_INC
         CRS_CTR=K:VOR1_SET,180,+,K:VOR1_SET DIRECT=2,K:GPS_DIRECTTO_BUTTON/4,K:GPS_DIRECTTO_BUTTON
-        DIRECT@2=26,K:GPS_DIRECTTO_BUTTON/28,K:GPS_DIRECTTO_BUTTON
+        DIRECT@2=26,K:GPS_DIRECTTO_BUTTON,10,K:GPS_DIRECTTO_BUTTON,18,K:GPS_DIRECTTO_BUTTON/28,K:GPS_DIRECTTO_BUTTON,12,K:GPS_DIRECTTO_BUTTON,20,K:GPS_DIRECTTO_BUTTON
         DN=H:KAP140_DN_PRESS,H:KAP140_Push_DN/H:KAP140_DN_RELEASE
-        FMS_CRSR=2,K:GPS_CURSOR_BUTTON/4,K:GPS_CURSOR_BUTTON FMS_CRSR@2=26,K:GPS_CURSOR_BUTTON/28,K:GPS_CURSOR_BUTTON
-        FMS_INNER_CCW=0,K:GPS_PAGE_KNOB_DEC FMS_INNER_CCW@2=24,K:GPS_PAGE_KNOB_DEC FMS_INNER_CW=0,K:GPS_PAGE_KNOB_INC
-        FMS_INNER_CW@2=24,K:GPS_PAGE_KNOB_INC FMS_OUTER_CCW=0,K:GPS_GROUP_KNOB_DEC
-        FMS_OUTER_CCW@2=24,K:GPS_GROUP_KNOB_DEC FMS_OUTER_CW=0,K:GPS_GROUP_KNOB_INC
-        FMS_OUTER_CW@2=24,K:GPS_GROUP_KNOB_INC HDG=H:KAP140_HDG_PRESS,H:KAP140_Push_HDG/H:KAP140_HDG_RELEASE
+        FMS_CRSR=2,K:GPS_CURSOR_BUTTON/4,K:GPS_CURSOR_BUTTON
+        FMS_CRSR@2=26,K:GPS_CURSOR_BUTTON,10,K:GPS_CURSOR_BUTTON,18,K:GPS_CURSOR_BUTTON/28,K:GPS_CURSOR_BUTTON,12,K:GPS_CURSOR_BUTTON,20,K:GPS_CURSOR_BUTTON
+        FMS_INNER_CCW=0,K:GPS_PAGE_KNOB_DEC
+        FMS_INNER_CCW@2=24,K:GPS_PAGE_KNOB_DEC,8,K:GPS_PAGE_KNOB_DEC,16,K:GPS_PAGE_KNOB_DEC
+        FMS_INNER_CW=0,K:GPS_PAGE_KNOB_INC
+        FMS_INNER_CW@2=24,K:GPS_PAGE_KNOB_INC,8,K:GPS_PAGE_KNOB_INC,16,K:GPS_PAGE_KNOB_INC
+        FMS_OUTER_CCW=0,K:GPS_GROUP_KNOB_DEC
+        FMS_OUTER_CCW@2=24,K:GPS_GROUP_KNOB_DEC,8,K:GPS_GROUP_KNOB_DEC,16,K:GPS_GROUP_KNOB_DEC
+        FMS_OUTER_CW=0,K:GPS_GROUP_KNOB_INC
+        FMS_OUTER_CW@2=24,K:GPS_GROUP_KNOB_INC,8,K:GPS_GROUP_KNOB_INC,16,K:GPS_GROUP_KNOB_INC
+        HDG=H:KAP140_HDG_PRESS,H:KAP140_Push_HDG/H:KAP140_HDG_RELEASE
         HOME=2,K:GPS_MENU_BUTTON/4,K:GPS_MENU_BUTTON
-        HOME@2=26,K:GPS_MENU_BUTTON/28,K:GPS_MENU_BUTTON
+        HOME@2=26,K:GPS_MENU_BUTTON,10,K:GPS_MENU_BUTTON,18,K:GPS_MENU_BUTTON/28,K:GPS_MENU_BUTTON,12,K:GPS_MENU_BUTTON,20,K:GPS_MENU_BUTTON
         MIC1=0,K:PILOT_TRANSMITTER_SET,0,K:COPILOT_TRANSMITTER_SET,1,K:COM1_RECEIVE_SELECT
         MIC2=1,K:PILOT_TRANSMITTER_SET,1,K:COPILOT_TRANSMITTER_SET,1,K:COM2_RECEIVE_SELECT
         NAV=H:KAP140_NAV_PRESS,H:KAP140_Push_NAV/H:KAP140_NAV_RELEASE
         PAN_DN=2,K:GPS_BUTTON2
         PAN_UP=4,K:GPS_BUTTON2 PTR=2,K:GPS_BUTTON1/4,K:GPS_BUTTON1 RANGE_CCW=0,K:GPS_PAGE_KNOB_INC
         RANGE_CW=0,K:GPS_PAGE_KNOB_DEC S_DN=H:KAP140_DN_PRESS,H:KAP140_Push_DN/H:KAP140_DN_RELEASE
-        S_PAN_DN=26,K:GPS_BUTTON2 S_PAN_UP=28,K:GPS_BUTTON2
-        S_PTR=26,K:GPS_BUTTON1/28,K:GPS_BUTTON1 S_RANGE_CCW=24,K:GPS_PAGE_KNOB_INC S_RANGE_CW=24,K:GPS_PAGE_KNOB_DEC
+        S_PAN_DN=26,K:GPS_BUTTON2,10,K:GPS_BUTTON2,18,K:GPS_BUTTON2
+        S_PAN_UP=28,K:GPS_BUTTON2,12,K:GPS_BUTTON2,20,K:GPS_BUTTON2
+        S_PTR=26,K:GPS_BUTTON1,10,K:GPS_BUTTON1,18,K:GPS_BUTTON1/28,K:GPS_BUTTON1,12,K:GPS_BUTTON1,20,K:GPS_BUTTON1
+        S_RANGE_CCW=24,K:GPS_PAGE_KNOB_INC,8,K:GPS_PAGE_KNOB_INC,16,K:GPS_PAGE_KNOB_INC
+        S_RANGE_CW=24,K:GPS_PAGE_KNOB_DEC,8,K:GPS_PAGE_KNOB_DEC,16,K:GPS_PAGE_KNOB_DEC
         S_UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE
         S_VNV=0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,0,K:AP_PANEL_VS_ON,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next/0,-,30,0,60,0,100,100,300,0,1500,2000,1.3,0.95,0,100,0,K:AP_VS_VAR_SET_ENGLISH,L:AvPanel_VNV_Rate,1,L:AvPanel_VNV,30,+,L:AvPanel_VNV_Next
         UP=H:KAP140_UP_PRESS,H:KAP140_Push_UP/H:KAP140_UP_RELEASE

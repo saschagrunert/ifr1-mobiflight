@@ -177,9 +177,9 @@ The `build` workflow makes every file to download, so a release needs no build o
   them. Do not move a published version's tag either: before each write the workflow checks that the tag still
   points to the commit it built.
 
-Each project's name ends in the date and short hash of the commit it was built from, so MobiFlight shows which
-build is open. Each release also has `SHA256SUMS`, the hashes of its files, and every file has a provenance
-attestation, made in the same workflow run as the files, for main and `v*` tags only:
+The name of each project and of its tab ends in the date and short hash of the commit it was built from, so
+MobiFlight shows which build is open. Each release also has `SHA256SUMS`, the hashes of its files, and every
+file has a provenance attestation, made in the same workflow run as the files, for main and `v*` tags only:
 
 ```sh
 gh attestation verify avionics-panel-ifr1-g1000.mfproj -R saschagrunert/ifr1-mobiflight \

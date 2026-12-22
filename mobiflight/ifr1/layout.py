@@ -4,7 +4,7 @@ sends, mode by mode, with the profile's own (settings.extra()) over them; and th
 """
 
 from mobiflight import buttonmap, families
-from mobiflight.families import FAMILIES, aircraft, g1000, rpn, shared
+from mobiflight.families import FAMILIES, aircraft, g1000, shared
 from mobiflight.families.model import unit_map
 from mobiflight.ifr1 import settings
 from mobiflight.ifr1.autopilots import AP_COARSE, AUTOPILOTS, window_toggle
@@ -20,7 +20,7 @@ from mobiflight.ifr1.hardware import (
     like,
     mode,
 )
-from mobiflight.ifr1.lights import STANDBY_FOLLOW, STANDBY_FOLLOW_S
+from mobiflight.ifr1.lights import FOLLOW_PFD
 from mobiflight.ifr1.panel_map import (
     AMBER,
     BARO_COARSE,
@@ -39,7 +39,7 @@ from mobiflight.ifr1.panel_map import (
     squawk_digit,
     squawk_select,
 )
-from mobiflight.ifr1.sources import Own, Panel, Times, repeatable, repeated, tapped
+from mobiflight.ifr1.sources import Own, Panel, Plus, Times, repeatable, repeated, tapped
 
 
 def baro_coarse(key, table, way):
@@ -60,8 +60,7 @@ def baro_coarse(key, table, way):
         pfd = g1000.COCKPIT.DEVICE[1][button]
         if code != aircraft.DA40_STANDBY[button]:                         # the PFD's, then the standby's
             raise ValueError(f"{key}: {button} is not the PFD's step and the standby's: {code!r}")
-        return Own(BARO_COARSE, f"{repeated(pfd, TENFOLD_STEPS)} {aircraft.FORGET_STANDBY} "
-                                f"{rpn.NOW} {STANDBY_FOLLOW_S} + (>L:{STANDBY_FOLLOW})")
+        return Own(BARO_COARSE, f"{repeated(pfd, TENFOLD_STEPS)} {aircraft.FORGET_STANDBY} {FOLLOW_PFD}")
     if repeatable(code):
         return Times(Panel(1, button), TENFOLD_STEPS)
     events = code.removesuffix(f" {shared.FORGET_BARO}")   # the sim's step, and the setting STD kept forgotten
@@ -71,10 +70,11 @@ def baro_coarse(key, table, way):
 
 
 def tds_gtn(family, unit):
-    """The name of TDS's GTN in a unit of the profile ("GTN 750"), None for another navigator"""
+    """The name of TDS's GTN in a unit of the profile ("GTN 750"; "GTN" for one of either model, gtn.tds_second()), None
+    for another navigator"""
     found = next((p for p in family.PIECES if p.KIND == "navigator" and (unit,) == p.UNITS
                   and p.KEY.startswith("gtn") and "-tds" in p.KEY), None)
-    return found and "GTN " + found.KEY.split("-")[0].removeprefix("gtn")
+    return found and f"GTN {found.KEY.split('-')[0].removeprefix('gtn')}".strip()
 
 
 def volume_knob(family, unit):
@@ -86,8 +86,9 @@ def volume_knob(family, unit):
 
 
 def transponder_mode(family, alt, table=None):
-    """A detent of a MODE ring: the panel's XPDR MODE, which switches between standby and ALT, only from standby or
-    off (alt) or only from ALT or on (not alt), so each way takes the transponder one way however far it turns:
+    """A detent of a MODE ring: the panel's XPDR MODE, which switches between standby and ALT, only from below ALT
+    (alt: off, standby, test or on; not from ground, which the G3X Touch leaves for ALT by itself) or only from past
+    standby (not alt), so each way takes the transponder one way however far it turns:
     the one way alone of the tables' XPDR_MODE (shared.SQUAWK); ValueError for a code of another. table: the
     profile's (families.tables()), else its family's DEVICE"""
     code = (table or family.DEVICE)[1].get("XPDR_MODE")
@@ -96,7 +97,7 @@ def transponder_mode(family, alt, table=None):
     if tapped(code) != shared.SQUAWK["XPDR_MODE"]:
         raise ValueError(f"{family.NAME}: XPDR_MODE is not the tables' standby and ALT: {code!r}")
     if alt:
-        return Own("transponder to ALT", f"{shared.XPDR_PAST_STANDBY} ! if{{ {shared.xpdr_set(shared.XPDR_ALT)} }}")
+        return Own("transponder to ALT", f"{shared.XPDR_BELOW_ALT} if{{ {shared.xpdr_set(shared.XPDR_ALT)} }}")
     return Own("to standby", f"{shared.XPDR_PAST_STANDBY} if{{ {shared.xpdr_set(shared.XPDR_STANDBY)} }}")
 
 
@@ -111,7 +112,8 @@ def amber(device, button):
 
 def _table_modes(key, table, autopilot):
     """The uses of the modes of TABLE, with the IFR-1's rules over the panel's: the 10° rings as ten 1° steps
-    (TENFOLD), BARO's outer ring ten steps (baro_coarse()), the holds of ⇆ (TOG_HOLDS, the autopilot's in HDG, TALK in
+    (TENFOLD), BARO's outer ring ten steps (baro_coarse()), its inner ring's step followed by the DA40's standby
+    (settings.Aircraft.STANDBY_FOLLOWS), the holds of ⇆ (TOG_HOLDS, the autopilot's in HDG, TALK in
     COM1 and COM2: the panel's audio of that radio, held longer its MIC) and MODE's rings each one way
     (transponder_mode())"""
     family = FAMILIES[key]
@@ -123,6 +125,9 @@ def _table_modes(key, table, autopilot):
             out[button]["turn"] = Times(Panel(1, fine), TENFOLD_STEPS)
     for ring, way in (("OI", "UP"), ("OD", "DN")):
         out[f"Button_COM2^_{ring}"]["turn"] = baro_coarse(key, table, way)
+    if settings.of(key).STANDBY_FOLLOWS:
+        for ring, way in (("II", "UP"), ("ID", "DN")):                    # in the step's own words: no name
+            out[f"Button_COM2^_{ring}"]["turn"] = Plus(Panel(1, f"BARO_{way}"), Own("", FOLLOW_PFD))
     for button, source in TOG_HOLDS.items():
         out[button]["hold"] = source
     if hold := autopilot.hdg_hold:

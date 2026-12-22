@@ -23,8 +23,9 @@ from mobiflight.families.rpn import NOW, k
 # MainScreen.tsx and the NXi's WTG1000_MFD.tsx); Working Title publishes no L: variable of its own for it. A profile
 # reads its navigators' (the autopilot part's VNV, model.compose). A required rate (required: an RPN read in ft/min, 0
 # for none, as the G1000 NXi gives one, g1000.py) goes first when it is a descent of 300 ft/min or more and the selected
-# altitude is below; a smaller one, as for a constraint far ahead, gives way to the rate worked out. VNV and SHIFT, VNV
-# are the same: the key has no amber legend, so a stray SHIFT changes nothing.
+# altitude is below; a smaller one, as for a constraint far ahead, gives way to the rate worked out, but not in a
+# descent already on it (on_required()), which would dive through the constraint to the selected altitude. VNV and
+# SHIFT, VNV are the same: the key has no amber legend, so a stray SHIFT changes nothing.
 _SET_VS = k("AP_VS_VAR_SET_ENGLISH")
 _SELECTED = "(A:AUTOPILOT ALTITUDE LOCK VAR:1, feet)"
 # the speed guards, from the aircraft's own data, read once into registers: 6 is 1 for a climb too slow (below 1.3
@@ -36,6 +37,13 @@ _GUARDS = ("(A:AIRSPEED INDICATED, knots) s5 (A:DESIGN SPEED VS1, knots) 1.3 * <
 # what VNV keeps for the recalculation (follow()): that it follows, the rate it set last (ft/min, signed) and when it
 # next works the rate out (seconds of the sim's clock)
 VNV_ACTIVE, VNV_RATE, VNV_NEXT = "AvPanel_VNV", "AvPanel_VNV_Rate", "AvPanel_VNV_Next"
+# VNV_ACTIVE's value while VNV follows the required rate, 1 otherwise (on_required()): read as a number where the two
+# differ, as a flag elsewhere
+VNV_ON_REQUIRED = 2
+# the flight plan leg of the constraint ahead, -1 for none: the G1000 NXi's, beside its required rate
+# (GarminVNavComputer.ts), which it leaves at 0 with a constraint ahead too: at or below its altitude, or less than
+# 100 ft/min above it
+_CONSTRAINT = "(L:WTAP_VNav_Constraint_Leg_Index, Number)"
 # the VNV_NEXT settle() has looked at last, or a recalculation set (follow()), 0 while VNV is off: a press since, of
 # either device's (VNV_NEXT moved), is looked at once more
 VNV_SETTLED = "AvPanel_VNV_Settled"
@@ -47,22 +55,30 @@ _GRACE = 5                  # seconds after a rate is set before follow() looks 
 _SETTLE_S = 1               # seconds after a rate is set before settle() looks whether VS took it
 
 
-def _rate(distances, required, selected=_SELECTED):
+def _rate(distances, required, selected=_SELECTED, keeps=False):
     """The vertical speed to the selected altitude at the active waypoint, by registers 0 (Δ, ft), 1 (the distance,
     nm), 2 (the ground speed, kt) and 3 (the rate, ft/min, signed: below 0 a descent), then register 4: the rate
     rounded to 100 ft/min and kept between 300 and 1500 ft/min down or 2000 ft/min up; and the speed guards in 5 and 6
     (_GUARDS). The required rate (a descent) goes first in a descent of 300 ft/min or more; without one the rate is
-    worked out alone, the test that would give way to it left out, so the code stays short. Leaves nothing on the
-    stack."""
+    worked out alone, the test that would give way to it left out, so the code stays short. keeps (the
+    recalculation's): a descent already on the required rate (VNV_ON_REQUIRED) stays on it below 300 ft/min too, to
+    its nearest 100 ft/min, and levels off (0) while there is none. Leaves nothing on the stack."""
     first, *rest = distances
     worked_out = "l0 l2 * l1 60 * /"
-    if required:
+    keep, least = "", "300"
+    if required and keeps:
+        # register 7 (the guards' afterwards): 0 while it stays on the required rate; -1 rounds to 0 but counts as a
+        # descent to _FLYABLE
+        keep = f"(L:{VNV_ACTIVE}, Number) {VNV_ON_REQUIRED} < l0 0 > or sp7 "
+        worked_out = f"{required} s3 neg 300 < l7 and l0 0 > or if{{ {worked_out} }} els{{ l3 1 neg min }}"
+        least = "300 l7 *"
+    elif required:
         worked_out = f"{required} s3 neg 300 < l0 0 > or if{{ {worked_out} }} els{{ l3 }}"
     return " ".join([
         f"{first} sp1", *(f"l1 0 > ! if{{ {d} sp1 }}" for d in rest),
-        f"{selected} (A:INDICATED ALTITUDE, feet) - sp0 (A:GROUND VELOCITY, knots) s2 30 >",
+        f"{selected} (A:INDICATED ALTITUDE, feet) - sp0 {keep}(A:GROUND VELOCITY, knots) s2 30 >",
         f"l1 0 > and if{{ {worked_out} }} els{{ 0 }}",
-        "s3 abs 100 / near 100 * 300 max l3 0 < if{ 1500 min neg } els{ 2000 min } sp4", _GUARDS,
+        f"s3 abs 100 / near 100 * {least} max l3 0 < if{{ 1500 min neg }} els{{ 2000 min }} sp4", _GUARDS,
     ])
 
 
@@ -155,11 +171,22 @@ def follow(distances=(GPS_DISTANCE,), required=None):
     # If the rate cannot be flown, ease toward the selected altitude at 300 ft/min, or level off in a slow
     # climb. The sign is (climb not too slow) minus (descent). Write the deadline last.
     ease = "l0 0 > l6 ! and l0 0 < - 300 * sp4"
+    # Overdue by more than another interval, MobiFlight was stopped meanwhile: VNV does not start again by itself.
     update = (f"(L:{VNV_ACTIVE}, Bool) {NOW} (L:{VNV_NEXT}, Number) s8 > and if{{ "
-              f"{_rate(distances, required, _SELECTED + ' s9')} {_FLYABLE} ! if{{ {ease} 1 }} els{{ 0 }} "
+              f"{NOW} l8 - {VNV_INTERVAL} > if{{ {_STOP} }} "
+              f"{_rate(distances, required, _SELECTED + ' s9', keeps=True)} {_FLYABLE} ! if{{ {ease} 1 }} els{{ 0 }} "
               f"(>L:{VNV_END}) l9 (>L:{VNV_TARGET}) "
               f"l4 (>L:{VNV_PROPOSED}) l8 (>L:{VNV_DUE}) }}")
     return watch, update
+
+
+def on_required(required):
+    """Whether VNV follows the required rate, kept in VNV_ACTIVE and run over and over (the IFR-1's AP APR light, as
+    follow()'s two have no room): VNV_ON_REQUIRED from a descent of 300 ft/min or more on, so the recalculation stays
+    with it below that (_rate()), until no constraint is ahead (_CONSTRAINT). A press writes 1, so it chooses anew.
+    Leaves nothing on the stack."""
+    return (f"(L:{VNV_ACTIVE}, Number) s0 if{{ {required} neg 300 < ! l0 {VNV_ON_REQUIRED} == or "
+            f"{_CONSTRAINT} 0 < ! and 1 + (>L:{VNV_ACTIVE}) }}")
 
 
 # the KAP 140 flies VS whenever it is engaged without ALT: VNV leaves ALT hold as its ALT key does, which the sim's

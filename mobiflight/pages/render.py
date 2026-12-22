@@ -199,7 +199,8 @@ def page(ifr1_profile, version=None, words=False):
     jumps = "".join(f'<a href="#{target}">{text}</a>' for target, text in links)
     intro = ifr1.filename(ifr1_profile.KEY)
     if not words:
-        intro += " · MobiFlight events and variables. Ring directions are clockwise / counter-clockwise."
+        intro += (" · MobiFlight events and variables. A number in front is the fixed value an event or simulator "
+                  "variable is sent with. Ring directions are clockwise / counter-clockwise.")
     return f"""<!doctype html>
 <html lang="en">
 <head>

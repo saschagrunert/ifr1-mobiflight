@@ -14,10 +14,10 @@ class Aircraft:
     """A profile's own settings, each None or empty where it has none:
 
     - HUBHOP: the aircraft its project is for, by HubHop's names of the aircraft its presets are for
-      (mfproj.project(): MobiFlight's wizard offers their presets first), where the profile is one aircraft's and the
-      project MobiFlight saved for it names it so. The C182T and the DA40 are one aircraft's too, but no project
-      MobiFlight saved for either names them, and a name HubHop does not list would hide their presets: without one
-      the wizard offers every preset.
+      (mfproj.project(): MobiFlight's wizard offers only their presets until "Project aircraft only" is switched off),
+      where the profile is one aircraft's and the project MobiFlight saved for it names it so. The C182T and the DA40
+      are one aircraft's too, but no project MobiFlight saved for either names them, and a name HubHop does not list
+      would hide their presets: without one the wizard offers every preset.
     - EXTRA: its IFR-1 uses over the panel's ({(IFR-1 button, use): source}), as a function of no arguments
       (layout.uses()).
     - BARO_STEPS: BARO's outer ring, ten of the inner ring's steps at once, where a step reads the setting and
@@ -33,7 +33,8 @@ class Aircraft:
       forgets the setting STD kept as a step does, and starts STANDBY_FOLLOW_S of following (STANDBY_FOLLOW keeps
       the sim's time it ends at): the light's code, which MobiFlight runs over and over, sets the standby to the
       PFD's setting, to 0.01 inHg, while it runs (lights.standby_follow()), once the NXi has set it, in either unit.
-      It overwrites a standby set apart with its own knob.
+      It overwrites a standby set apart with its own knob. The inner ring sends the panel's step, which moves the
+      standby at once, and starts the following too, so the standby ends on the PFD's setting in hPa as well.
     - DISPLAYS_FULL: the light whose code keeps the G1000's displays full: Carenado's C182T's avionics dimmer full,
       so they are never dimmed (aircraft.C182T_DISPLAYS), by the code MobiFlight runs over and over, and not only on
       a step of the dimmers.

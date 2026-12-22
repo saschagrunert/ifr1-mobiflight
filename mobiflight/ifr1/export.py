@@ -106,12 +106,12 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
     OutputConfig/Output.cs; its own IFR-1 sample, Samples/Test Autoshift.mfproj, without the DeviceType and DeviceName
     the sample also has, which MobiFlight no longer reads), its keys in the order MobiFlight writes them. Every item
     names the IFR-1 as its controller, which MobiFlight 11 binds to the one connected: SERIAL, or serial (one IFR-1's
-    own, so MobiFlight need not bind it, mfproj.serial()). stamp: the text in brackets after the project's name, as the
-    commit of the files (files.VERSION). Button_SHIFT_SW and Button_UNSHIFT_SW take as many items as their code needs
-    (pieces()). COM ⇆ has two release thresholds (_bindings()). The project is for the aircraft of
-    settings.Aircraft.HUBHOP, any for another profile."""
+    own, so MobiFlight need not bind it, mfproj.serial()). stamp: the text in brackets after the project's name and its
+    tab's, as the commit of the files (files.VERSION): a project added to another keeps its tab's alone. Button_SHIFT_SW
+    and Button_UNSHIFT_SW take as many items as their code needs (pieces()). COM ⇆ has two release thresholds
+    (_bindings()). The project is for the aircraft of settings.Aircraft.HUBHOP, any for another profile."""
     controller = {"Name": NAME, "Serial": serial}
-    title = f"{PANEL} for the IFR-1: {ifr1_profile.NAME}"
+    title = f"{PANEL} for the IFR-1: {ifr1_profile.NAME}{f' ({stamp})' if stamp else ''}"
     items = []
     for button in BUTTONS:
         if button not in ifr1_profile.DEVICE:
@@ -146,5 +146,4 @@ def project(ifr1_profile, stamp=None, serial=SERIAL):
             "Type": "OutputConfigItem",
             "Controller": controller,
         })
-    return mfproj.project(f"{title}{f' ({stamp})' if stamp else ''}", title, items,
-                           settings.of(ifr1_profile.KEY).HUBHOP)
+    return mfproj.project(title, title, items, settings.of(ifr1_profile.KEY).HUBHOP)

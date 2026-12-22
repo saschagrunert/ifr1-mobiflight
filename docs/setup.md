@@ -1,7 +1,7 @@
 # Setting up
 
-1. Install MobiFlight 11.3.1.5 or newer. Every command goes through MobiFlight's WASM module in the sim's
-   Community folder: when MobiFlight offers it, choose Install Now with the sim closed.
+1. Install [MobiFlight 11.3.1.5 or newer][mobiflight]. Every command goes through MobiFlight's WASM module in
+   the sim's Community folder: when MobiFlight offers it, choose Install Now with the sim closed.
 2. Quit Octavi's own plugin and keep it from starting with the sim. Only one program can open the IFR-1 at a
    time: with the plugin or Octavi's configuration tool running, MobiFlight sees no input.
 3. Plug in the IFR-1, then start MobiFlight, or restart it if it runs: it looks for the IFR-1 only when it
@@ -10,8 +10,9 @@
    on one PC are not supported.
 4. Start a flight with the avionics on and choose Run. In COM1, turn the inner ring one detent: COM 1's
    standby frequency must step by one channel.
-5. Save the project (File, Save), so that MobiFlight keeps the binding. Until you do, it binds the project
-   again and shows its "We've updated your project" message each time you open it.
+5. Save the project with Ctrl+S, so that MobiFlight keeps the binding: File, Save is grey, as MobiFlight does
+   not count its own binding as a change (File, Save As over the same file works too). Until you do, it binds
+   the project again and shows its "We've updated your project" message each time you open it.
 
 ## If nothing happens
 
@@ -58,11 +59,14 @@ links are the release's, which squawk 7000, as the index says: use the one you w
 
 ## Updating
 
-Latest build is replaced with each change. The date and commit at the end of the project's name in MobiFlight
-say which build is open; compare them with the end of Latest build's title to see whether a newer one is out.
-GitHub sends no release notice for it, as the release is only edited: to hear of changes, follow the
-[commits feed][commits]. Download the new project and open it in place of the old; any change of your own, as
-another VFR code or a mapping on a control that does nothing, is to be made again.
+Latest build is replaced with each change. The date and commit at the end of the project's name in MobiFlight,
+and of its tab's name, say which build is open. MobiFlight cuts both off: point at the tab to read its name
+whole, or double-click the project's (Escape leaves it as it is). Compare them with the end of Latest build's
+title to see whether a newer one is out. GitHub sends no release notice for it, as the release is only edited:
+to hear of changes, follow the [commits feed][commits]. Download the new project and open it in place of the
+old; any change of your own, as another VFR code or a mapping on a control that does nothing, is to be made
+again. For a mapping in the Bonanza's project, MobiFlight's wizard offers only that aircraft's presets until
+you switch off "Project aircraft only".
 
 ## With an Avionics Panel too
 
@@ -78,6 +82,7 @@ project built from 47f9158 too: its BARO knob does not forget the setting the IF
 bring back an older one. On a G1000, an engine page opened with the panel's HOME takes two taps of the IFR-1's
 ⇆ to close, with a panel project built from 47f9158 too: close it with HOME instead.
 
+[mobiflight]: https://mobiflight.com/download/
 [rolling]: https://github.com/saschagrunert/ifr1-mobiflight/releases/tag/rolling
 [report]: https://github.com/saschagrunert/ifr1-mobiflight/issues/new/choose
 [commits]: https://github.com/saschagrunert/ifr1-mobiflight/commits/main.atom
