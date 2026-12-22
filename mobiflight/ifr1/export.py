@@ -72,7 +72,7 @@ def pieces(code):
         if depth == 0 and token.startswith("(>"):
             statements.append(" ".join(current))
             current = []
-    if current or not statements or " ".join(statements) != code:
+    if not statements or " ".join(statements) != code:
         raise ValueError(f"not statements that each end in a write: {code!r}")
     for statement in statements:
         _check_size(statement, "mode change statement")

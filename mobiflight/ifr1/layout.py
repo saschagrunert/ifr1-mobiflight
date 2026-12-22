@@ -3,7 +3,7 @@ sends, mode by mode, with the profile's own (settings.extra()) over them; and th
 (check_uses()).
 """
 
-from mobiflight import buttonmap, families
+from mobiflight import buttonmap
 from mobiflight.families import FAMILIES, aircraft, g1000, shared
 from mobiflight.families.model import unit_map
 from mobiflight.ifr1 import settings
@@ -203,7 +203,7 @@ def _xpdr(table):
     return out
 
 
-def uses(key, table=None):
+def uses(key, table):
     """{IFR-1 button: {use: source}} for the profile of this key. A use is "turn" (a detent), "held" (a detent with ⇆
     held), "key" (a key's press, or its tap where it has a hold), "hold" (a key held HOLD_MS, sent while still down; for
     ⇆ of COM1 and COM2 sent when let go after HOLD_MS), "long_hold" (⇆ of COM1 and COM2 held TALK_MS, sent at once, its
@@ -212,10 +212,11 @@ def uses(key, table=None):
     Panel button, an Own code, a Plus of both, a Panel button or an Own Times over, or None for nothing. The modes of
     TABLE (_table_modes()), AP and the bottom row (_ap()), FMS1 and FMS2 (_fms()) and XPDR (_xpdr()), the buttons that
     let go of the held keys (build()), the profile's own uses (settings.extra()) over them, and the keys on the right in
-    every other mode (like()). table: the profile's DEVICE tables (families.tables()), made here if not given."""
+    every other mode (like()). table: the profile's DEVICE tables (families.tables())."""
     family = FAMILIES[key]
-    table = families.tables(family) if table is None else table
     autopilot = part(family, "autopilot")
+    if autopilot not in AUTOPILOTS:
+        raise ValueError(f"{key}: no Autopilot for {autopilot!r} in AUTOPILOTS (mobiflight/ifr1/autopilots.py)")
     out = {**_table_modes(key, table, AUTOPILOTS[autopilot]), **_ap(autopilot),
            **_fms(family, table, AUTOPILOTS[autopilot]), **_xpdr(table),
            **{button: {"key": None} for button in SHIFT_BUTTONS}}    # clear(), by build()

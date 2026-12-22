@@ -13,6 +13,7 @@ import pytest
 from mobiflight import __main__ as cli
 from mobiflight import ifr1, pages
 from mobiflight.families import FAMILIES, shared
+from mobiflight.ifr1 import autopilots
 from tests.common import FAMILY, PROFILES
 
 
@@ -219,7 +220,7 @@ def test_the_card_tells_controls_apart_that_differ_in_a_number_alone(key):
                 assert grid.text(one, at_once=True) != grid.text(other, at_once=True), (first, second, use)
                 told.add((first, second, use))
     assert ("XPDR^_OI", "XPDR^_OD", "turn") in told
-    assert (("AP_OI", "AP_II", "turn") in told) == (key in ("g1000", "cows-da40", "g3x"))
+    assert (("AP_OI", "AP_II", "turn") in told) == bool(autopilots.AUTOPILOTS[PROFILES[key].AUTOPILOT].rings)
     assert ({("FMS1_DCT", "FMS2_DCT", "key"), ("FMS2_OI", "FMS2_OD", "held")} <= told) == (
         key in ("gtn", "black-square-bonanza"))
 

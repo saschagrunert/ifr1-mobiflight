@@ -233,7 +233,7 @@ AP_OI turn | cows-da40 g1000 g3x | 1000 K:AP_ALT_VAR_INC | selected altitude 100
 AP_OI turn | gns gtn | H:KAP140_KNOB_OUTER_INC, H:KAP140_Knob_Outer_INC | selected altitude 1000 ft
 AP_OI held | black-square-bonanza | 100 K:AP_ALT_VAR_INC ×5, K:AP_VS_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | rocker: ALT, VS or pitch up ×5
 AP_OI held | carenado-c182t | B:AS1000_PFD_1_VS_UP_Push ×5 | VS rate up (ALT hold: altitude) ×5
-AP_OI held | cows-da40 g1000 g3x | K:AP_VS_VAR_INC ×5, K:AP_SPD_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | VS up, IAS faster or pitch up ×5
+AP_OI held | cows-da40 g1000 g3x | K:AP_VS_VAR_INC ×5, K:AP_SPD_VAR_INC ×5, K:AP_PITCH_REF_INC_UP ×5 | VS up or IAS faster ×5, or pitch up
 AP_OI held | gns gtn | H:KAP140_UP_PRESS ×5, H:KAP140_Push_UP ×5, H:KAP140_UP_RELEASE ×5 | VS rate up (ALT hold: altitude) ×5
 AP_OD turn | black-square-bonanza | H:kas297b_1000_DEC | selected altitude 1000 ft
 AP_OD turn | carenado-c182t | 1 B:AS1000_ControlPad_1_Altitude_1000_Dec | selected altitude 1000 ft
@@ -241,7 +241,7 @@ AP_OD turn | cows-da40 g1000 g3x | 1000 K:AP_ALT_VAR_DEC | selected altitude 100
 AP_OD turn | gns gtn | H:KAP140_KNOB_OUTER_DEC, H:KAP140_Knob_Outer_DEC | selected altitude 1000 ft
 AP_OD held | black-square-bonanza | 100 K:AP_ALT_VAR_DEC ×5, K:AP_VS_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | rocker: ALT, VS or pitch down ×5
 AP_OD held | carenado-c182t | B:AS1000_PFD_1_VS_DN_Push ×5 | VS rate down (ALT hold: altitude) ×5
-AP_OD held | cows-da40 g1000 g3x | K:AP_VS_VAR_DEC ×5, K:AP_SPD_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | VS down, IAS slower or pitch down ×5
+AP_OD held | cows-da40 g1000 g3x | K:AP_VS_VAR_DEC ×5, K:AP_SPD_VAR_DEC ×5, K:AP_PITCH_REF_INC_DN ×5 | VS down or IAS slower ×5, or pitch down
 AP_OD held | gns gtn | H:KAP140_DN_PRESS ×5, H:KAP140_Push_DN ×5, H:KAP140_DN_RELEASE ×5 | VS rate down (ALT hold: altitude) ×5
 AP_II turn | black-square-bonanza | H:kas297b_100_INC | selected altitude 100 ft
 AP_II turn | carenado-c182t | 1 L:KASVsAltWheelUP, 1 B:INSTRUMENT_INNER_Knob_Inc | selected altitude 100 ft

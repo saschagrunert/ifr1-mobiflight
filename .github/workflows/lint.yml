@@ -1,9 +1,9 @@
 name: lint
 # Python (ruff and pyright, as pyproject.toml sets them), Markdown (.markdownlint-cli2.yaml), spelling
 # (.typos.toml), the workflows (actionlint, .github/actionlint.yaml, with the runner's shellcheck for their run:
-# steps) and their security (zizmor), without nix: each tool and its dependencies pinned with their hashes
-# (tools/requirements-lint.txt, tools/markdownlint/package-lock.json, tools/pyright/package-lock.json, actionlint's
-# release by the hash below).
+# steps), their shell scripts (that shellcheck) and their security (zizmor), without nix: each tool but the
+# runner's shellcheck pinned with its dependencies by their hashes (tools/requirements-lint.txt,
+# tools/markdownlint/package-lock.json, tools/pyright/package-lock.json, actionlint's release by the hash below).
 on:
   push:
     branches:
@@ -74,6 +74,10 @@ jobs:
       - name: actionlint
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: actionlint
+      # actionlint looks at the run: steps alone
+      - name: shellcheck
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: shellcheck .github/scripts/*.sh
       # with the token it also asks GitHub about the pinned commits and the actions' known vulnerabilities
       - name: zizmor
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}

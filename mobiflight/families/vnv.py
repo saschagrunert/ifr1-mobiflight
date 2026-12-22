@@ -184,9 +184,14 @@ def on_required(required):
     """Whether VNV follows the required rate, kept in VNV_ACTIVE and run over and over (the IFR-1's AP APR light, as
     follow()'s two have no room): VNV_ON_REQUIRED from a descent of 300 ft/min or more on, so the recalculation stays
     with it below that (_rate()), until no constraint is ahead (_CONSTRAINT). A press writes 1, so it chooses anew.
+    As the required rate ends in a descent on it, the recalculation is due at once rather than up to VNV_INTERVAL
+    later, below the constraint: VNV_NEXT a second ago, and VNV_SETTLED before that, so settle() takes it for no press.
     Leaves nothing on the stack."""
+    ended = (f"l0 {VNV_ON_REQUIRED} == {required} 0 == and (L:{VNV_RATE}, Number) 0 < and "
+             f"(L:{VNV_NEXT}, Number) {NOW} > and")
     return (f"(L:{VNV_ACTIVE}, Number) s0 if{{ {required} neg 300 < ! l0 {VNV_ON_REQUIRED} == or "
-            f"{_CONSTRAINT} 0 < ! and 1 + (>L:{VNV_ACTIVE}) }}")
+            f"{_CONSTRAINT} 0 < ! and 1 + (>L:{VNV_ACTIVE}) "
+            f"{ended} if{{ {NOW} 1 - s0 (>L:{VNV_NEXT}) l0 {VNV_INTERVAL} - (>L:{VNV_SETTLED}) }} }}")
 
 
 # the KAP 140 flies VS whenever it is engaged without ALT: VNV leaves ALT hold as its ALT key does, which the sim's

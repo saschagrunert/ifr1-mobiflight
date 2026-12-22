@@ -51,6 +51,22 @@ def test_every_button_is_mapped_or_listed_as_unmapped(key):
         assert all(reason for reason in family.UNMAPPED[device].values())
 
 
+# what the reason of a button names, where a part gives its buttons reasons of their own
+NAMED = {"TEST": "TEST", "ARM": "ARM", "FD": "flight director", "YD": "yaw damper", "FLC": "FLC", "LVL": "level mode",
+         "GPSS": "GPS", "HALF_BANK": "low-bank", "BC": "BC", "HOME": "HOME", "NRST": "NRST", "TERR": "TERR",
+         "PROC": "PROC", "VNAV": "VNAV"}
+
+
+@FAMILY
+def test_a_reason_is_its_buttons_and_its_autopilots(key):
+    # as the cheat sheets show it: a reason under another button, or of another autopilot, would mislead
+    for p in FAMILIES[key].PIECES:
+        for button, reason in (row for table in p.UNMAPPED.values() for row in table.items()):
+            assert NAMED.get(button.removeprefix("S_"), "") in reason or "touchscreen function" in reason, button
+            autopilots = re.findall(r"(?:KAP|KFC|GFC) \d+", reason)
+            assert all(a in p.NAME for a in autopilots), (button, reason)
+
+
 def test_every_profile_is_joined_from_parts():
     # one shape: compose()'s, with the parts it is made of
     for key, family in FAMILIES.items():
@@ -1108,6 +1124,7 @@ def test_the_da40s_standby_altimeter_follows_the_pfd():
     assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 31.75, **CLOCK}) == [
         (standby, 31.5), (kept, 0), *softkeys]
     assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.25, kept: 0, **CLOCK}) == softkeys
+    assert detent(up, 29.92, 29.88 - 1e-9, 0) == 29.89          # its own knob, turned down, leaves it a hair below
     # a setting kept in the flight before: none to return to, nor to step from on STD
     for before in EARLIER:
         assert run(table["BARO_STD"], {"KOHLSMAN SETTING MB:1": 1013.21, kept: 29.62, **CLOCK, at: before}) == softkeys

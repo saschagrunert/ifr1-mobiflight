@@ -52,9 +52,9 @@ tools/pyright/node_modules/.bin/pyright
 ```
 
 CI also measures the tests' coverage, with `python -m coverage run -m pytest` and then
-`python -m coverage report`. The lint workflow also runs `markdownlint-cli2`, `typos . .github`, `actionlint`
-and `zizmor .` (`tools/requirements-lint.txt`, `tools/markdownlint`, actionlint's release by its hash in
-`lint.yml`).
+`python -m coverage report`. The lint workflow also runs `markdownlint-cli2`, `typos . .github`, `actionlint`,
+`shellcheck .github/scripts/*.sh` and `zizmor .` (`tools/requirements-lint.txt`, `tools/markdownlint`,
+actionlint's release by its hash in `lint.yml`, the runner's shellcheck).
 
 ## Checks
 
@@ -118,15 +118,20 @@ Each module's docstring says what it holds; `mobiflight/__init__.py`, `mobifligh
   `mobiflight/__main__.py` is the command line. `mobiflight/buttonmap.py` names the panel's buttons, and
   `mobiflight/version.py` holds the commit `git archive` fills in.
 - `tests/`: `rpn.py` runs the calculator code as the simulator does, `common.py` holds what several test modules
-  share and `conftest.py` the fixture every test takes. `test_mobiflight.py` tests the tables, `test_ifr1.py`
+  share and `conftest.py` the fixtures every test takes. `test_mobiflight.py` tests the tables, `test_ifr1.py`
   the IFR-1's profiles, `test_holds.py` their holds and changes of mode, `test_vnv.py` VNV, `test_bonanza.py`
   the Bonanza's own uses, `test_project.py` the projects, files and command line, `test_card.py` and
   `test_sheet.py` the pages, `test_words.py` their words beside what each control sends, `test_docs.py` the
-  docs, `test_ci.py` the workflows' files and `test_rpn.py` the test simulator itself.
+  docs, `test_ci.py` the workflows' files and scripts, on `gh.py` in place of GitHub, and `test_rpn.py` the
+  test simulator itself.
 
-A new profile is a line in `FAMILIES` and its words in `WORDS` (`mobiflight/pages/wording.py`); an aircraft of
-its own may add an `Aircraft` in `mobiflight/ifr1/settings.py`, and a new autopilot part an `Autopilot` in
-`mobiflight/ifr1/autopilots.py`. The tests fail until each is there (`test_the_tables_name_what_there_is`).
+A new profile is a line in `FAMILIES`, its key in lower-case letters, digits and hyphens, and its words in
+`WORDS` (`mobiflight/pages/wording.py`); an aircraft of its own may add an `Aircraft` in
+`mobiflight/ifr1/settings.py`, and a new autopilot part needs an `Autopilot` in
+`mobiflight/ifr1/autopilots.py`. The profile also needs its rows in the README's Downloads and in
+`docs/controls.md`'s table of holds, its entries in `PREFIXES` and `SETS` (`tests/test_mobiflight.py`), and
+`tests/words.txt` written anew (below). The tests fail until each is there: `test_the_tables_name_what_there_is`
+for the words, the build itself for an autopilot, which it names.
 
 `tests/words.txt` lists what each control sends and its words, as last reviewed. A change to either fails
 `test_words.py`, which prints the rows that differ: read them, then write the list anew from the repository's
@@ -156,17 +161,17 @@ The `build` workflow makes every file to download, so a release needs no build o
   a commit that passes after a newer one failed still updates them. The workflow verifies the hashes of all
   staged files before replacing any download. It keeps the old files under temporary names until every rename
   succeeds. A failed rename triggers an attempt to restore the previous set. Re-run an interrupted update to
-  finish it. The run's files are kept 90 days. After that, a manual run of the workflow on main (Actions,
-  build, Run workflow) builds and publishes main's tip again.
+  finish it, which GitHub allows for 30 days. After that, a manual run of the workflow on main (Actions, build,
+  Run workflow) builds and publishes main's tip again.
 - **Cut a version**: push a tag such as `v1.0.0` on a commit of main (`git tag v1.0.0 && git push origin
   v1.0.0`), `v` followed by numbers separated by dots; a tag with a hyphen, as `v1.1.0-rc.1`, makes a
   pre-release. Once every check passes and the commit is on main, the workflow makes a draft release for the
   tag, uploads the files (the projects named with that commit, and the cards zip, whose index links that
   release's projects and docs) and only then publishes it, with GitHub's notes of the changes since the
-  previous version (the first version gets a line of its own). Notes written beforehand in a draft release for
-  that tag (Releases, Draft a new release, Save draft) are kept. From the first version on, GitHub's latest
-  release is the highest version (a fix of an older line, `v1.0.1` after `v1.1.0`, does not take it), and
-  Latest build stays a release of its own.
+  previous version (the first version gets a list of its files). Notes written beforehand in a draft release
+  for that tag (Releases, Draft a new release, Save draft) are kept. From the first version on, GitHub's
+  latest release is the highest version (a fix of an older line, `v1.0.1` after `v1.1.0`, does not take it),
+  and Latest build stays a release of its own.
 - **If a run fails**: a run for a tag leaves a draft at most. Re-run it, or run the workflow by hand on the
   tag. A repair keeps existing files and checks the final bytes against the published `SHA256SUMS`, or the
   build's attested copy if that is missing; a mismatch stops the repair before any upload. Where the commit

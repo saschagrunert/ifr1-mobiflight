@@ -81,7 +81,8 @@ for name in "${names[@]}"; do
   fi
 done
 # A failed rename should not leave a mix of two builds. Undo completed renames while
-# the backups are still available. A rerun also repairs a network outage or a killed job.
+# the backups are still available, each recorded first: GitHub may have applied a rename
+# that it answers with an error. A rerun also repairs a network outage or a killed job.
 declare -A saved=() promoted=()
 restore_assets() {
   local name
@@ -97,11 +98,11 @@ for name in "${names[@]}"; do
   new=$(awk -F'\t' -v n="next.$name" '$2 == n { print $1 }' <<<"$list")
   old=$(awk -F'\t' -v n="$name" '$2 == n { print $1 }' <<<"$list")
   if [ -n "$old" ]; then
-    rename_asset "$old" "previous.$old.$name"
     saved[$name]=$old
+    rename_asset "$old" "previous.$old.$name"
   fi
-  rename_asset "$new" "$name"
   promoted[$name]=$new
+  rename_asset "$new" "$name"
 done
 trap - EXIT
 # Remove backups and obsolete profiles only after every replacement succeeded.

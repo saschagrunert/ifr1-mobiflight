@@ -230,8 +230,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
 - Open the MFD engine menu with ⇆ and use ⇆ again to return. After leaving with the mouse, check whether
   the next ⇆ toggles Charts instead.
 - In FMS2 tap FPL, turn both rings, press MENU, CLR and PROC, and turn a ring with ⇆ held (map range), then
-  the same in FMS1 on the PFD, in the DA40 above all. Softkey shortcuts that work while these do not mean that
-  the display takes no bezel events from calculator code.
+  the same in FMS1 on the PFD, in the DA40 above all.
+  - If these do nothing but the softkey shortcuts work, the display takes no bezel events from calculator code.
 - PROC held on the MFD's map page opens the checklist (its softkey 12, which has no handler in Working Title's
   source).
 - While the PFD shows SUSP past the missed approach point, OBS turns OBS mode on, pressed again makes a D→ to
@@ -288,7 +288,8 @@ Five checks that show the profile is loaded and bound to the IFR-1, before the r
     flags and `L:AvPanelIFR1_APMode` (-1 in ALT or GS, 1 in VS) in developer mode.
 - VNV held from ALT hold keeps the rate it set once let go, after the autopilot code entered VS a frame late.
   On a second run, hold for more than 5 s and change the rate in the cockpit. Once the AP VS light stops
-  blinking, releasing the knob should leave that rate alone.
+  blinking, releasing the knob should leave that rate alone. With the glideslope captured VNV should not leave
+  it; ALT, then VNV should climb to a higher selected altitude.
 - C182T in FMS1 and FMS2, release VNAV just after 0.7 s. The MFD's Detail softkey should fire once and
   the autopilot should stay in its previous mode.
 - When VS is inactive and AP is on outside glideslope capture, the VS key sends AP_PANEL_VS_ON.

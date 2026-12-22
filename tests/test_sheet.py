@@ -308,8 +308,8 @@ def test_the_cells_say_what_the_controls_do():
     assert "other modes: tap: VS mode; hold: FLC mode" in da40["B_VS"]
     assert ("inner: selected altitude 100 ft; ⇆ held: VS up, IAS faster or pitch up / VS down, IAS "
             "slower or pitch down") in da40["AP"]
-    assert ("outer: selected altitude 1000 ft; ⇆ held: VS up, IAS faster or pitch up ×5 / VS down, "
-            "IAS slower or pitch down ×5; for 5 s after VS or FLC engages or a tap of the knob push, the rings "
+    assert ("outer: selected altitude 1000 ft; ⇆ held: VS up or IAS faster ×5, or pitch up / VS down or "
+            "IAS slower ×5, or pitch down; for 5 s after VS or FLC engages or a tap of the knob push, the rings "
             "swap: the rate or speed without ⇆, the altitude with it; each turn restarts the 5 s") in da40["AP"]
     assert said("black-square-bonanza")["AP"][2].startswith("inner: selected altitude 100 ft; ⇆ held: rocker")
     assert {"outer: COM 2 MHz", "inner: COM 2 kHz",

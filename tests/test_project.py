@@ -59,7 +59,7 @@ def test_the_project_has_the_structure_mobiflight_reads(key):
                                               if isinstance(a, dict)}, name
         named = item["Name"].split(": ", 1)[1].split(", ")
         shown = (hardware.SQUAWK_DIGIT, autopilots.AP_WINDOW)
-        assert not any(n.startswith(hardware.STATE) for n in named if n not in shown), name
+        assert all(named) and not any(n.startswith(hardware.STATE) for n in named if n not in shown), name
         if name in ("Button_XPDR_OI", "Button_XPDR_OD"):                  # what it sets: the digit selected
             assert hardware.SQUAWK_DIGIT in named, name
         if item["Device"]["Name"].rsplit("_", 1)[1] in hardware.KNOB:     # a knob sends presses alone
@@ -194,8 +194,17 @@ def test_a_long_let_go_goes_out_in_items_that_each_fit_the_message():
     assert [i["button"]["onPress"]["Command"] for i in items] == split
     assert len({i["GUID"] for i in items}) == len(items)
     assert items[-1]["Name"].endswith(f"({len(split)} of {len(split)})")
+    # split between statements only, never at a write within a block, wherever a piece runs out of room
+    for size in range(1, 60):
+        block = f"(L:{'a' * size}, Bool) if{{ 1 (>K:A) 2 (>K:B) 3 (>K:C) }} 0 (>L:{'a' * size})"
+        split = ifr1.pieces(" ".join([block] * 30))
+        assert len(split) > 1 and not any(piece.replace(block, "").strip() for piece in split), size
+
+
+@pytest.mark.parametrize("code", ["(L:x, Bool) if{ 0 (>L:x) }", "", "0 (>L:x) 1", "0 (>L:x)  0 (>L:y)"])
+def test_a_let_go_that_is_not_whole_statements_is_refused(code):
     with pytest.raises(ValueError, match="not statements that each end in a write"):
-        ifr1.pieces("(L:x, Bool) if{ 0 (>L:x) }")                         # only L: variables let go of
+        ifr1.pieces(code)
 
 
 def test_oversized_commands_fail_before_writing_a_project():
@@ -209,6 +218,13 @@ def test_oversized_commands_fail_before_writing_a_project():
         ifr1.pieces(f"0 (>L:a) 0 (>L:{code})")
 
 
+def test_a_profile_too_long_for_the_message_is_not_built(monkeypatch):
+    # so its cards and cheat sheet, which are made without its project, are not written either
+    monkeypatch.setattr(export, "MESSAGE", 900)
+    with pytest.raises(ValueError, match="must be shorter than 900 bytes"):
+        ifr1.build("carenado-c182t")
+
+
 @pytest.mark.parametrize(("size", "fits"), [(998, True), (999, True), (1000, False), (1001, False)])
 def test_a_code_fits_the_message_below_1000_bytes(size, fits):
     # MobiFlight's message takes a code shorter than MESSAGE bytes: one of 999 fits, one of 1000 is refused, as a
@@ -217,12 +233,14 @@ def test_a_code_fits_the_message_below_1000_bytes(size, fits):
     assert len(code) == size
     if fits:
         assert ifr1.pieces(code) == [code]
-        export.check_sizes({"Button_AP_AP": code}, {})
+        export.check_sizes({"Button_AP_AP": code}, {"AP VS": code})
     else:
         with pytest.raises(ValueError, match=f"{size} bytes"):
             ifr1.pieces(code)
         with pytest.raises(ValueError, match=f"Button_AP_AP onPress: {size} bytes"):
             export.check_sizes({"Button_AP_AP": code}, {})
+        with pytest.raises(ValueError, match=f"AP VS: {size} bytes"):
+            export.check_sizes({}, {"AP VS": code})
     first, second = (f"{'1' * (n - 7)} (>L:{name})" for n, name in (((size - 1) // 2, "a"), (size // 2, "b")))
     together = f"{first} {second}"                                   # two statements of the size, with the space
     assert len(together) == size
@@ -325,7 +343,7 @@ def test_all_writes_every_project_the_cards_and_their_list(tmp_path, capsys):
 
 
 def test_an_emergency_code_is_no_vfr_code(tmp_path, capsys):
-    for code in shared.EMERGENCY:
+    for code in ("7500", "7600", "7700"):              # hijack, radio failure and emergency
         for args in (["--ifr1", "g1000", "-o", str(tmp_path / "x.mfproj")], ["--cards", str(tmp_path / "x.zip")]):
             with pytest.raises(SystemExit) as stop:
                 cli.main([*args, "--vfr", code])
@@ -373,6 +391,8 @@ def test_an_older_python_is_told_what_it_needs(monkeypatch):
     (["--ifr1", "g1000", "--serial", "62031ff0"],
      "--serial: not a joystick serial (JS- and the DirectInput instance GUID)"),
     (["--cards", "x.zip", "--serial", "JS-62031ff0-e44e-11f1-8001-444553540000"], "--cards takes no other option"),
+    (["--all", ".", "--vfr", "1200"], "--all takes no other option but --stamp and --tag"),
+    (["--all", "missing"], f"No such file or directory: {os.path.join('missing', 'avionics-panel-ifr1-')}"),
     (["--list", "--ifr", "g1000"], "unrecognized arguments: --ifr g1000"),        # no abbreviation
     (["--ifr1", "g1000", "-o", ".mfproj"], "--output names no file, only its extension: .mfproj"),
     (["--ifr1", "g1000", "-o", os.path.join("x", ".MFPROJ")], "--output names no file, only its extension"),
@@ -421,8 +441,7 @@ def test_an_output_takes_its_place_only_once_written(tmp_path):
 
 @pytest.mark.skipif(os.name == "nt", reason="no umask on Windows")
 def test_a_new_output_takes_the_mode_of_the_umask(tmp_path):
-    # as open() would make it, whatever the umask: not mkstemp()'s rw-------; the new file in the folder until then
-    # is a hidden .mobiflight-*.tmp
+    # as open() would make it, whatever the umask; the new file in the folder until then is a hidden .mobiflight-*.tmp
     mask = os.umask(0o027)
     try:
         with files.replacing(str(tmp_path / "x.mfproj")) as f:
@@ -480,7 +499,7 @@ def test_a_missing_output_folder_keeps_the_errno_message_on_windows(monkeypatch,
 
 def test_a_write_error_names_the_file_asked_for(tmp_path, monkeypatch):
     # not the new file replacing() writes first, which the user never named: in a folder that is not there, or
-    # where a folder of that name takes the new file's place
+    # where a folder of that name is there
     monkeypatch.chdir(tmp_path)
     (tmp_path / "out.mfproj").mkdir()
     for path in (os.path.join("missing", "x.mfproj"), "out.mfproj"):
@@ -488,6 +507,49 @@ def test_a_write_error_names_the_file_asked_for(tmp_path, monkeypatch):
             f.write("x")
         assert error.value.filename == path and error.value.filename2 is None, path
     assert os.listdir(tmp_path) == ["out.mfproj"]
+
+
+def test_a_folder_that_refuses_the_new_file_is_an_error_at_once(tmp_path, monkeypatch):
+    # after one try on Windows too, where tempfile.mkstemp() tries name after name
+    tried, path = [], str(tmp_path / "x.mfproj")
+
+    def refused(new, *args, **kwargs):
+        tried.append(new)
+        assert len(tried) == 1
+        raise PermissionError(errno.EACCES, "refused", new)
+    with monkeypatch.context() as windows:
+        windows.setattr(files, "_destination", os.path.abspath)
+        windows.setattr(os, "name", "nt")
+        windows.setattr(os, "open", refused)
+        with pytest.raises(PermissionError, match="refused") as error, files.replacing(path):
+            pytest.fail("made a file in a folder that refuses it")
+    assert error.value.filename == path and len(tried) == 1
+
+
+def test_a_file_that_cannot_be_replaced_ends_the_run_with_its_name(tmp_path, monkeypatch, capsys):
+    # the old file stays, and the new one is gone
+    out = tmp_path / "x.mfproj"
+    out.write_text("old", encoding="utf-8")
+
+    def refused(new, path):
+        raise PermissionError(errno.EACCES, "in use", new)
+    monkeypatch.setattr(os, "replace", refused)
+    monkeypatch.setattr(files.time, "sleep", lambda seconds: None)
+    with pytest.raises(SystemExit) as exit_:
+        cli.main(["--ifr1", "g1000", "-o", str(out)])
+    assert exit_.value.code == 1 and capsys.readouterr().err == f"mobiflight: error: in use: {out}\n"
+    assert os.listdir(tmp_path) == ["x.mfproj"] and out.read_text(encoding="utf-8") == "old"
+
+
+def test_a_file_system_that_refuses_a_mode_still_takes_the_file(tmp_path, monkeypatch):
+    def refused(path, mode, **kwargs):
+        raise PermissionError(errno.EPERM, os.strerror(errno.EPERM), path)
+    monkeypatch.setattr(os, "chmod", refused)
+    for text in ("new", "in place of the one there"):
+        with files.replacing(str(tmp_path / "x.mfproj")) as f:
+            f.write(text)
+        assert (tmp_path / "x.mfproj").read_text(encoding="utf-8") == text
+    assert os.listdir(tmp_path) == ["x.mfproj"]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="symbolic links need rights on Windows")

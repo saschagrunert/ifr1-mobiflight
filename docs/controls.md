@@ -115,7 +115,8 @@ waypoint and sets it ([How VNV works out the rate](#how-vnv-works-out-the-rate))
 1. In AP, set the altitude to reach with the rings, and make the fix where you want to reach it the active
    waypoint: D→ to it, or fly the flight plan's leg to it. In the C182T an altitude constraint in the plan may
    lead VNV elsewhere ([below](#how-vnv-works-out-the-rate)).
-2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS and sets the rate.
+2. Hold the knob push 0.7 s, then let go. VNV leaves ALT hold for VS and sets the rate. It does not leave a
+   captured glideslope: press ALT first, as for a missed approach, then hold the push.
 3. While VS holds, VNV works the rate out anew every 30 s; the AP VS light blinks meanwhile.
 
 The KAP 140 may enter VS late and at a rate of its own, so VNV sets its rate once more: as you let go within a
@@ -141,8 +142,8 @@ Bonanza](vnv-bonanza.md)):
   the active waypoint: check the rate, or remove the constraint. With a smaller VSR or none, VNV works to the
   active waypoint, through any constraint on the way: select no altitude below the next constraint then.
 - Once VNV follows a VSR it stays with it, below 300 ft/min too, until no constraint is ahead, and levels off
-  where the NXi gives none: at the constraint's altitude, or off the flight plan's track. Press VNV again to
-  choose anew. The VSR turns to the next descent up to a minute before it starts, so VNV may leave a level
+  as soon as the NXi gives none: at the constraint's altitude, or off the flight plan's track. Press VNV again
+  to choose anew. The VSR turns to the next descent up to a minute before it starts, so VNV may leave a level
   segment that early and cross its end several hundred feet low (all by Working Title's source).
 - VNV guards the airspeed by the aircraft's own speeds in the sim: a climb only at 1.3 times the stall speed or
   faster, a descent only below 95 % of Vne. These limits apply as soon as VS holds the rate.
@@ -331,12 +332,13 @@ works the primary navigator, whichever the tablet selects, and FMS2 the secondar
 
 What the profiles leave without a control: in every profile the transponder's IDENT, 121.5 and the ADF,
 including its ident audio, and the maps' pan and pointer; in the C182T, GNS and GTN profiles the KAP 140's ARM
-and BARO; in the Bonanza, the GNS 530's and 430's COM volume (the GTNs' volume is FMS1's and FMS2's outer ring
-with ⇆ held), the GTNs' volume push, the GNS 530's CLR, ENT, MAP (CLR held long) and VNAV and PMS50's GTN
-750's and the KLN 90B's CLR and ENT (FMS1's CLR and ENT are the EDM 800's, its VNAV the vertical speed
-calculator), the MD41's lamp test, the KLN 90B's left CRSR, the KNS 81's knobs and keys (set its waypoint in
-the cockpit), the KR 87's keys and the weather radar; the GFC 700's and GFC 500's FD and YD; in the G1000 NXi
-and DA40 profiles the MFD's Detail softkey. The cheat sheets mark every control that does nothing in a
-profile, with the reason.
+and BARO; in the C182T the PFD's Tmr/Ref window (minimums), as a hold would delay ALT until the key is let go;
+in the Bonanza, the GNS 530's and 430's COM volume (the GTNs' volume is FMS1's and FMS2's outer ring with ⇆
+held), the GTNs' volume push, the GNS 530's CLR, ENT, MAP (CLR held long) and VNAV and PMS50's GTN 750's and
+the KLN 90B's CLR and ENT (FMS1's CLR and ENT are the EDM 800's, its VNAV the vertical speed calculator), the
+MD41's lamp test, the KLN 90B's left CRSR, the KNS 81's knobs and keys (set its waypoint in the cockpit), the
+KR 87's keys and the weather radar; the GFC 700's and GFC 500's FD and YD; in the G1000 NXi, DA40, G3X and
+GTN profiles the go-around (the sim's TOGA event); in the G1000 NXi and DA40 profiles the MFD's Detail
+softkey. The cheat sheets mark every control that does nothing in a profile, with the reason.
 
 [vnv]: https://github.com/saschagrunert/avionics-panel/blob/47f9158a087e267ea198cfc0b2ca5aa7412cdcf1/docs/using/mapping.md#vnv-without-vnav

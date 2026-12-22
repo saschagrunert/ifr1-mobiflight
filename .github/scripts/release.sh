@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A version's release, for the tag TAG (build.yml's release job, which says when it runs): run in a folder with
 # the profiles job's files, with GH_TOKEN, GH_REPO, TAG and STABLE_TAG (the pattern of a stable version's tag) set,
-# and GitHub's GITHUB_SHA (the commit built) and GITHUB_SERVER_URL.
+# and GitHub's GITHUB_SHA (the commit built).
 set -euo pipefail
 
 # A stray v* tag must never sort above the published versions and become Latest.
@@ -47,8 +47,13 @@ if ! gh release view "$TAG" >/dev/null 2>&1; then
   if [ -n "$previous" ]; then
     notes=(--generate-notes --notes-start-tag "$previous")
   else
-    readme=$GITHUB_SERVER_URL/$GH_REPO/blob/$TAG/README.md
-    notes=(--notes "The first version. Which file you need: $readme#downloads")
+    # its files by name, as the README's links are Latest build's
+    profiles=
+    while IFS=$'\t' read -r key name; do
+      profiles+=$'\n'"- $name: \`avionics-panel-ifr1-$key.mfproj\`"
+    done <profiles.tsv
+    notes=(--notes "The first version. Its files are below, a project per profile and the cards and cheat sheets \
+in \`avionics-panel-ifr1-cards.zip\`:"$'\n'"$profiles")
   fi
   check_tag
   gh release create "$TAG" --draft --verify-tag --title "$TAG" "${notes[@]}"

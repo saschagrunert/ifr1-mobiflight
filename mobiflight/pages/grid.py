@@ -61,13 +61,17 @@ _PANEL_UNIT = re.compile(r" \(unit \d\)|, unit \d(?=\))")
 MODE_COLUMNS = (f"Outer ring {common.TURN}", f"Inner ring {common.TURN}", "Knob push", "⇆")
 KEY_COLUMNS = (*ifr1.FMS_MODES, "Every other mode")
 _DEGREES = re.compile(r"(.*\D)(\d+)°")
+# Garmin's autopilots take several pitch steps at once as one, by Working Title's source (APPitchDirector.ts)
+_GARMIN_STEP = re.compile(r"(VS \w+), (IAS \w+) or (pitch \w+)")
 
 
 def times_words(text, count):
     """A step's words sent count times at once: its degrees multiplied ("heading bug 1°" ten times: 10°), else
-    ×count after them"""
+    ×count after them, but for a pitch step of Garmin's (_GARMIN_STEP)"""
     if degrees := _DEGREES.fullmatch(text):
         return f"{degrees[1]}{int(degrees[2]) * count}°"
+    if garmin := _GARMIN_STEP.fullmatch(text):
+        return f"{garmin[1]} or {garmin[2]}{NBSP}×{count}, or {garmin[3]}"
     return f"{text}{NBSP}×{count}"
 
 

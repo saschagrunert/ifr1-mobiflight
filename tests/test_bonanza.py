@@ -1,8 +1,11 @@
 """The Black Square Bonanza's own uses on the IFR-1: its cockpit functions in the slots that send nothing,
 its EDM 800, its GTN keys held down, its FMS1 and FMS2 holds, its self test, BARO's steps of both altimeters and
 its cheat sheet."""
+import pytest
+
 from mobiflight import ifr1
 from mobiflight.families import FAMILIES
+from mobiflight.families import black_square_bonanza as bksq
 from mobiflight.ifr1 import extras
 from tests.common import BONANZA_IFR1, OTHER_MODES, PROFILES, SIM_TIME, SPEEDS, events, press, said
 from tests.rpn import run
@@ -15,6 +18,13 @@ def test_the_bonanzas_fms1_and_fms2_keys_send_no_tds_volume():
             for u in BONANZA_IFR1.USES[f"Button_{mode}_{key}"].values():
                 assert "GPS_BUTTON" not in (u.entry or ""), (mode, key)
     assert "GPS_BUTTON2" in BONANZA_IFR1.USES["Button_FMS1_OI"]["held"].entry
+
+
+def test_a_bonanza_unit_without_a_range_or_volume_is_refused(monkeypatch):
+    # the outer ring with ⇆ held would send nothing for it, unseen
+    monkeypatch.setattr(bksq, "UNIT1_NAVIGATORS", (bksq.kln90b(),))
+    with pytest.raises(ValueError, match="no navigator of unit 1 takes RANGE_CW or PAN_UP"):
+        extras.bonanza_extra()
 
 
 def test_the_bonanzas_fms1_ent_says_the_edm_800():
@@ -151,6 +161,8 @@ def test_bonanza_menu_holds_the_gtns_home_down_as_long_as_it_is_held():
 
 def test_the_bonanzas_sheet_says_what_the_merged_keys_do():
     sheet = said("black-square-bonanza")
+    assert [sheet[fms][0] for fms in ("FMS1", "FMS2")] == ["FMS1: primary: GNS 530, GTN 750 or KLN 90B",
+                                                           "FMS2: secondary: GNS 430 or GTN 650"]
     assert sheet["MENU"][1:] == [("FMS1: tap: MENU (KLN 90B: ALT); hold: MD41 APR ARM; as long as held: "
                                   "GTN 750 HOME (held 2 s: the map)"),
                                  "FMS2: tap: MENU; as long as held: GTN 650 HOME (held 2 s: the map)", OTHER_MODES]
